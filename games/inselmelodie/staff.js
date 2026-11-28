@@ -3,6 +3,7 @@
 // nur ab Mittel-C = Violinschlüssel, nur darunter = Bassschlüssel, beides = zwei Zeilen (rechte Hand oben, linke unten).
 import { staffStep, noteColor, fingerOf } from './music.js';
 import { noteName, MITTEL_C } from './notes.js';
+import { spell } from './songcode.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const S = 36; // Linienabstand
@@ -117,7 +118,7 @@ export function createStaff(host, opt) {
 
   function drawNote(n, nx, help) {
     const g = el('g', { class: 'note' }, track);
-    const { step, sharp } = staffStep(n.midi);
+    const { step, sharp, flat } = staffStep(n.midi, n.acc);
     const c = clefFor(lay, n.midi);
     const cy = yOf(step, c);
     g.style.setProperty('--c', help.colors ? noteColor(n.midi) : 'var(--ink)');
@@ -137,7 +138,8 @@ export function createStaff(host, opt) {
       el('line', { class: 'stem', x1: sx, x2: sx, y1: cy + (up ? -4 : 4), y2: up ? cy - 118 : cy + 118 }, g);
     }
     if (sharp) el('text', { x: nx - 52, y: cy + 12, class: 'sharp' }, g).textContent = '♯';
-    if (help.names) el('text', { x: nx, y: lay.nameY, class: 'name' }, g).textContent = noteName(n.midi);
+    if (flat) el('text', { x: nx - 50, y: cy + 10, class: 'sharp' }, g).textContent = '♭';
+    if (help.names) el('text', { x: nx, y: lay.nameY, class: 'name' }, g).textContent = n.acc ? spell(n) : noteName(n.midi);
     if (help.bubbles) for (const [dx, dy, r] of [[30, -14, 6], [42, -38, 4], [34, -60, 3]]) el('circle', { class: 'bub', cx: nx + dx, cy: cy + dy, r }, g);
     const fg = fingerOf(n.midi);
     if (help.fingers && fg) {

@@ -12,10 +12,11 @@ test('Notenschrift: parseNote, parseMelody, Lage im Notensystem', () => {
   assert.throws(() => parseNote('B4')); // B ist im Deutschen das erniedrigte H: nicht als Stammton schreiben
   const m = parseMelody('G4 E4 E4:2 | F4');
   assert.deepEqual(m.map((n) => [n.midi, n.beats, n.bar]), [[67, 1, false], [64, 1, false], [64, 2, true], [65, 1, true]]);
-  assert.deepEqual(staffStep(60), { step: 0, sharp: false }); // Mittel-C: Hilfslinie
-  assert.deepEqual(staffStep(64), { step: 2, sharp: false }); // E: unterste Linie
-  assert.deepEqual(staffStep(71), { step: 6, sharp: false }); // H: Mittellinie
-  assert.deepEqual(staffStep(66), { step: 3, sharp: true });
+  assert.deepEqual(staffStep(60), { step: 0, sharp: false, flat: false }); // Mittel-C: Hilfslinie
+  assert.deepEqual(staffStep(64), { step: 2, sharp: false, flat: false }); // E: unterste Linie
+  assert.deepEqual(staffStep(71), { step: 6, sharp: false, flat: false }); // H: Mittellinie
+  assert.deepEqual(staffStep(66), { step: 3, sharp: true, flat: false });
+  assert.deepEqual(staffStep(70, 'b'), { step: 6, sharp: false, flat: true }); // B = H mit ♭
   assert.equal(fingerOf(60), 1);
   assert.equal(fingerOf(67), 5);
   assert.equal(fingerOf(69), null);

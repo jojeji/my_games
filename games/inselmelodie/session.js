@@ -108,6 +108,7 @@ export function defaultProgress() {
     finale: 0, // Anzahl Inseln bei der letzten Abschlussfeier (neue Inseln = neue Feier am Ende)
     collectShow: null, // Sammelstück, dessen Feier noch nicht gezeigt wurde (überlebt Neu laden)
     stats: { notes: {}, days: {} }, // Übungsstatistik (stats.js)
+    myLieder: [], // eigene Lieder: {id, title, code, stars, tempo} – NUR auf diesem Gerät (songcode.js)
     revealed: ['i0'], // Inseln, deren Freischaltung schon gezeigt wurde
   };
 }

@@ -14,6 +14,7 @@ import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from '.
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
 import { noteColor, parseNote } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
+import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 
 const IMG = (name) => `img/${name}.webp`;
 const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : noteName(midi));
@@ -55,6 +56,9 @@ const ICONS = {
   note: '<circle cx="8" cy="17" r="3" fill="currentColor"/><path d="M11 17V4l8 3"/>',
   fish: '<path d="M3 12c4-6 11-6 15 0-4 6-11 6-15 0zM18 12l3-3v6z"/><circle cx="8" cy="11" r="1" fill="currentColor"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  mysongs: '<circle cx="7" cy="17" r="3" fill="currentColor"/><path d="M10 17V4l7 3"/><path d="M18 13v8M14 17h8"/>',
+  undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 const icon = (k) => {
   const s = h('span', { class: 'ico', 'aria-hidden': 'true' });
@@ -213,6 +217,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'logo small', text: 'Inselmelodie' }),
         h('div', { class: 'right' },
           starPill(),
+          h('button', { class: 'icon-btn', 'aria-label': 'Meine Lieder', onClick: () => go(showMySongs) }, icon('mysongs')),
           h('button', { class: 'icon-btn', 'aria-label': 'Album', onClick: () => go(showAlbum) }, icon('album')),
           h('button', { class: 'icon-btn', 'aria-label': 'Einstellungen', onClick: () => go(showMore) }, icon('gear')))),
       h('div', { class: 'map-bottom' }, coach, goBtn)), 'map-screen', 'fade');
@@ -646,6 +651,10 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (p.settings.input === 'mic') mic.stop();
       const st = run.stars();
       const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
+      if (task.mine) {
+        const e = p.myLieder.find((x) => x.id === task.mine);
+        if (e) e.stars = Math.max(e.stars || 0, st);
+      }
       save();
       stars.querySelector('b').textContent = String(starsTotal(p));
       staff.wave();
@@ -801,6 +810,143 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
             }
           } })),
           h('p', { class: 'muted small' }, 'Vorschau-Fassung. ', h('a', { href: 'probe/', text: 'Mikrofon-Probe öffnen' }))))), 'more-screen');
+  }
+
+  // ---- Meine Lieder (nur auf diesem Gerät) ----------------------------------------
+  const songTask = (e) => {
+    const notes = parseSongCode(e.code).notes;
+    return { id: 'my-' + e.id, kind: 'song', extra: true, mine: e.id, title: e.title, notes, island: { range: songRange(notes), img: 'insel-palme' } };
+  };
+
+  function showMySongs() {
+    const list = p.myLieder;
+    const cards = list.map((e) => {
+      const n = parseSongCode(e.code).notes.length;
+      return h('div', { class: 'song-card card' },
+        h('div', { class: 'song-head' }, h('b', { text: e.title }), starRow(e.stars || 0)),
+        h('span', { class: 'muted small', text: `${n} Noten` }),
+        h('div', { class: 'row song-actions' },
+          h('button', { class: 'btn primary', onClick: () => go(showPlay, songTask(e)) }, icon('play'), ' Spielen'),
+          h('button', { class: 'btn small', text: 'Ändern', onClick: () => go(showCodeEditor, e.id) }),
+          h('button', { class: 'icon-btn', 'aria-label': `${e.title} löschen`, onClick: async () => {
+            if (await confirmDialog(`„${e.title}“ wirklich löschen?`, { ok: 'Löschen', danger: true })) {
+              p.myLieder = p.myLieder.filter((x) => x !== e);
+              save();
+              showMySongs();
+            }
+          } }, icon('trash'))));
+    });
+    setScreen(h('div', { class: 'more mysongs' },
+      topbar({ title: 'Meine Lieder' }),
+      h('div', { class: 'more-body' },
+        h('section', { class: 'card add-card' },
+          parrot(list.length ? 'zeigt' : 'neutral', list.length ? 'Welches Lied spielen wir?' : 'Hier wohnen deine eigenen Lieder. Sie bleiben nur auf diesem Tablet.', 'row'),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn primary', text: 'Selbst eintippen', onClick: () => go(showRecorder, null) }),
+            h('button', { class: 'btn', text: 'Liedcode einfügen', onClick: () => go(showCodeEditor, null) }))),
+        ...cards)), 'mysongs-screen');
+  }
+
+  function storeSong(id, title, notes) {
+    const code = toSongCode(title, notes);
+    const e = id && p.myLieder.find((x) => x.id === id);
+    if (e) { e.title = title; e.code = code; } else p.myLieder.push({ id: 'L' + Date.now().toString(36), title, code, stars: 0 });
+    save();
+  }
+
+  /** Vorschau-Notenzeile, die bei jeder Änderung neu gezeichnet wird und das Ende zeigt. */
+  function previewStaff(host) {
+    let st = null;
+    return (notes) => {
+      st?.destroy();
+      host.replaceChildren();
+      if (!notes.length) { host.append(h('div', { class: 'preview-empty', text: 'Noch keine Noten' })); return; }
+      st = createStaff(host, { notes, help: { colors: true, names: true, fingers: false } });
+      st.setIndex(Math.max(0, notes.length - 3), true);
+    };
+  }
+
+  function playPreview(notes, btn) {
+    if (!notes.length) return;
+    audio.unlock();
+    const d = audio.playMelody(notes);
+    btn?.classList.add('on');
+    setTimeout(() => btn?.classList.remove('on'), d * 1000 + 200);
+  }
+
+  function showCodeEditor(id) {
+    const e = id && p.myLieder.find((x) => x.id === id);
+    const ta = h('textarea', { class: 'code-input', placeholder: 'LIED: Titel\nG4 E4 E4:2 | F4 D4 D4:2', value: e ? e.code : '', spellcheck: false });
+    const titleIn = h('input', { class: 'name-input title-input', type: 'text', maxLength: 40, placeholder: 'Titel', value: e ? e.title : '' });
+    const err = h('div', { class: 'code-errors' });
+    const prevHost = h('div', { class: 'staff-host preview' });
+    const draw = previewStaff(prevHost);
+    let parsed = { notes: [], errors: [], title: '' };
+    const hearBtn = h('button', { class: 'btn small', onClick: () => playPreview(parsed.notes, hearBtn) }, icon('ear'), ' Anhören');
+    const saveBtn = h('button', { class: 'btn primary', text: 'Speichern', onClick: () => {
+      const title = titleIn.value.trim() || parsed.title || 'Mein Lied';
+      storeSong(id, title, parsed.notes);
+      audio.sfx.collect();
+      back();
+    } });
+    const shift = (k) => { const t = shiftOctave(parsed.notes, k); if (t.length === parsed.notes.length) { ta.value = toSongCode(titleIn.value || parsed.title, t); update(); } };
+    function update() {
+      parsed = parseSongCode(ta.value);
+      if (parsed.title && !titleIn.value) titleIn.value = parsed.title;
+      err.replaceChildren(...parsed.errors.slice(0, 4).map((x) => h('div', { text: x })));
+      saveBtn.disabled = !parsed.notes.length;
+      draw(parsed.notes);
+    }
+    ta.addEventListener('input', update);
+    setScreen(h('div', { class: 'more' },
+      topbar({ title: e ? 'Lied ändern' : 'Liedcode einfügen' }),
+      h('div', { class: 'more-body code-body' },
+        h('section', { class: 'card' }, titleIn, ta, err,
+          h('p', { class: 'muted small', text: 'Noten mit Oktave (C4 = Mittel-C), Dauer nach dem Doppelpunkt (:2 = Halbe, :4 = Ganze), | für den Taktstrich. B, Es, Fis usw. gehen auch.' })),
+        h('section', { class: 'card' }, prevHost,
+          h('div', { class: 'row' }, hearBtn,
+            h('button', { class: 'btn small', text: 'Oktave tiefer', onClick: () => shift(-1) }),
+            h('button', { class: 'btn small', text: 'Oktave höher', onClick: () => shift(1) }), saveBtn)))), 'code-screen');
+    update();
+  }
+
+  function showRecorder(id) {
+    const e = id && p.myLieder.find((x) => x.id === id);
+    let notes = e ? parseSongCode(e.code).notes : [];
+    let len = 1;
+    const titleIn = h('input', { class: 'name-input title-input', type: 'text', maxLength: 40, placeholder: 'Wie heißt dein Lied?', value: e ? e.title : '' });
+    const prevHost = h('div', { class: 'staff-host preview' });
+    const draw = previewStaff(prevHost);
+    const kbHost = h('div', { class: 'kbd-host rec-kbd' });
+    const lens = [[1, 'Viertel'], [2, 'Halbe'], [4, 'Ganze']];
+    const seg = h('div', { class: 'seg len-seg' }, ...lens.map(([v, l]) => h('button', { class: v === len ? 'on' : '', text: l, onClick: (ev) => {
+      len = v;
+      seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === ev.currentTarget));
+    } })));
+    const hearBtn = h('button', { class: 'btn small', onClick: () => playPreview(notes, hearBtn) }, icon('ear'), ' Anhören');
+    const saveBtn = h('button', { class: 'btn primary', text: 'Speichern', onClick: () => {
+      if (!notes.length) return;
+      if (!titleIn.value.trim()) { kick(titleIn, 'shake', 400); titleIn.focus(); return; }
+      notes[notes.length - 1].bar = true;
+      storeSong(id, titleIn.value.trim(), notes);
+      audio.sfx.collect();
+      back();
+    } });
+    const refresh = () => { draw(notes); saveBtn.disabled = !notes.length; };
+    setScreen(h('div', { class: 'recorder' },
+      topbar({ title: 'Lied eintippen', right: [hearBtn, saveBtn] }),
+      h('div', { class: 'rec-top' }, titleIn, seg,
+        h('button', { class: 'btn small', text: '| Takt', onClick: () => { if (notes.length) { notes[notes.length - 1].bar = !notes[notes.length - 1].bar; refresh(); } } }),
+        h('button', { class: 'btn small', 'aria-label': 'Rückgängig', onClick: () => { notes.pop(); refresh(); } }, icon('undo'))),
+      prevHost, kbHost), 'rec-screen');
+    createKeyboard(kbHost, { lo: 48, hi: 79, labels: true, playable: true, onKey: (m) => {
+      audio.note(m);
+      const n = { midi: m, beats: len, bar: false };
+      if ([1, 3, 6, 8, 10].includes(m % 12)) n.acc = '#';
+      notes.push(n);
+      refresh();
+    } });
+    refresh();
   }
 
   /** Gelernte Noten (Lernaufgabe geschafft), tief nach hoch. */

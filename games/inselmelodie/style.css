@@ -557,3 +557,22 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .sure-bar.mid { background: var(--warn); }
 #app .sure-bar.low { background: var(--bad); }
 @media (orientation: portrait) { #app .note-row { grid-template-columns: 36px auto 1fr; } #app .note-row > .muted { grid-column: 2 / -1; } }
+
+/* Meine Lieder */
+#app .song-card { display: flex; flex-direction: column; gap: 6px; }
+#app .song-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 19px; }
+#app .song-actions { justify-content: flex-start; }
+#app .add-card .row { justify-content: flex-start; margin-top: 10px; }
+#app .add-card .parrot .bird { width: 70px; height: 70px; }
+#app .code-input { width: 100%; min-height: 150px; font: 16px/1.4 ui-monospace, monospace; border: 2px solid var(--border); border-radius: 14px; padding: 10px; margin-top: 10px; user-select: text; -webkit-user-select: text; background: #fff; color: var(--ink); }
+#app .title-input { width: 100%; text-align: left; font-size: 20px; }
+#app .code-errors { color: var(--bad); font-weight: 700; margin-top: 6px; }
+#app .staff-host.preview { position: relative; height: 200px; flex: none; }
+#app .preview-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 800; }
+#app .recorder { background: linear-gradient(#d4f3f3, var(--bg)); }
+#app .rec-top { flex: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 0 var(--gutter) 8px; }
+#app .rec-top .title-input { flex: 1 1 220px; width: auto; padding: 8px 14px; font-size: 18px; }
+#app .len-seg { flex: none; }
+#app .len-seg button { min-height: 44px; padding: 0 14px; }
+#app .recorder .staff-host.preview { flex: 1; min-height: 120px; height: auto; margin: 0 var(--gutter) 8px; }
+#app .rec-kbd { height: clamp(110px, 30vh, 230px); }

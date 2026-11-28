@@ -43,13 +43,16 @@ export function parseMelody(str) {
   return out;
 }
 
-/** Diatonische Stufe: C4 = 0, D4 = 1 ... C5 = 7. Für Vorzeichen-Töne die Stufe des Tons darunter (Cis -> C). */
-export function staffStep(midi) {
-  const oct = Math.floor(midi / 12) - 1;
-  let pc = midi % 12;
+/** Diatonische Stufe: C4 = 0, D4 = 1 ... C5 = 7. */
+export function staffStep(midi, acc) {
+  // Vorzeichen-Töne: als Kreuz auf dem Ton darunter (Cis = C♯) oder, bei acc 'b', als ♭ auf dem Ton darüber (B = H♭)
+  const flatUp = acc === 'b' && !((midi % 12) in STEP_IN_OCT);
+  const m = flatUp ? midi + 1 : midi;
+  const oct = Math.floor(m / 12) - 1;
+  let pc = m % 12;
   const sharp = !(pc in STEP_IN_OCT);
   if (sharp) pc -= 1;
-  return { step: (oct - 4) * 7 + STEP_IN_OCT[pc], sharp };
+  return { step: (oct - 4) * 7 + STEP_IN_OCT[pc], sharp, flat: flatUp };
 }
 
 /**
