@@ -21,7 +21,18 @@ const loaded = store.load();
 const progress = mergeDefaults(defaultProgress(), loaded ? loaded.data : {});
 const save = () => store.save(progress);
 
-const app = mountApp(document.getElementById('app'), { progress, save, audio: createAudio(), mic: createMic() });
+/** Sicherung als Text (für „Meine Lieder“ und Fortschritt, die nur auf diesem Gerät liegen). */
+const backup = {
+  exportText: () => store.exportString(progress),
+  importText(text) {
+    const res = store.importString(text); // wirft mit deutscher Meldung
+    const data = mergeDefaults(defaultProgress(), res.data);
+    for (const k of Object.keys(progress)) delete progress[k];
+    Object.assign(progress, data);
+    save();
+  },
+};
+const app = mountApp(document.getElementById('app'), { progress, save, audio: createAudio(), mic: createMic(), backup });
 addEventListener('pagehide', save);
 window.__inselmelodie = { app, progress, save };
 registerServiceWorker('../../sw.js');

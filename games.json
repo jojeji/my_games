@@ -38,5 +38,13 @@
     "path": "games/protoplanet/",
     "icon": "games/protoplanet/icons/icon.svg",
     "status": "playable"
+  },
+  {
+    "id": "inselmelodie",
+    "title": "Inselmelodie",
+    "description": "Klavier üben auf einer Inselkette: Noten lesen lernen mit einem Papagei, der am Klavier zuhört. Fürs Tablet quer auf dem Notenpult, auch mit Bildschirm-Tastatur spielbar.",
+    "path": "games/inselmelodie/",
+    "icon": "games/inselmelodie/icons/icon-192.png",
+    "status": "playable"
   }
 ]

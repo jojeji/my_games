@@ -535,3 +535,25 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   #app *, .fx-layer * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* Sicherung (Dialog liegt außerhalb von #app) */
+.backup-text { width: 100%; min-height: 120px; font: 12px/1.3 monospace; border-radius: 10px; border: 2px solid var(--border); padding: 8px; user-select: text; -webkit-user-select: text; }
+
+/* Übungsübersicht */
+#app .week { display: flex; gap: 8px; align-items: flex-end; height: 140px; margin: 6px 0 4px; }
+#app .day { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; }
+#app .day-bar { flex: 1; width: 70%; background: var(--surface2); border-radius: 8px; display: flex; align-items: flex-end; overflow: hidden; }
+#app .day-bar > div { width: 100%; background: linear-gradient(var(--sea), #42c2a0); border-radius: 8px; min-height: 0; }
+#app .day-min { font-size: 13px; font-weight: 800; min-height: 1.2em; }
+#app .day-lbl { font-size: 14px; color: var(--muted); font-weight: 700; }
+#app .notes-list { display: flex; flex-direction: column; gap: 6px; }
+#app .note-row { display: grid; grid-template-columns: 44px minmax(80px, auto) 1fr auto; gap: 10px; align-items: center; }
+#app .note-pic { width: 44px; height: 44px; object-fit: contain; }
+#app .note-lbl { font-size: 15px; white-space: nowrap; }
+#app .note-lbl b { font-size: 20px; }
+#app .sure { height: 12px; background: var(--surface2); border-radius: 6px; overflow: hidden; min-width: 60px; }
+#app .sure-bar { height: 100%; border-radius: 6px; }
+#app .sure-bar.ok { background: var(--good); }
+#app .sure-bar.mid { background: var(--warn); }
+#app .sure-bar.low { background: var(--bad); }
+@media (orientation: portrait) { #app .note-row { grid-template-columns: 36px auto 1fr; } #app .note-row > .muted { grid-column: 2 / -1; } }

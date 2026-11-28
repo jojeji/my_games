@@ -1,7 +1,7 @@
 // Oberfläche: Bildschirme der Inselkette. Logik liegt in session.js/world.js/music.js (DOM-frei).
 // Layout-Regel: Der Papagei hat überall einen EIGENEN Platz im Layout (Spalte oder Zeile) und liegt nie über Inhalt.
 import { h } from '../../engine/ui/dom.js';
-import { confirmDialog } from '../../engine/ui/modal.js';
+import { confirmDialog, openModal } from '../../engine/ui/modal.js';
 import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SAY, LINES } from './world.js';
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
@@ -12,7 +12,8 @@ import { createKeyboard } from './keyboard.js';
 import { createMap } from './map-view.js';
 import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from './fx.js';
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
-import { noteColor } from './music.js';
+import { noteColor, parseNote } from './music.js';
+import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
 
 const IMG = (name) => `img/${name}.webp`;
 const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : noteName(midi));
@@ -61,7 +62,7 @@ const icon = (k) => {
   return s;
 };
 
-export function mountApp(root, { progress: p, save, audio, mic }) {
+export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   let cleanup = null;
   let wake = null;
   const stack = [];
@@ -133,8 +134,17 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
   const starPill = () => h('span', { class: 'pill star-pill' }, h('span', { class: 'st on', text: '★' }), h('b', { text: String(starsTotal(p)) }));
 
   // ---- Eingabe: Bildschirm-Tastatur oder Mikrofon -------------------------
-  async function listen(kbdHost, range, handler, { labels }) {
+  async function listen(kbdHost, range, handler0, { labels }) {
     const touch = p.settings.input !== 'mic';
+    // Übungszeit: alle 5 s, solange die Seite sichtbar ist und in den letzten 45 s gespielt wurde
+    let lastInput = performance.now();
+    const handler = (m) => { lastInput = performance.now(); handler0(m); };
+    let ticks = 0;
+    const timer = setInterval(() => {
+      if (document.hidden || performance.now() - lastInput > 45000) return;
+      addTime(p, 5);
+      if (++ticks % 6 === 0) save();
+    }, 5000);
     const kbd = createKeyboard(kbdHost, {
       lo: range[0], hi: range[1], labels, playable: touch,
       onKey: (m) => { audio.note(m); handler(m); },
@@ -146,7 +156,7 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
       kbdHost.classList.add('listening');
     }
     const prev = cleanup;
-    cleanup = () => { prev?.(); if (!touch) mic.stop(); mic.setContext(null); keepAwake(false); };
+    cleanup = () => { prev?.(); clearInterval(timer); save(); if (!touch) mic.stop(); mic.setContext(null); keepAwake(false); };
     keepAwake(true);
     return kbd;
   }
@@ -486,12 +496,17 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
     let kb = null;
     const isl = findTask(task.id).island;
     let res = null;
+    let since = performance.now();
+    let missed = false;
     cont.addEventListener('click', () => afterTask(task.id, res));
     listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; kb.setTarget(task.note); });
     mic.setContext({ want: task.note, lo: isl.range[0], hi: isl.range[1] });
     function onNote(m) {
       if (got >= need) return;
       if (m === task.note) {
+        noteSeen(p, m, { firstTry: !missed, ms: performance.now() - since });
+        since = performance.now();
+        missed = false;
         got++;
         count.children[got - 1].classList.add('on');
         countNum.textContent = `${got}/${need}`;
@@ -511,6 +526,7 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
           kick(cont, 'pop-in', 500);
         } else coach.say(got === 1 ? 'Ja! Noch zweimal.' : 'Super, noch einmal!', 'jubel');
       } else {
+        missed = true;
         staff.ghost(m);
         staff.shake();
         kb?.flash(m, 'bad');
@@ -523,11 +539,13 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
   // ---- Stück / Notenspiel im Wartemodus ---------------------------------------
   function showPlay(task) {
     const isGame = task.kind === 'game';
-    const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff) : task.notes;
+    const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff, (m) => weightOf(p, m)) : task.notes;
     const run = createRun(notes, { lenient: isGame });
     const help = { ...p.settings.help };
     if (isGame) { help.names = false; help.keys = false; help.fingers = false; } // im Notenspiel wird gelesen, nicht abgelesen
-    const isl = findTask(task.id).island;
+    const isl = task.island || findTask(task.id).island;
+    let targetSince = performance.now();
+    let lastWant = null;
     const voyage = h('div', { class: 'voyage', 'aria-hidden': 'true' },
       h('div', { class: 'voyage-sea' }, h('div', { class: 'voyage-done' })),
       pic('boot', 'voyage-boat', ''), pic(isl.img, 'voyage-goal', ''));
@@ -551,6 +569,7 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
     let praise = 0;
     listen(kbHost, isl.range, onNote, { labels: p.settings.help.names && !isGame }).then((k) => { kb = k; showTarget(); });
     function showTarget() {
+      if (run.want !== lastWant) { lastWant = run.want; targetSince = performance.now(); }
       kb?.setTarget(help.keys || missHere > 0 ? run.want : null);
       mic.setContext({ want: run.want, lo: isl.range[0], hi: isl.range[1] });
     }
@@ -587,6 +606,7 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
       if (run.done) return;
       const r = run.input(m);
       if (r.result === 'hit') {
+        noteSeen(p, m, { firstTry: missHere === 0, ms: performance.now() - targetSince });
         const head = staff.head(r.index);
         staff.clearGhost();
         burst(head, noteColor(m), 12, 70);
@@ -625,7 +645,7 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
     async function finish() {
       if (p.settings.input === 'mic') mic.stop();
       const st = run.stars();
-      const res = record(p, task.id, st);
+      const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
       save();
       stars.querySelector('b').textContent = String(starsTotal(p));
       staff.wave();
@@ -640,8 +660,8 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
     const row = starRow(0, 3, 'big');
     const total = starPill();
     const coach = parrot('jubel', pick(misses === 0 ? 'perfect' : nStars === 3 ? 'almost' : nStars === 2 ? 'good' : 'ok'), 'row');
-    const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); showTask(task.id); } });
-    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); afterTask(task.id, res); } });
+    const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra ? showPlay(task) : showTask(task.id); } });
+    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra ? back() : afterTask(task.id, res); } });
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
         h('div', { class: 'result-top' }, h('h2', { text: task.title }), total),
@@ -763,7 +783,12 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
           h('div', { class: 'row' }, h('button', { class: 'btn', text: `${B()} umbenennen`, onClick: () => go(showWelcome, true) }))),
         h('details', { class: 'card adults' },
           h('summary', { text: 'Für Erwachsene' }),
+          h('div', { class: 'row' }, h('button', { class: 'btn primary', text: 'Übungsübersicht', onClick: () => go(showParents) })),
           toggle('Alle Inseln offen (zum Ausprobieren)', () => p.settings.allOpen, (v) => (p.settings.allOpen = v)),
+          h('p', { class: 'muted small', text: 'Fortschritt und eigene Lieder liegen nur auf diesem Gerät. Eine Sicherung als Text kannst du dir schicken oder aufheben.' }),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', text: 'Sicherung kopieren', onClick: showBackupOut }),
+            h('button', { class: 'btn', text: 'Sicherung einspielen', onClick: showBackupIn })),
           h('div', { class: 'row' }, h('button', { class: 'btn danger', text: 'Fortschritt löschen', onClick: async () => {
             if (await confirmDialog('Alle Sterne, Sammelstücke und der Name des Papageis werden gelöscht.', { ok: 'Löschen', danger: true })) {
               Object.assign(p, defaultProgress());
@@ -776,6 +801,72 @@ export function mountApp(root, { progress: p, save, audio, mic }) {
             }
           } })),
           h('p', { class: 'muted small' }, 'Vorschau-Fassung. ', h('a', { href: 'probe/', text: 'Mikrofon-Probe öffnen' }))))), 'more-screen');
+  }
+
+  /** Gelernte Noten (Lernaufgabe geschafft), tief nach hoch. */
+  function learnedNotes() {
+    return Object.keys(ANIMALS).filter((k) => taskDone(p, 'learn-' + k)).map(parseNote).sort((a, b) => a - b);
+  }
+  const octaveWord = (m) => (m === 60 ? 'Mittel-C' : m === 72 ? 'hohes C' : m < 60 ? 'links, tief' : 'rechts');
+
+  /** Übersicht für Erwachsene: Übungszeit der Woche, Sicherheit je Note, Extra-Runde mit den unsichersten Noten. */
+  function showParents() {
+    const days = lastDays(p, 7);
+    const maxS = Math.max(600, ...days.map((d) => d.secs));
+    const week = Math.round(days.reduce((a, d) => a + d.secs, 0) / 60);
+    const learned = learnedNotes();
+    const songs = ISLANDS.flatMap((i) => i.tasks).filter((t) => t.kind === 'song');
+    const played = songs.filter((t) => p.tasks[t.id]);
+    const weak = weakest(p, learned, 4).filter((m) => sureness(p, m) < 0.85);
+    const bars = h('div', { class: 'week' }, ...days.map((d) => h('div', { class: 'day' },
+      h('div', { class: 'day-bar' }, h('div', { style: { height: Math.round((d.secs / maxS) * 100) + '%' } })),
+      h('span', { class: 'day-min', text: d.secs ? Math.round(d.secs / 60) + '′' : '' }),
+      h('span', { class: 'day-lbl', text: d.label }))));
+    const rows = learned.map((m) => {
+      const a = ANIMALS[Object.keys(ANIMALS).find((k) => parseNote(k) === m)];
+      const su = sureness(p, m);
+      const r = p.stats?.notes?.[m];
+      const word = !r || r.n < 3 ? 'noch wenig geübt' : su >= 0.85 ? 'sicher' : su >= 0.65 ? 'fast sicher' : 'übt noch';
+      return h('div', { class: 'note-row' },
+        pic(a.img, 'note-pic', a.name),
+        h('span', { class: 'note-lbl' }, h('b', { text: noteName(m), style: { color: noteColor(m) } }), ` ${octaveWord(m)}`),
+        h('div', { class: 'sure' }, h('div', { class: 'sure-bar ' + (su >= 0.85 ? 'ok' : su >= 0.65 ? 'mid' : 'low'), style: { width: Math.round(su * 100) + '%' } })),
+        h('span', { class: 'muted small', text: `${word}${r ? ` · ${r.n}×` : ''}` }));
+    });
+    const extra = weak.length >= 2 ? h('button', { class: 'btn primary big', onClick: () => {
+      const lo = Math.min(...weak), hi = Math.max(...weak);
+      const range = [lo < 60 ? 48 : 60, hi > 67 ? 72 : hi >= 60 ? 72 : 60];
+      go(showPlay, { id: 'extra-game', kind: 'game', extra: true, title: 'Extra-Runde', pool: weak, count: 16, island: { range, img: 'insel-palme' } });
+    } }, icon('fish'), ` Extra-Runde: ${weak.map(noteName).join(', ')}`) : h('p', { class: 'muted', text: 'Noch keine unsicheren Noten: weiter so!' });
+    setScreen(h('div', { class: 'more' },
+      topbar({ title: 'Übungsübersicht' }),
+      h('div', { class: 'more-body' },
+        h('section', { class: 'card' }, h('h2', { text: `Diese Woche: ${week} Minuten` }), bars,
+          h('p', { class: 'muted small', text: 'Gezählt wird nur, solange wirklich gespielt wird (nicht Karte oder Menüs).' })),
+        h('section', { class: 'card' }, h('h2', { text: 'Wie sicher sind die Noten?' }),
+          rows.length ? h('div', { class: 'notes-list' }, ...rows) : h('p', { class: 'muted', text: 'Noch keine Noten gelernt.' }),
+          h('p', { class: 'muted small', text: 'Sicher = auf Anhieb getroffen, ohne lange zu suchen. Im Notenspiel kommen unsichere Noten von selbst öfter.' })),
+        h('section', { class: 'card' }, h('h2', { text: 'Gezielt üben' }),
+          h('p', { text: `${played.length} von ${songs.length} Stücken gespielt, ${starsTotal(p)} Sterne.` }), extra))), 'more-screen');
+  }
+
+  function showBackupOut() {
+    const text = backup.exportText();
+    const ta = h('textarea', { class: 'backup-text', readOnly: true, value: text });
+    openModal({ title: 'Sicherung', body: h('div', {}, h('p', { text: 'Dieser Text enthält Fortschritt, Papagei und eigene Lieder. Kopieren und z. B. per Nachricht an dich selbst schicken.' }), ta),
+      actions: [{ label: 'Kopieren', kind: 'primary', onClick: () => { navigator.clipboard?.writeText(text).catch(() => {}); ta.select(); return false; } }, { label: 'Fertig' }] });
+    setTimeout(() => ta.select(), 50);
+  }
+  function showBackupIn() {
+    const ta = h('textarea', { class: 'backup-text', placeholder: 'Sicherungstext hier einfügen' });
+    const err = h('p', { class: 'error' });
+    openModal({ title: 'Sicherung einspielen', body: h('div', {}, h('p', { text: 'Achtung: Der jetzige Fortschritt wird durch die Sicherung ersetzt.' }), ta, err),
+      actions: [{ label: 'Einspielen', kind: 'primary', onClick: () => {
+        try { backup.importText(ta.value); } catch (e) { err.textContent = e.message; return false; }
+        stack.length = 0; stack.push([showMap, []]); history.replaceState({ d: 1 }, ''); greeted = false;
+        p.birdName ? showMap() : showWelcome();
+        return true;
+      } }, { label: 'Abbrechen' }] });
   }
 
   // ---- Kalibrierung -------------------------------------------------------------

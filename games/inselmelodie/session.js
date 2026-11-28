@@ -42,23 +42,49 @@ export function createRun(notes, { lenient = false } = {}) {
   };
 }
 
-/** Noten für das Notenspiel: jede Note des Vorrats kommt vor, nie zweimal dieselbe hintereinander, fester Seed. */
-export function noteGameNotes(pool, count, seed) {
+/**
+ * Noten für das Notenspiel: jede Note des Vorrats kommt mindestens einmal vor, die übrigen Plätze nach `weight(midi)`
+ * (unsichere Noten öfter, siehe stats.js), nie zweimal dieselbe hintereinander, fester Seed.
+ */
+export function noteGameNotes(pool, count, seed, weight = () => 1) {
   let s = seed >>> 0;
   const rnd = () => {
     const [v, n] = rngNext(s);
     s = n;
     return v;
   };
-  const out = [];
-  const bag = [];
-  while (out.length < count) {
-    if (!bag.length) bag.push(...pool);
-    let k = Math.floor(rnd() * bag.length);
-    if (out.length && bag[k] === out[out.length - 1].midi && bag.length > 1) k = (k + 1) % bag.length;
-    out.push({ midi: bag.splice(k, 1)[0], beats: 1, bar: false });
+  // wie oft kommt jede Note vor: jede einmal, der Rest nach Gewicht (höchstens die Hälfte der Plätze je Note)
+  const cnt = new Map(pool.map((m) => [m, 1]));
+  const cap = Math.ceil(count / 2);
+  let total = pool.length;
+  while (total < count) {
+    const free = pool.filter((m) => cnt.get(m) < cap);
+    const ws = free.map(weight);
+    let r = rnd() * ws.reduce((x, y) => x + y, 0);
+    let k = 0;
+    while (r > ws[k] && k < ws.length - 1) r -= ws[k++];
+    cnt.set(free[k], cnt.get(free[k]) + 1);
+    total++;
   }
-  return out;
+  // Reihenfolge Note für Note: nie dieselbe wie zuvor; wird eine Note knapp (mehr als die halben Restplätze), muss sie jetzt
+  const bag = [];
+  let prev = null;
+  for (let left = count; left > 0; left--) {
+    const cand = [...cnt].filter(([m, c]) => c > 0 && m !== prev);
+    const urgent = cand.find(([, c]) => c > (left - 1) / 2);
+    let pick;
+    if (urgent) pick = urgent[0];
+    else {
+      let r = rnd() * cand.reduce((x, [, c]) => x + c, 0);
+      let k = 0;
+      while (r > cand[k][1] && k < cand.length - 1) r -= cand[k++][1];
+      pick = cand[k][0];
+    }
+    bag.push(pick);
+    cnt.set(pick, cnt.get(pick) - 1);
+    prev = pick;
+  }
+  return bag.slice(0, count).map((midi) => ({ midi, beats: 1, bar: false }));
 }
 
 // ---- Fortschritt ----------------------------------------------------------
@@ -81,6 +107,7 @@ export function defaultProgress() {
     boat: 'i0', // hier liegt das Boot
     finale: 0, // Anzahl Inseln bei der letzten Abschlussfeier (neue Inseln = neue Feier am Ende)
     collectShow: null, // Sammelstück, dessen Feier noch nicht gezeigt wurde (überlebt Neu laden)
+    stats: { notes: {}, days: {} }, // Übungsstatistik (stats.js)
     revealed: ['i0'], // Inseln, deren Freischaltung schon gezeigt wurde
   };
 }
