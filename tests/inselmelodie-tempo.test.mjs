@@ -22,12 +22,13 @@ test('Genau im Takt: drei Sterne; Abweichungen werden abgestuft', () => {
   assert.equal(r2.input(62, 1 - 0.28).grade, 'knapp');
 });
 
-test('Zu spät = verpasst, das Stück läuft weiter; falsche Tasten kosten', () => {
+test('Zu spät = verpasst, das Stück läuft weiter; nur falsche Tasten kosten extra', () => {
   const run = createTempoRun(mel, { bpm: 60 });
   run.input(60, 0);
   assert.deepEqual(run.tick(1 + TEMPO.late + 0.01), [1]); // D nie gespielt
   assert.equal(run.want, 64);
-  assert.equal(run.input(62, 1.5).type, 'wrong'); // D kommt zu spät: zählt als falsch
+  assert.equal(run.input(62, 1.5).type, 'late'); // D kommt zu spät: Zeitfehler (schon verpasst), kein Fehlgriff
+  assert.equal(run.input(65, 1.6).type, 'wrong'); // F gibt es hier nicht: Fehlgriff
   run.input(64, 2);
   run.input(67, 4.3); // knapp spät
   run.input(67, 5);
@@ -53,11 +54,21 @@ test('Wiederholte Töne: zwei G hintereinander werden einzeln gewertet', () => {
   const run = createTempoRun(mel, { bpm: 92 });
   const t = run.times;
   assert.equal(run.input(67, t[3]).index, 3);
-  assert.equal(run.input(67, t[3] + 0.05).type, 'wrong', 'derselbe Anschlag doppelt erkannt darf die nächste Note nicht vorwegnehmen');
+  assert.notEqual(run.input(67, t[3] + 0.05).type, 'hit', 'derselbe Anschlag doppelt erkannt darf die nächste Note nicht vorwegnehmen');
+  assert.equal(run.result(4), null);
+  assert.equal(run.wrong, 0);
 });
 
 test('Zeitfenster benachbarter Noten überlappen bei der höchsten Stufe nicht (Achtel gibt es nicht)', () => {
   const spb = 60 / Math.max(...TEMPO.speeds.map((s) => s.bpm));
   assert.ok(TEMPO.early + TEMPO.late < spb + 0.1);
   for (const isl of ISLANDS) for (const t of isl.tasks) if (t.kind === 'song') for (const n of t.notes) assert.ok(n.beats >= 1, t.id);
+});
+
+test('Richtige Taste deutlich zu früh: „zu früh“, kein Fehlgriff, die Note bleibt offen', () => {
+  const run = createTempoRun(mel, { bpm: 60 });
+  run.input(60, 0);
+  assert.equal(run.input(62, 0.5).type, 'early');
+  assert.equal(run.wrong, 0);
+  assert.equal(run.input(62, 1).grade, 'perfekt');
 });

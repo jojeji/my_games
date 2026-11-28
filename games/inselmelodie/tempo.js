@@ -64,7 +64,7 @@ export function createTempoRun(notes, { bpm }) {
     },
     /**
      * Ein Ton zur Zeit t. Passt er zu einer offenen Note in ihrem Zeitfenster, wird sie bewertet.
-     * @returns {{type:'hit', index:number, grade:'perfekt'|'gut'|'knapp', delta:number} | {type:'wrong'} | {type:'ignored'}}
+     * @returns {{type:'hit', index:number, grade:'perfekt'|'gut'|'knapp', delta:number} | {type:'late'|'early', index:number} | {type:'wrong'} | {type:'ignored'}}
      */
     input(midi, t) {
       for (let i = cursor; i < notes.length && times[i] - TEMPO.early <= t; i++) {
@@ -81,6 +81,11 @@ export function createTempoRun(notes, { bpm }) {
         return { type: 'hit', index: i, grade, delta: d };
       }
       if (t < times[0] - TEMPO.early) return { type: 'ignored' }; // beim Einzählen zählt nichts
+      // richtige Taste, nur außerhalb des Fensters: das ist ein Zeitfehler (schon als verpasst gezählt), kein Fehlgriff
+      for (let i = cursor - 1; i >= 0 && times[i] > t - TEMPO.late - spb; i--) {
+        if (notes[i].midi === midi && res[i]?.grade === 'missed') return { type: 'late', index: i };
+      }
+      if (cursor < notes.length && notes[cursor].midi === midi && times[cursor] - spb <= t) return { type: 'early', index: cursor };
       wrong++;
       return { type: 'wrong' };
     },

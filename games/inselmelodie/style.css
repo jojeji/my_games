@@ -599,3 +599,18 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
   #app .beat-dots i:first-child { width: 20px; height: 20px; }
 }
 .modal .tempo-st { color: #e0a100; font-size: 22px; letter-spacing: 2px; }
+#app .week { position: relative; }
+#app .week-empty { position: absolute; inset: 0 0 24px; display: flex; align-items: center; justify-content: center; color: var(--muted, #5b7075); font-weight: 700; }
+#app .adults summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform 0.2s; color: #2b86d9; }
+#app .adults[open] summary::before { transform: rotate(90deg); }
+#app .switch { height: 44px; width: 72px; }
+#app .switch::after { top: 5px; width: 34px; height: 34px; }
+#app .switch.on::after { left: 34px; }
+.backup-text { background: #fff; color: #1d3b45; }
+.backup-note { min-height: 1.3em; font-weight: 700; color: #2f8f1f; }
+#app .beat-dots i { width: 28px; height: 28px; }
+#app .beat-dots i:first-child { width: 34px; height: 34px; }
+@media (max-height: 520px) {
+  #app .beat-dots i { width: 20px; height: 20px; }
+  #app .beat-dots i:first-child { width: 24px; height: 24px; }
+}

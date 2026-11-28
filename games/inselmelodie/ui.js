@@ -777,8 +777,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       }
       // die Note, die gerade dran ist, leuchtet (folgt der Zeit, nicht dem Spiel)
       let idx = 0;
-      while (idx + 1 < notes.length && run.times[idx + 1] - TEMPO.early <= t) idx++;
-      if (t >= -TEMPO.early && idx !== shown) { shown = idx; staff.setIndex(idx); }
+      while (idx + 1 < notes.length && run.times[idx + 1] - 0.04 <= t) idx++; // leuchtet genau auf dem Schlag („spiel, wenn sie leuchtet“)
+      if (t >= -0.04 && idx !== shown) { shown = idx; staff.setIndex(idx); }
       for (const i of run.tick(t)) staff.groups[i]?.classList.add('t-missed');
       mic.setContext({ want: run.want ?? notes[notes.length - 1].midi, lo: isl.range[0], hi: isl.range[1] });
       if (t > run.end + 0.2 || (run.done && t > run.times[notes.length - 1] + 0.6)) return finish();
@@ -797,6 +797,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         if (head) { const b = head.getBoundingClientRect(); floatText({ x: b.left + b.width / 2, y: b.top - 10 }, GRADE[r.grade][0], GRADE[r.grade][1]); }
         kb?.flash(m, 'good');
         buzz(10);
+      } else if (r.type === 'late' || r.type === 'early') {
+        const head = staff.head(r.index);
+        if (head) { const b = head.getBoundingClientRect(); floatText({ x: b.left + b.width / 2, y: b.top - 10 }, r.type === 'late' ? 'Zu spät' : 'Zu früh', '#c25e00'); }
       } else if (r.type === 'wrong') {
         kb?.flash(m, 'bad');
         buzz(25);
@@ -811,7 +814,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       } else if (p.tasks[task.id]) p.tasks[task.id].tempo = Math.max(p.tasks[task.id].tempo || 0, s.stars);
       save();
       staff.wave();
+      [...dots.children].forEach((d) => d.classList.remove('on'));
       await wait(600);
+      s.speed = TEMPO.speeds.find((x) => x.bpm === run.bpm);
       showTempoResult(task, s, () => {
         startBtn.disabled = false;
         for (const b of speedBtns) b.disabled = false;
@@ -828,13 +833,13 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const tip = s.stars === 3 ? 'Wie ein Uhrwerk! Probier doch mal die nächste Geschwindigkeit.'
       : s.tendency === 'früh' ? 'Du warst oft etwas zu früh. Warte auf das Licht – zähl leise mit.'
         : s.tendency === 'spät' ? 'Du warst oft etwas spät. Schau schon auf die nächste Note, bevor sie leuchtet.'
-          : s.missed > notes3(s) ? 'Ein paar Noten sind vorbeigelaufen. Langsam ist keine Schande – stell auf „Langsam“.'
+          : s.missed > notes3(s) ? (s.speed?.id === 'langsam' ? 'Ein paar Noten sind vorbeigelaufen. Zähl beim Einzählen leise mit und spiel genau, wenn die Note leuchtet.' : 'Ein paar Noten sind vorbeigelaufen. Langsam ist keine Schande – stell auf „Langsam“.')
             : 'Gut im Takt! Mit etwas Übung wird es noch gleichmäßiger.';
     const parts = [s.perfekt && `${s.perfekt} perfekt`, s.gut && `${s.gut} gut`, s.knapp && `${s.knapp} knapp`, s.missed && `${s.missed} verpasst`, s.wrong && `${s.wrong} daneben`].filter(Boolean);
     const close = () => { overlay.remove(); again(); };
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
-        h('div', { class: 'result-top' }, h('h2', { text: 'Im Takt: ' + task.title })),
+        h('div', { class: 'result-top' }, h('h2', { text: 'Im Takt: ' + task.title }), s.speed ? h('span', { class: 'pill', text: s.speed.name }) : null),
         row,
         h('p', { class: 'muted', text: parts.join(' · ') }),
         parrot(s.stars >= 2 ? 'jubel' : 'neutral', tip, 'row'),
@@ -966,7 +971,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
               showWelcome();
             }
           } })),
-          h('p', { class: 'muted small' }, 'Vorschau-Fassung. ', h('a', { href: 'probe/', text: 'Mikrofon-Probe öffnen' }))))), 'more-screen');
+          h('p', { class: 'muted small' }, h('a', { href: 'probe/', text: 'Mikrofon-Probe öffnen' }))))), 'more-screen');
   }
 
   // ---- Meine Lieder (nur auf diesem Gerät) ----------------------------------------
@@ -1008,7 +1013,10 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   function storeSong(id, title, notes) {
     const code = toSongCode(title, notes);
     const e = id && p.myLieder.find((x) => x.id === id);
-    if (e) { e.title = title; e.code = code; } else p.myLieder.push({ id: 'L' + Date.now().toString(36), title, code, stars: 0 });
+    if (e) {
+      if (toSongCode('', parseSongCode(e.code).notes) !== toSongCode('', notes)) { e.stars = 0; e.tempo = 0; } // andere Noten = neues Lied
+      e.title = title; e.code = code;
+    } else p.myLieder.push({ id: 'L' + Date.now().toString(36), title, code, stars: 0 });
     save();
   }
 
@@ -1041,7 +1049,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const draw = previewStaff(prevHost);
     let parsed = { notes: [], errors: [], title: '' };
     const hearBtn = h('button', { class: 'btn small', onClick: () => playPreview(parsed.notes, hearBtn) }, icon('ear'), ' Anhören');
-    const saveBtn = h('button', { class: 'btn primary', text: 'Speichern', onClick: () => {
+    const saveBtn = h('button', { class: 'btn primary', text: 'Speichern', onClick: async () => {
+      const k = parsed.errors.length;
+      if (k && !(await confirmDialog(`${k === 1 ? '1 Stelle' : k + ' Stellen'} im Liedcode verstehe ich nicht. Ohne diese Stellen speichern?`, { ok: 'Trotzdem speichern' }))) return;
       const title = titleIn.value.trim() || parsed.title || 'Mein Lied';
       storeSong(id, title, parsed.notes);
       audio.sfx.collect();
@@ -1051,7 +1061,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     function update() {
       parsed = parseSongCode(ta.value);
       if (parsed.title && !titleIn.value) titleIn.value = parsed.title;
-      err.replaceChildren(...parsed.errors.slice(0, 4).map((x) => h('div', { text: x })));
+      err.replaceChildren(...parsed.errors.slice(0, 4).map((x) => h('div', { text: x })), ...(parsed.errors.length > 4 ? [h('div', { text: `… und ${parsed.errors.length - 4} weitere` })] : []));
       saveBtn.disabled = !parsed.notes.length;
       draw(parsed.notes);
     }
@@ -1121,11 +1131,12 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const learned = learnedNotes();
     const songs = ISLANDS.flatMap((i) => i.tasks).filter((t) => t.kind === 'song');
     const played = songs.filter((t) => p.tasks[t.id]);
-    const weak = weakest(p, learned, 4).filter((m) => sureness(p, m) < 0.85);
+    const known = (m) => (p.stats?.notes?.[m]?.n || 0) >= 3; // erst nach ein paar Versuchen gibt es eine Aussage
+    const weak = weakest(p, learned.filter(known), 4).filter((m) => sureness(p, m) < 0.85);
     const bars = h('div', { class: 'week' }, ...days.map((d) => h('div', { class: 'day' },
       h('div', { class: 'day-bar' }, h('div', { style: { height: Math.round((d.secs / maxS) * 100) + '%' } })),
       h('span', { class: 'day-min', text: d.secs ? Math.round(d.secs / 60) + '′' : '' }),
-      h('span', { class: 'day-lbl', text: d.label }))));
+      h('span', { class: 'day-lbl', text: d.label }))), week ? null : h('div', { class: 'week-empty', text: 'Diese Woche noch nichts geübt' }));
     const rows = learned.map((m) => {
       const a = ANIMALS[Object.keys(ANIMALS).find((k) => parseNote(k) === m)];
       const su = sureness(p, m);
@@ -1134,14 +1145,14 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       return h('div', { class: 'note-row' },
         pic(a.img, 'note-pic', a.name),
         h('span', { class: 'note-lbl' }, h('b', { text: noteName(m), style: { color: noteColor(m) } }), ` ${octaveWord(m)}`),
-        h('div', { class: 'sure' }, h('div', { class: 'sure-bar ' + (su >= 0.85 ? 'ok' : su >= 0.65 ? 'mid' : 'low'), style: { width: Math.round(su * 100) + '%' } })),
+        h('div', { class: 'sure' }, known(m) ? h('div', { class: 'sure-bar ' + (su >= 0.85 ? 'ok' : su >= 0.65 ? 'mid' : 'low'), style: { width: Math.round(su * 100) + '%' } }) : null),
         h('span', { class: 'muted small', text: `${word}${r ? ` · ${r.n}×` : ''}` }));
     });
     const extra = weak.length >= 2 ? h('button', { class: 'btn primary big', onClick: () => {
       const lo = Math.min(...weak), hi = Math.max(...weak);
       const range = [lo < 60 ? 48 : 60, hi > 67 ? 72 : hi >= 60 ? 72 : 60];
       go(showPlay, { id: 'extra-game', kind: 'game', extra: true, title: 'Extra-Runde', pool: weak, count: 16, island: { range, img: 'insel-palme' } });
-    } }, icon('fish'), ` Extra-Runde: ${weak.map(noteName).join(', ')}`) : h('p', { class: 'muted', text: 'Noch keine unsicheren Noten: weiter so!' });
+    } }, icon('fish'), ` Extra-Runde: ${weak.map(noteName).join(', ')}`) : h('p', { class: 'muted', text: weak.length === 1 ? `${noteName(weak[0])} übt noch – im Notenspiel kommt ${noteName(weak[0])} von selbst öfter. Die Extra-Runde gibt es ab zwei unsicheren Noten.` : learned.some(known) ? 'Noch keine unsicheren Noten: weiter so!' : 'Nach ein paar Runden sehe ich hier, welche Noten noch unsicher sind.' });
     setScreen(h('div', { class: 'more' },
       topbar({ title: 'Übungsübersicht' }),
       h('div', { class: 'more-body' },
@@ -1157,8 +1168,15 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   function showBackupOut() {
     const text = backup.exportText();
     const ta = h('textarea', { class: 'backup-text', readOnly: true, value: text });
-    openModal({ title: 'Sicherung', body: h('div', {}, h('p', { text: 'Dieser Text enthält Fortschritt, Papagei und eigene Lieder. Kopieren und z. B. per Nachricht an dich selbst schicken.' }), ta),
-      actions: [{ label: 'Kopieren', kind: 'primary', onClick: () => { navigator.clipboard?.writeText(text).catch(() => {}); ta.select(); return false; } }, { label: 'Fertig' }] });
+    const note = h('p', { class: 'backup-note', role: 'status' });
+    openModal({ title: 'Sicherung', body: h('div', {}, h('p', { text: 'Dieser Text enthält Fortschritt, Papagei und eigene Lieder. Kopieren und z. B. per Nachricht an dich selbst schicken.' }), ta, note),
+      actions: [{ label: 'Kopieren', kind: 'primary', onClick: () => {
+        ta.select();
+        const ok = () => { note.textContent = 'Kopiert! Jetzt z. B. in einer Nachricht an dich selbst einfügen.'; };
+        const fail = () => { note.textContent = 'Automatisch kopieren ging nicht. Der Text ist markiert: lange drücken und „Kopieren“ wählen.'; };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, fail); else fail();
+        return false;
+      } }, { label: 'Fertig' }] });
     setTimeout(() => ta.select(), 50);
   }
   function showBackupIn() {
@@ -1166,7 +1184,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const err = h('p', { class: 'error' });
     openModal({ title: 'Sicherung einspielen', body: h('div', {}, h('p', { text: 'Achtung: Der jetzige Fortschritt wird durch die Sicherung ersetzt.' }), ta, err),
       actions: [{ label: 'Einspielen', kind: 'primary', onClick: () => {
-        try { backup.importText(ta.value); } catch (e) { err.textContent = e.message; return false; }
+        try { backup.importText(ta.value); } catch (e) { err.textContent = /JSON|Unexpected|token/i.test(e.message) ? 'Der Text ist unvollständig oder beschädigt. Bitte die ganze Sicherung einfügen.' : e.message; return false; }
         stack.length = 0; stack.push([showMap, []]); history.replaceState({ d: 1 }, ''); greeted = false;
         p.birdName ? showMap() : showWelcome();
         return true;
