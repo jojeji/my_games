@@ -455,7 +455,8 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
   #app .topbar h1 { font-size: 20px; }
   #app .lbl-wide { display: none; }
   #app .island-body { flex-direction: column; gap: 6px; }
-  #app .island-side { flex: none; flex-direction: row; justify-content: flex-start; }
+  #app .island-side { flex: none; flex-direction: row; justify-content: flex-start; flex-wrap: wrap; }
+  #app .island-side .tempo-entry { flex: 1 0 100%; margin-top: 2px; }
   #app .isl-big { width: 26vw; flex: none; }
   #app .island-side .parrot { flex: 1; flex-direction: row; }
   #app .island-side .parrot .bubble::before { left: -9px; top: 50%; bottom: auto; margin: -9px 0 0; border: 9px solid transparent; border-right-color: #fff; border-left: 0; }
@@ -576,3 +577,25 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .len-seg button { min-height: 44px; padding: 0 14px; }
 #app .recorder .staff-host.preview { flex: 1; min-height: 120px; height: auto; margin: 0 var(--gutter) 8px; }
 #app .rec-kbd { height: clamp(110px, 30vh, 230px); }
+
+/* ---- Im Takt spielen ---- */
+#app .tempo-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 4px var(--gutter); }
+#app .tempo-bar .speeds { gap: 8px; flex-wrap: nowrap; }
+#app .btn.speed.on { background: #2b86d9; color: #fff; box-shadow: 0 4px 0 #1b5f9e; }
+#app .beat-dots { display: flex; gap: 12px; }
+#app .beat-dots i { width: 22px; height: 22px; border-radius: 50%; background: #ffffff88; border: 2px solid #0002; transition: background 0.08s; }
+#app .beat-dots i:first-child { width: 28px; height: 28px; }
+#app .beat-dots i.on { background: #ffc21a; box-shadow: 0 0 14px #ffc21a; border-color: #e0a100; }
+#app .tick { animation: bump 0.18s; }
+#app .staff .note.done.t-perfekt, #app .staff .note.done.t-gut { opacity: 0.6; }
+#app .staff .note.t-missed .head { opacity: 0.35; stroke: #dc3f2c; stroke-width: 3; stroke-dasharray: 4 3; }
+#app .tempo-entry { margin-top: 8px; }
+#app .tempo-pick { display: flex; flex-direction: column; gap: 10px; }
+#app .tempo-song, .modal .tempo-song { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; }
+.modal .tempo-pick { display: flex; flex-direction: column; gap: 10px; }
+#app .tempo-stars { display: inline-flex; align-items: center; gap: 4px; color: #2b86d9; }
+@media (max-height: 520px) {
+  #app .beat-dots i { width: 16px; height: 16px; }
+  #app .beat-dots i:first-child { width: 20px; height: 20px; }
+}
+.modal .tempo-st { color: #e0a100; font-size: 22px; letter-spacing: 2px; }

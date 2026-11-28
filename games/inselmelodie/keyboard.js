@@ -25,6 +25,7 @@ export function createKeyboard(host, opt) {
     k.style.width = ww + '%';
     k.style.setProperty('--c', noteColor(m));
     k.setAttribute('aria-label', noteName(m));
+    k.dataset.midi = m;
     if (opt.labels) {
       const s = document.createElement('span');
       s.className = 'lbl';
@@ -44,6 +45,7 @@ export function createKeyboard(host, opt) {
     k.style.left = (i + 1) * ww - ww * 0.3 + '%';
     k.style.width = ww * 0.6 + '%';
     k.setAttribute('aria-label', noteName(b));
+    k.dataset.midi = b;
     wrap.append(k);
     keys.set(b, k);
   });

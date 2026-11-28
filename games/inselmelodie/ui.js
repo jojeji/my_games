@@ -15,6 +15,7 @@ import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
 import { noteColor, parseNote } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
+import { createTempoRun, TEMPO } from './tempo.js';
 
 const IMG = (name) => `img/${name}.webp`;
 const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : noteName(midi));
@@ -59,6 +60,7 @@ const ICONS = {
   mysongs: '<circle cx="7" cy="17" r="3" fill="currentColor"/><path d="M10 17V4l7 3"/><path d="M18 13v8M14 17h8"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  metro: '<path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-8"/>',
 };
 const icon = (k) => {
   const s = h('span', { class: 'ico', 'aria-hidden': 'true' });
@@ -142,7 +144,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const touch = p.settings.input !== 'mic';
     // Übungszeit: alle 5 s, solange die Seite sichtbar ist und in den letzten 45 s gespielt wurde
     let lastInput = performance.now();
-    const handler = (m) => { lastInput = performance.now(); handler0(m); };
+    const handler = (m, ev) => { lastInput = performance.now(); handler0(m, ev); };
     let ticks = 0;
     const timer = setInterval(() => {
       if (document.hidden || performance.now() - lastInput > 45000) return;
@@ -344,7 +346,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     setScreen(h('div', { class: 'island-view' },
       topbar({ title: isl.name, onBack: home, right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${max}`)] }),
       h('div', { class: 'island-body' },
-        h('div', { class: 'island-side' }, pic(isl.img, 'isl-big', isl.name), parrot(done ? 'jubel' : 'neutral', msg, 'col')),
+        h('div', { class: 'island-side' }, pic(isl.img, 'isl-big', isl.name), parrot(done ? 'jubel' : 'neutral', msg, 'col'), tempoEntry(isl)),
         h('div', { class: 'trail' }, ...stones))), 'island-screen');
     drawTrail(root.querySelector('.trail'));
   }
@@ -671,17 +673,18 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const coach = parrot('jubel', pick(misses === 0 ? 'perfect' : nStars === 3 ? 'almost' : nStars === 2 ? 'good' : 'ok'), 'row');
     const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra ? showPlay(task) : showTask(task.id); } });
     const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra ? back() : afterTask(task.id, res); } });
+    const tempo = task.kind === 'song' && !res.collect ? h('button', { class: 'btn', onClick: () => { overlay.remove(); stack[stack.length - 1] = [showTempo, [task]]; showTempo(task); } }, icon('metro'), ' Im Takt') : null;
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
         h('div', { class: 'result-top' }, h('h2', { text: task.title }), total),
         row,
         h('p', { class: 'muted', text: misses === 0 ? 'Alle Noten auf Anhieb getroffen' : misses === 1 ? '1 Note mit Fehlgriff' : `${misses} Noten mit Fehlgriff` }),
         coach,
-        h('div', { class: 'row' }, again, next)),
+        h('div', { class: 'row' }, again, tempo, next)),
       confetti());
     root.append(overlay);
-    for (const b of [again, next]) { b.disabled = true; b.classList.add('wait-in'); }
-    setTimeout(() => { for (const b of [again, next]) { b.disabled = false; b.classList.remove('wait-in'); kick(b, 'pop-in', 500); } }, 600 + nStars * 420);
+    for (const b of [again, next, tempo].filter(Boolean)) { b.disabled = true; b.classList.add('wait-in'); }
+    setTimeout(() => { for (const b of [again, next, tempo].filter(Boolean)) { b.disabled = false; b.classList.remove('wait-in'); kick(b, 'pop-in', 500); } }, 600 + nStars * 420);
     [...row.children].forEach((s, i) => {
       if (i >= nStars) return;
       setTimeout(() => {
@@ -692,6 +695,160 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       }, 450 + i * 420);
     });
   }
+
+  // ---- Im Takt spielen (Tempomodus) ----------------------------------------
+  /** Knopf auf der Inselseite: alle schon geschafften Stücke im Takt spielen. */
+  function tempoEntry(isl) {
+    const songs = isl.tasks.filter((t) => t.kind === 'song' && taskDone(p, t.id));
+    if (!songs.length) return null;
+    return h('button', { class: 'btn tempo-entry', onClick: () => {
+      const m = openModal({
+        title: 'Im Takt spielen',
+        body: h('div', { class: 'tempo-pick' },
+          h('p', { class: 'muted', text: 'Die Noten laufen von allein weiter. Such dir ein Stück aus, das du schon kannst.' }),
+          ...songs.map((t) => h('button', { class: 'btn tempo-song', onClick: () => { m.close(); go(showTempo, t); } },
+            h('span', { text: t.title }), h('span', { class: 'tempo-st', 'aria-label': `${p.tasks[t.id]?.tempo || 0} von 3 Sternen` }, '★'.repeat(p.tasks[t.id]?.tempo || 0) + '☆'.repeat(3 - (p.tasks[t.id]?.tempo || 0)))))),
+      });
+    } }, icon('metro'), ' Im Takt spielen');
+  }
+
+  function showTempo(task) {
+    const notes = task.notes;
+    const isl = task.island || findTask(task.id).island;
+    const micMode = p.settings.input === 'mic';
+    const speedId = p.settings.tempoSpeed || 'langsam';
+    const speedBtns = TEMPO.speeds.map((sp) => h('button', { class: 'btn small speed' + (sp.id === speedId ? ' on' : ''), 'aria-pressed': String(sp.id === speedId), text: sp.name, onClick: () => {
+      p.settings.tempoSpeed = sp.id;
+      save();
+      for (const b of speedBtns) { const on = b === speedBtns[TEMPO.speeds.indexOf(sp)]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+    } }));
+    const dots = h('div', { class: 'beat-dots', 'aria-hidden': 'true' }, ...[0, 1, 2, 3].map(() => h('i')));
+    const startBtn = h('button', { class: 'btn primary', onClick: start }, icon('play'), ' Los');
+    const bar = h('div', { class: 'tempo-bar' }, h('div', { class: 'row speeds' }, ...speedBtns), dots, startBtn);
+    const coach = parrot('neutral', 'Jetzt laufen die Noten von allein weiter. Spiel jede Note, wenn sie leuchtet. Ein falscher Ton hält nichts an – einfach weiterspielen!', 'col coach');
+    const staffHost = h('div', { class: 'staff-host' });
+    const kbHost = h('div', { class: 'kbd-host' });
+    setScreen(h('div', { class: 'play tempo' },
+      topbar({ title: 'Im Takt: ' + task.title, right: [] }),
+      bar,
+      h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach), staffHost),
+      kbHost), 'play-screen');
+    let staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false } });
+    staffHost.classList.add('lay-' + staff.layout.kind);
+    let kb = null;
+    let run = null;
+    let t0 = 0;
+    let raf = 0;
+    let shown = -1;
+    let beatShown = -99;
+    const prev = cleanup;
+    cleanup = () => { prev?.(); cancelAnimationFrame(raf); };
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; });
+    mic.setContext({ want: notes[0].midi, lo: isl.range[0], hi: isl.range[1] });
+
+    function start() {
+      const sp = TEMPO.speeds.find((x) => x.id === (p.settings.tempoSpeed || 'langsam'));
+      run = createTempoRun(notes, { bpm: sp.bpm });
+      staff.destroy();
+      staffHost.replaceChildren();
+      staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false } });
+      shown = -1;
+      beatShown = -99;
+      startBtn.disabled = true;
+      for (const b of speedBtns) b.disabled = true;
+      coach.say('Ich zähle vor: 1, 2, 3, 4 …', 'zeigt');
+      t0 = performance.now() + TEMPO.countIn * (60 / sp.bpm) * 1000 + 250;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    }
+    function frame() {
+      const t = (performance.now() - t0) / 1000;
+      const spb = 60 / run.bpm;
+      const beat = Math.floor(t / spb + 1e-6);
+      if (beat !== beatShown && t > -TEMPO.countIn * spb - 0.01) {
+        beatShown = beat;
+        const k = ((beat % 4) + 4) % 4;
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === k));
+        kick(dots.children[k], 'tick', 180);
+        if (beat < 0) {
+          coach.say(String(beat + TEMPO.countIn + 1) + (beat === -1 ? ' – los!' : ''), 'zeigt');
+          if (!micMode) audio.sfx.tap(); // mit Mikrofon kein Ton aus dem Tablet (ADR 0004): nur das Licht
+        } else if (beat === 0) coach.say('Spiel mit!', 'jubel');
+      }
+      // die Note, die gerade dran ist, leuchtet (folgt der Zeit, nicht dem Spiel)
+      let idx = 0;
+      while (idx + 1 < notes.length && run.times[idx + 1] - TEMPO.early <= t) idx++;
+      if (t >= -TEMPO.early && idx !== shown) { shown = idx; staff.setIndex(idx); }
+      for (const i of run.tick(t)) staff.groups[i]?.classList.add('t-missed');
+      mic.setContext({ want: run.want ?? notes[notes.length - 1].midi, lo: isl.range[0], hi: isl.range[1] });
+      if (t > run.end + 0.2 || (run.done && t > run.times[notes.length - 1] + 0.6)) return finish();
+      raf = requestAnimationFrame(frame);
+    }
+    const GRADE = { perfekt: ['Perfekt!', '#2f8f1f'], gut: ['Gut', '#2b86d9'], knapp: ['Knapp', '#c25e00'] };
+    function onNote(m, ev) {
+      if (!run || run.done) return;
+      const at = micMode && ev?.t ? ev.t - TEMPO.micLatency * 1000 : performance.now();
+      const r = run.input(m, (at - t0) / 1000);
+      if (r.type === 'hit') {
+        const g = staff.groups[r.index];
+        g?.classList.add('t-' + r.grade);
+        const head = staff.head(r.index);
+        burst(head, noteColor(m), r.grade === 'perfekt' ? 12 : 6, 60);
+        if (head) { const b = head.getBoundingClientRect(); floatText({ x: b.left + b.width / 2, y: b.top - 10 }, GRADE[r.grade][0], GRADE[r.grade][1]); }
+        kb?.flash(m, 'good');
+        buzz(10);
+      } else if (r.type === 'wrong') {
+        kb?.flash(m, 'bad');
+        buzz(25);
+      }
+    }
+    async function finish() {
+      cancelAnimationFrame(raf);
+      const s = run.summary();
+      if (task.mine) {
+        const e = p.myLieder.find((x) => x.id === task.mine);
+        if (e) e.tempo = Math.max(e.tempo || 0, s.stars);
+      } else if (p.tasks[task.id]) p.tasks[task.id].tempo = Math.max(p.tasks[task.id].tempo || 0, s.stars);
+      save();
+      staff.wave();
+      await wait(600);
+      showTempoResult(task, s, () => {
+        startBtn.disabled = false;
+        for (const b of speedBtns) b.disabled = false;
+        coach.say('Nochmal? Tipp auf Los.', 'neutral');
+        [...dots.children].forEach((d) => d.classList.remove('on'));
+        run = null;
+      });
+    }
+  }
+
+  function showTempoResult(task, s, again) {
+    audio.sfx.win();
+    const row = starRow(0, 3, 'big');
+    const tip = s.stars === 3 ? 'Wie ein Uhrwerk! Probier doch mal die nächste Geschwindigkeit.'
+      : s.tendency === 'früh' ? 'Du warst oft etwas zu früh. Warte auf das Licht – zähl leise mit.'
+        : s.tendency === 'spät' ? 'Du warst oft etwas spät. Schau schon auf die nächste Note, bevor sie leuchtet.'
+          : s.missed > notes3(s) ? 'Ein paar Noten sind vorbeigelaufen. Langsam ist keine Schande – stell auf „Langsam“.'
+            : 'Gut im Takt! Mit etwas Übung wird es noch gleichmäßiger.';
+    const parts = [s.perfekt && `${s.perfekt} perfekt`, s.gut && `${s.gut} gut`, s.knapp && `${s.knapp} knapp`, s.missed && `${s.missed} verpasst`, s.wrong && `${s.wrong} daneben`].filter(Boolean);
+    const close = () => { overlay.remove(); again(); };
+    const overlay = h('div', { class: 'overlay' },
+      h('div', { class: 'result card pop-in' },
+        h('div', { class: 'result-top' }, h('h2', { text: 'Im Takt: ' + task.title })),
+        row,
+        h('p', { class: 'muted', text: parts.join(' · ') }),
+        parrot(s.stars >= 2 ? 'jubel' : 'neutral', tip, 'row'),
+        h('div', { class: 'row' },
+          h('button', { class: 'btn', text: 'Nochmal', onClick: close }),
+          h('button', { class: 'btn primary', text: 'Fertig', onClick: () => { overlay.remove(); back(); } }))),
+      s.stars === 3 ? confetti() : null);
+    root.append(overlay);
+    [...row.children].forEach((st, i) => {
+      if (i >= s.stars) return;
+      setTimeout(() => { st.classList.add('on', 'pop'); audio.sfx.star(i); burst(st, '#ffc21a', 10, 60); buzz(15); }, 400 + i * 380);
+    });
+  }
+  const notes3 = (s) => Math.max(1, Math.round((s.perfekt + s.gut + s.knapp + s.missed) * 0.25));
 
   function confetti() {
     const box = h('div', { class: 'confetti', 'aria-hidden': 'true' });
@@ -823,10 +980,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const cards = list.map((e) => {
       const n = parseSongCode(e.code).notes.length;
       return h('div', { class: 'song-card card' },
-        h('div', { class: 'song-head' }, h('b', { text: e.title }), starRow(e.stars || 0)),
+        h('div', { class: 'song-head' }, h('b', { text: e.title }), starRow(e.stars || 0), e.tempo ? h('span', { class: 'tempo-stars', title: 'Im Takt' }, icon('metro'), starRow(e.tempo)) : null),
         h('span', { class: 'muted small', text: `${n} Noten` }),
         h('div', { class: 'row song-actions' },
           h('button', { class: 'btn primary', onClick: () => go(showPlay, songTask(e)) }, icon('play'), ' Spielen'),
+          h('button', { class: 'btn small', onClick: () => go(showTempo, songTask(e)) }, icon('metro'), ' Im Takt'),
           h('button', { class: 'btn small', text: 'Ändern', onClick: () => go(showCodeEditor, e.id) }),
           h('button', { class: 'icon-btn', 'aria-label': `${e.title} löschen`, onClick: async () => {
             if (await confirmDialog(`„${e.title}“ wirklich löschen?`, { ok: 'Löschen', danger: true })) {
