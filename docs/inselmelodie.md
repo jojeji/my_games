@@ -214,3 +214,19 @@ verworfen: „falsche Note muss abklingen“ (keine messbare Wirkung). Browser-P
 durch das Stück): 3 Sterne, alle Noten auf Anhieb. **Nicht gemessen: echte Sprache im echten Raum** – Grenzen der Nachbildung:
 gesungene Töne oder ein Kind, das die Melodie mitsummt, sehen für die Erkennung aus wie Töne und werden weiter gemeldet.
 Nebenbei behoben: die Mikrofon-Schleife plante sich nach `stop()` (am Stückende) noch einmal ein.
+
+## Fassung 4 (2026-11-28): App, Meine Lieder, Üben wo es hakt, Im Takt
+
+- **Als App + offline:** Hub-Eintrag `playable` in `games.json`, eigenes Manifest (quer), alle Dateien im Precache von `sw.js`. Auf dem Tablet: Chrome -> Menü -> „App installieren“ bzw. „Zum Startbildschirm“. Danach läuft es ohne Netz.
+- **Sicherung:** Einstellungen -> Für Erwachsene -> „Sicherung kopieren / einspielen“ (Text mit Fortschritt, Papagei und eigenen Liedern). Spielstände liegen nur im Browser des Tablets; Browserdaten löschen = alles weg.
+- **Meine Lieder** (`songcode.js`, Knopf oben auf der Karte): eigene Lieder liegen NUR im Spielstand (`p.myLieder`), nie im Repo. Zwei Wege: „Selbst eintippen“ (Bildschirm-Tastatur, Notenwerte Viertel/Halbe/Ganze, Taktstrich, Rückgängig) oder „Liedcode einfügen“. Liedcode-Format (für Claude, nachsichtig):
+  ```
+  LIED: Titel
+  G4 E4 E4:2 | F4 D4 D4:2 | C4 E4 G4 G4 | C4:4
+  ```
+  Oktave fehlt = wie davor (Start 4), `:n` = Viertel (1–4), `|` Takt, deutsche Vorzeichen (Cis Dis Fis Gis Ais / Des Es Ges As B), Pausen `P`/`-` werden übersprungen. Vorzeichen werden im Notensystem gezeichnet (♯/♭). Sterne im Wartemodus und im Takt werden je Lied gespeichert.
+- **Üben, wo es hakt** (`stats.js`): je Note Treffer auf Anhieb und Zögerzeit (> 2,5 s zählt als unsicher), „Sicherheit“ mit vorsichtigem Startwert. Das Notenspiel bringt unsichere Noten öfter (Gewicht 1–4, jede Note mindestens einmal, nie zweimal hintereinander). Übungsübersicht für Eltern: Minuten der letzten 7 Tage, Sicherheit je gelernter Note, „Extrarunde“ mit den schwächsten Noten (zählt nicht für den Fortschritt). Übungszeit zählt nur, wenn in den letzten 45 s gespielt wurde.
+- **Im Takt spielen** (`tempo.js`, `ui.js showTempo`): für jedes schon geschaffte Stück (Knopf auf der Inselseite, im Ergebnis, in Meine Lieder). Langsam 56 / Mittel 72 / Flott 92 Schläge pro Minute, 4 Schläge Einzählen mit Lichtpunkten (Klick nur bei Bildschirm-Tastatur; mit Mikrofon kein Ton aus dem Tablet, ADR 0004). Die leuchtende Note folgt der Zeit. Bewertung je Note: perfekt ≤ 110 ms, gut ≤ 220 ms, knapp bis 300 ms zu früh bzw. 380 ms zu spät, danach verpasst; falsche Töne kosten 0,25 Punkte, halten aber nichts an. Sterne: ≥ 85 % / 60 % / 30 %. Tipp nach dem Lauf: eher früh / eher spät (mittlere Abweichung > 60 ms).
+  - **Mikrofon-Verzögerung:** der Verfolger meldet einen Anschlag mit künstlichen Klaviertönen 126 ms nach Beginn (gemessen); `TEMPO.micLatency` 0,13 s wird abgezogen. Die Eingangslatenz des Tablets selbst ist NICHT gemessen (Android typisch einige zehn ms, je Gerät verschieden). Wenn die Bewertung am echten Klavier dauernd „zu spät“ sagt: `micLatency` erhöhen (oder später eine Einmess-Funktion „im Takt klopfen“).
+  - Bewusst weggelassen: Abstand der Noten proportional zur Zeit, laufendes Notenband, Pausen, Achtel (es gibt in den Stücken keine).
+- Tests: `tests/inselmelodie-stats|songcode|tempo.test.mjs`. Browser geprüft (Playwright, 1280×800, 844×390, 390×844): Tempolauf genau / 150 ms spät / 200 ms früh, Meine Lieder (Eintippen, Code, Spielen, Sicherung hin und zurück), Layout-Prüfung an fünf Größen ohne Befund. Am echten Tablet und Klavier noch nicht geprüft.

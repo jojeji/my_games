@@ -73,7 +73,7 @@ Die Noten bleiben stehen, bis der richtige Ton kommt. Standard für die erste Fa
 _Avoid_: Übungsmodus, Pause
 
 **Tempomodus**:
-Die Noten laufen im Takt weiter, Zeitpunkt wird bewertet. Später.
+Die Noten laufen im Takt weiter, der Zeitpunkt jeder Note wird bewertet (im Spiel: „Im Takt spielen“). Erst für Stücke, die im Wartemodus geschafft sind.
 _Avoid_: Spielmodus, Echtzeit
 
 **Balkenmodus**:
@@ -130,3 +130,15 @@ _Avoid_: Stimmen (das macht der Klavierstimmer), Einrichtung
 **Probe**:
 Die Testseite `games/inselmelodie/probe/`, mit der geprüft wird, ob die Tonerkennung am echten Klavier reicht.
 _Avoid_: Demo, Prototyp
+
+**Meine Lieder**:
+Eigene Lieder des Kindes, nur im Spielstand auf dem Tablet gespeichert, nie im Repo.
+_Avoid_: Bibliothek, Import
+
+**Liedcode**:
+Die Textschreibweise eines Liedes (`LIED: Titel` + `G4 E4 E4:2 | …`), mit der ein Erwachsener (oder Claude) ein Lied in „Meine Lieder“ bringt.
+_Avoid_: Noten-Datei, MIDI
+
+**Sicherheit (einer Note)**:
+Wie sicher das Kind eine Note findet (auf Anhieb und ohne langes Zögern); bestimmt, wie oft sie im Notenspiel kommt.
+_Avoid_: Note (Schulnote), Score

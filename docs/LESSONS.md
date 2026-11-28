@@ -387,3 +387,9 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - Filter, die ein schief gestimmtes altes Klavier treffen könnten, nie auf die gesuchte Note anwenden (sonst Sackgasse).
 - Erst messbar machen (künstliche Sprache als Testsignal, Zähler vorher/nachher), dann Varianten vergleichen; eine plausible Regel
   („Klavier klingt ab“) brachte nichts und flog wieder raus.
+
+## Nachtrag: Inselmelodie Fassung 4 (Tempomodus, eigene Lieder)
+- Zeitbewertung über Mikrofon: erst die Erkennungsverzögerung des eigenen Verfolgers messen (künstliche Töne, `runSignal`: 126 ms), dann abziehen; die Gerätelatenz bleibt unbekannt und gehört als Zahl in `tune`/`TEMPO`, nicht in die Logik.
+- Zeitfenster so legen, dass früh + spät kleiner als ein Schlag der schnellsten Stufe bleibt (Test), sonst nimmt ein doppelt erkannter Anschlag die nächste gleiche Note vorweg.
+- Browser-Tests, die Tasten zeitgenau drücken: im Seitenkontext mit `setTimeout` relativ zu `performance.now()` planen, nicht aus Playwright heraus (Round-Trips kosten 10–50 ms); Tasten über `data-midi` finden, nicht über den Namen (mehrere C).
+- Modals hängen außerhalb von `#app`: Spiel-Stile mit `#app`-Präfix (z. B. Sternreihen) greifen dort nicht.
