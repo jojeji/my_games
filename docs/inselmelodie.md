@@ -231,3 +231,19 @@ Nebenbei behoben: die Mikrofon-Schleife plante sich nach `stop()` (am Stückende
   - Bewusst weggelassen: Abstand der Noten proportional zur Zeit, laufendes Notenband, Pausen, Achtel (es gibt in den Stücken keine).
 - **Spieltest (Sonnet-Agent) eingearbeitet:** unlesbares Sicherungsfeld (dunkler Modus der Engine), Liedcode mit Fehlern nur nach Rückfrage speichern, geänderte Noten setzen die Sterne eines Liedes zurück, zu spät gespielte richtige Töne zählten doppelt (verpasst + daneben), Tipp „stell auf Langsam“ auf Langsam, Licht sprang 0,3 s zu früh, „Für Erwachsene“ ohne Aufklapp-Zeichen, Kopieren ohne Rückmeldung, Übungsübersicht zeigte bei ungeübten Noten 80 %-Balken und bot eine Extra-Runde ohne Daten an (jetzt erst ab 3 Versuchen je Note), Schalter 44 px hoch, größere Taktpunkte. Offen (bewusst): Recorder fragt beim Verlassen nicht nach, Sterne gelten unabhängig von der Geschwindigkeit (die Geschwindigkeit steht im Ergebnis).
 - Tests: `tests/inselmelodie-stats|songcode|tempo.test.mjs`. Browser geprüft (Playwright, 1280×800, 844×390, 390×844): Tempolauf genau / 150 ms spät / 200 ms früh, Meine Lieder (Eintippen, Code, Spielen, Sicherung hin und zurück), Layout-Prüfung an fünf Größen ohne Befund. Am echten Tablet und Klavier noch nicht geprüft.
+
+## Fassung 5 (2026-11-28): Inseln 6–8 – obere Lage, B, Fis
+
+Weiter einstimmig, Wartemodus. Jede Insel hat eine eigene **Handlage** der rechten Hand (`island.pos`, `music.js POSITIONS`, `fingerOf(midi, pos)`), die Fingernummern folgen ihr.
+
+| Insel | Neu | Lage | Stücke |
+|---|---|---|---|
+| 6 Wolkeninsel | D5 E5 F5 G5 (dieselben Tiere wie unten), erster Lagenwechsel, „Unten oder oben?“ | C5 | Wolkenleiter, Bis zum Gipfel, Echo vom Berg (eigene), Hänschen klein (oben), Zum Geburtstag (Melodie gemeinfrei, Rhythmus vereinfacht: nicht im Takt-Modus, `noTempo`) |
+| 7 Blumeninsel | erste schwarze Taste **B** (♭), „B oder H?“ | F4 | Bienentanz, Summen und Brummen (eigene), Alle meine Entchen / Hänschen klein / Ode an die Freude in F |
+| 8 Korallenriff | **Fis** (♯), „F oder Fis?“ (Dur/Moll hören) | D4 | Fischreigen, Fröhlich und traurig (eigene), Hänschen klein / Ode an die Freude in D |
+
+- Bekannte Lieder in neuer Tonart sind Absicht: Sie kennt die Melodie, neu ist nur die schwarze Taste.
+- Vorzeichen stehen an jeder Note (keine Tonart-Vorzeichnung): einfacher zu lesen; die Vorzeichnung kommt später.
+- Notenfarben Fis türkis (Fisch), B lila (Biene). Schwarze Zieltasten leuchten in der Notenfarbe.
+- Bilder: Platzhalter, Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung 2“.
+- Tests: `tests/inselmelodie-world.test.mjs` (Lagen, Vorzeichen, Reihenfolge der Noten). Browser: Inseln 6–8 durchgeklickt (1280×800, 390×844), Layout-Prüfung fünf Größen ohne Befund.

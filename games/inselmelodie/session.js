@@ -89,7 +89,7 @@ export function noteGameNotes(pool, count, seed, weight = () => 1) {
 
 // ---- Fortschritt ----------------------------------------------------------
 
-export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass' };
+export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle' };
 
 export function defaultProgress() {
   return {

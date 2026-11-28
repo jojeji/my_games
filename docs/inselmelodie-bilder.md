@@ -88,3 +88,25 @@ warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert m
 ```
 
 Dateinamen beim Hochladen: `24-insel-bruecke`, `25-kristall`, `26-kompass`.
+
+## Nachlieferung 2 (2026-11-28): Wolkeninsel, Blumeninsel, Korallenriff
+
+Für die Inseln 6–8 stehen Platzhalter aus Noto-Emoji (Apache-2.0) im Ordner; echte Bilder ersetzen sie 1:1. Die hohen
+Noten D5–G5 nutzen die vorhandenen Tiere (gleicher Buchstabe = gleiches Tier). Prompt (gleicher Chat wie zuvor):
+
+```
+Bitte noch acht Bilder im exakt gleichen Stil wie die bisherigen (2D-Kinderbuch-Illustration, weiche Formen,
+warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert mit 8 % Rand, KEIN Text):
+
+27. Insel: kleine Sandinsel mit einem freundlichen grauen Berg mit Schneespitze, Wolken umkränzen den Gipfel (von schräg oben, ganze Insel sichtbar)
+28. Insel: kleine Sandinsel voller bunter Blumen (Sonnenblume, Tulpe, Lavendel) mit einem Bienenkorb aus Stroh
+29. Insel: kleines Korallenriff im flachen türkisen Wasser, rosa und orange Korallen, eine Muschel, ein kleiner Felsen mit Sand
+30. Eine fröhliche Biene, Körper gelb-schwarz gestreift, mit einem kleinen LILA Halstuch, große freundliche Augen
+31. Ein fröhlicher Fisch in TÜRKIS mit hellen Streifen, große freundliche Augen, Flossen wie beim Winken
+32. Eine weiße, leicht schimmernde Feder mit einem zarten blauen Schimmer, wie aus einer Wolke
+33. Ein kleines Honigglas mit Holzlöffel, Honig tropft am Rand, Stoffdeckel mit Schleife
+34. Eine glänzende Perle in einer geöffneten rosa Muschel
+```
+
+Dateinamen: `27-insel-wolken`, `28-insel-blumen`, `29-insel-riff`, `30-tier-b-biene`, `31-tier-fis-fisch`, `32-feder`, `33-honig`, `34-perle`.
+(Biene lila, Fisch türkis: das sind die Notenfarben von B und Fis.)

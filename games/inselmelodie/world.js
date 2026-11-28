@@ -1,6 +1,6 @@
 // Die Inselkette als Daten (DOM-frei): Inseln, Inseltiere, Aufgaben, Stücke, Sätze des Begleiters.
 // Platzhalter in Texten: {B} = Name des Begleiters (die Spielerin wählt ihn, im Code gibt es keinen festen Namen).
-import { parseMelody, parseNote } from './music.js';
+import { parseMelody, parseNote, accOf } from './music.js';
 
 /** Inseltiere: Merkhilfe, Tonname = Anfangsbuchstabe. `where` = Lage im Notensystem, `key` = Taste auf dem Klavier. */
 export const ANIMALS = {
@@ -70,13 +70,51 @@ export const ANIMALS = {
     where: 'Das tiefe G hängt im obersten Zwischenraum.',
     key: 'Das G liegt zwischen der ersten und zweiten der drei schwarzen Tasten. Hier spielt der Daumen (1).',
   },
+  // obere Lage: dieselben Tiere wie unten (gleicher Buchstabe = gleiches Tier), nur eine Etage höher
+  D5: {
+    name: 'Delfin', img: 'tier-d-delfin', high: true,
+    where: 'Das hohe D sitzt auf der vierten Linie von unten.',
+    key: 'Das hohe D liegt zwischen den zwei schwarzen Tasten gleich rechts vom hohen C. Dein Zeigefinger (2) spielt es.',
+  },
+  E5: {
+    name: 'Eule', img: 'tier-e-eule', high: true,
+    where: 'Das hohe E wohnt im obersten Zwischenraum.',
+    key: 'Das hohe E liegt rechts neben den zwei schwarzen Tasten über dem hohen C. Hier spielt der Mittelfinger (3).',
+  },
+  F5: {
+    name: 'Flamingo', img: 'tier-f-flamingo', high: true,
+    where: 'Das hohe F liegt auf der obersten Linie.',
+    key: 'Das hohe F liegt links neben den drei schwarzen Tasten. Der Ringfinger (4) spielt es.',
+  },
+  G5: {
+    name: 'Gecko', img: 'tier-g-gecko', high: true,
+    where: 'Das hohe G klettert über die oberste Linie und sitzt oben drauf.',
+    key: 'Das hohe G liegt zwischen der ersten und zweiten der drei schwarzen Tasten. Dein kleiner Finger (5) spielt es.',
+  },
+  // die ersten schwarzen Tasten
+  B4: {
+    name: 'Biene', img: 'tier-b-biene',
+    where: 'Das B steht auf der Mittellinie wie das H, mit einem ♭ davor: eine Taste tiefer.',
+    key: 'Das B ist die rechte der drei schwarzen Tasten, gleich links neben dem H. Dein Ringfinger (4) spielt es.',
+  },
+  Fis4: {
+    name: 'Fisch', img: 'tier-fis-fisch',
+    where: 'Das Fis steht im ersten Zwischenraum wie das F, mit einem ♯ davor: eine Taste höher.',
+    key: 'Das Fis ist die linke der drei schwarzen Tasten, gleich rechts neben dem F. Dein Mittelfinger (3) spielt es.',
+  },
 };
 
 const song = (id, title, melody, extra = {}) => ({ id, kind: 'song', title, notes: parseMelody(melody), ...extra });
-const learn = (note) => ({
-  id: 'learn-' + note, kind: 'learn', note: parseNote(note), noteKey: note,
-  title: note === 'C5' ? 'Neue Note: hohes C' : note === 'C3' ? 'Linke Hand: tiefes C' : note.endsWith('3') ? 'Linke Hand: ' + note[0] : 'Neue Note: ' + note[0],
-});
+const learnTitle = (note) => {
+  const n = note.replace(/\d$/, '');
+  if (note === 'C5') return 'Neue Note: hohes C';
+  if (note === 'C3') return 'Linke Hand: tiefes C';
+  if (note.endsWith('3')) return 'Linke Hand: ' + n;
+  if (note.endsWith('5')) return 'Hohe Note: ' + n;
+  if (accOf(note)) return 'Schwarze Taste: ' + n;
+  return 'Neue Note: ' + n;
+};
+const learn = (note) => ({ id: 'learn-' + note, kind: 'learn', note: parseNote(note), noteKey: note, acc: accOf(note), title: learnTitle(note) });
 const game = (id, notes, title = 'Notenspiel') => ({ id, kind: 'game', title, pool: notes.map(parseNote), count: 16 });
 
 export const ISLANDS = [
@@ -182,6 +220,78 @@ export const ISLANDS = [
       song('frage-antwort', 'Frage und Antwort', 'C4 D4 E4 F4 | G4:4 | G3 F3 E3 D3 | C3:4 | E4 F4 G4:2 | E3 D3 C3:2', { own: true }),
       song('haenschen-echo', 'Hänschen klein mit Echo', 'G4 E4 E4:2 | G3 E3 E3:2 | F4 D4 D4:2 | F3 D3 D3:2 | C4 E4 G4 G4 | C3 E3 G3 G3 | C4:4', { trad: 'Volkslied' }),
       song('ode-zwei', 'Ode an die Freude (zwei Hände)', 'E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4 D4 D4:2 | E3 E3 F3 G3 | G3 F3 E3 D3 | C3 C3 D3 E3 | D3 C3 C3:2', { trad: 'Ludwig van Beethoven' }),
+    ],
+  },
+  {
+    id: 'i6', name: 'Wolkeninsel', img: 'insel-wolken', x: 0, y: 0, pos: 'C5',
+    intro: 'So hoch oben waren wir noch nie! Deine rechte Hand wandert eine Etage nach oben, zu den hohen Tönen.',
+    range: [60, 79],
+    tasks: [
+      {
+        id: 'tour-hoch', kind: 'tour', title: 'Die Hand wandert',
+        cards: [
+          { title: 'Eine Etage höher', text: 'Bisher lag dein Daumen auf dem Mittel-C. Jetzt rutscht die ganze Hand nach rechts: Der Daumen liegt auf dem hohen C, die anderen Finger auf D, E, F und G darüber.', art: 'shift' },
+          { title: 'Hoch oben in der Notenzeile', text: 'Die neuen Noten stehen oben in der Notenzeile. Sie heißen wie die unteren: C, D, E, F, G. Darum helfen dir dieselben Tiere.', art: 'highstaff' },
+        ],
+      },
+      learn('D5'),
+      learn('E5'),
+      game('game-hoch-ce', ['C5', 'D5', 'E5'], 'Wolkenspiel'),
+      song('wolkenleiter', 'Wolkenleiter', 'C5 D5 E5:2 | E5 D5 C5:2 | C5 E5 D5 C5 | D5 E5 C5:2', { own: true }),
+      learn('F5'),
+      learn('G5'),
+      game('game-hoch', ['C5', 'D5', 'E5', 'F5', 'G5'], 'Hoch über den Wolken'),
+      song('gipfel', 'Bis zum Gipfel', 'C5 D5 E5 F5 | G5:4 | G5 F5 E5 D5 | C5:4 | E5 G5 E5 G5 | F5 D5 C5:2', { own: true }),
+      game('game-etagen', ['C4', 'E4', 'G4', 'C5', 'E5', 'G5'], 'Unten oder oben?'),
+      song('echo-oben', 'Echo vom Berg', 'C4 E4 G4:2 | C5 E5 G5:2 | G4 E4 C4:2 | G5 E5 C5:2', { own: true }),
+      song('haenschen-hoch', 'Hänschen klein (oben)', 'G5 E5 E5:2 | F5 D5 D5:2 | C5 D5 E5 F5 | G5 G5 G5:2 | G5 E5 E5:2 | F5 D5 D5:2 | C5 E5 G5 G5 | C5:4', { trad: 'Volkslied' }),
+      // Rhythmus vereinfacht (punktierte Achtel + Sechzehntel als zwei Viertel): nur im Wartemodus, nicht im Takt
+      song('geburtstag', 'Zum Geburtstag', 'G4 G4 A4:2 G4:2 C5:2 H4:4 | G4 G4 A4:2 G4:2 D5:2 C5:4 | G4 G4 G5:2 E5:2 C5:2 H4:2 A4:2 | F5 F5 E5:2 C5:2 D5:2 C5:4', { trad: 'Mildred und Patty Hill', noTempo: true }),
+    ],
+  },
+  {
+    id: 'i7', name: 'Blumeninsel', img: 'insel-blumen', x: 0, y: 0, pos: 'F4',
+    intro: 'Auf der Blumeninsel summt es überall. Die Biene zeigt dir deine erste schwarze Taste: das B.',
+    range: [60, 76],
+    tasks: [
+      {
+        id: 'tour-b', kind: 'tour', title: 'Die erste schwarze Taste',
+        cards: [
+          { title: 'Das B', text: 'Das B ist eine schwarze Taste: die rechte von den drei schwarzen Tasten, gleich links neben dem H.', art: 'bkey' },
+          { title: 'Das ♭ macht tiefer', text: 'In den Noten steht das B auf der Linie vom H. Das kleine ♭ davor heißt „erniedrigt“: eine Taste nach links, also ein bisschen tiefer.', art: 'bstaff' },
+          { title: 'Neue Handlage', text: 'Leg den Daumen auf das F. Dann liegen F, G, A, B und C unter deinen fünf Fingern. Der Ringfinger (4) spielt die schwarze Taste.', art: 'fpos' },
+        ],
+      },
+      learn('B4'),
+      game('game-b', ['F4', 'G4', 'A4', 'B4', 'C5'], 'Bienenspiel'),
+      song('bienentanz', 'Bienentanz', 'F4 G4 A4 B4 | C5:4 | C5 B4 A4 G4 | F4:4 | A4 B4 C5 B4 | A4 G4 F4:2', { own: true }),
+      game('game-b-h', ['G4', 'A4', 'B4', 'H4', 'C5'], 'B oder H?'),
+      song('b-oder-h', 'Summen und Brummen', 'C5 H4 A4:2 | C5 B4 A4:2 | A4 H4 C5 H4 | A4 B4 A4:2', { own: true }),
+      song('entchen-f', 'Alle meine Entchen (in F)', 'F4 G4 A4 B4 | C5:2 C5:2 | D5 D5 D5 D5 | C5:4 | D5 D5 D5 D5 | C5:4 | B4 B4 B4 B4 | A4:2 A4:2 | G4 G4 G4 G4 | F4:4', { trad: 'Volkslied' }),
+      song('haenschen-f', 'Hänschen klein (in F)', 'C5 A4 A4:2 | B4 G4 G4:2 | F4 G4 A4 B4 | C5 C5 C5:2 | C5 A4 A4:2 | B4 G4 G4:2 | F4 A4 C5 C5 | F4:4', { trad: 'Volkslied' }),
+      song('ode-f', 'Ode an die Freude (in F)', 'A4 A4 B4 C5 | C5 B4 A4 G4 | F4 F4 G4 A4 | A4 G4 G4:2 | A4 A4 B4 C5 | C5 B4 A4 G4 | F4 F4 G4 A4 | G4 F4 F4:2', { trad: 'Ludwig van Beethoven' }),
+    ],
+  },
+  {
+    id: 'i8', name: 'Korallenriff', img: 'insel-riff', x: 0, y: 0, pos: 'D4',
+    intro: 'Im Korallenriff wohnt der Fisch. Er bringt dir die zweite schwarze Taste bei: das Fis.',
+    range: [60, 72],
+    tasks: [
+      {
+        id: 'tour-fis', kind: 'tour', title: 'Das Kreuz',
+        cards: [
+          { title: 'Das Fis', text: 'Das Fis ist die linke von den drei schwarzen Tasten, gleich rechts neben dem F.', art: 'fiskey' },
+          { title: 'Das ♯ macht höher', text: 'In den Noten steht das Fis im Zwischenraum vom F. Das Kreuz ♯ davor heißt „erhöht“: eine Taste nach rechts, also ein bisschen höher.', art: 'fisstaff' },
+          { title: 'Neue Handlage', text: 'Leg den Daumen auf das D. Dann liegen D, E, Fis, G und A unter deinen Fingern. Der Mittelfinger (3) spielt die schwarze Taste.', art: 'dpos' },
+        ],
+      },
+      learn('Fis4'),
+      game('game-fis', ['D4', 'E4', 'Fis4', 'G4', 'A4'], 'Fischschwarm'),
+      song('fischreigen', 'Fischreigen', 'D4 E4 Fis4 G4 | A4:4 | A4 G4 Fis4 E4 | D4:4 | Fis4 A4 Fis4 D4 | E4 Fis4 D4:2', { own: true }),
+      game('game-f-fis', ['D4', 'E4', 'F4', 'Fis4', 'G4', 'A4'], 'F oder Fis?'),
+      song('froh-traurig', 'Fröhlich und traurig', 'D4 Fis4 A4:2 | D4 F4 A4:2 | E4 Fis4 G4:2 | E4 F4 G4:2 | A4 Fis4 E4 Fis4 | D4:4', { own: true }),
+      song('haenschen-d', 'Hänschen klein (in D)', 'A4 Fis4 Fis4:2 | G4 E4 E4:2 | D4 E4 Fis4 G4 | A4 A4 A4:2 | A4 Fis4 Fis4:2 | G4 E4 E4:2 | D4 Fis4 A4 A4 | D4:4', { trad: 'Volkslied' }),
+      song('ode-d', 'Ode an die Freude (in D)', 'Fis4 Fis4 G4 A4 | A4 G4 Fis4 E4 | D4 D4 E4 Fis4 | Fis4 E4 E4:2 | Fis4 Fis4 G4 A4 | A4 G4 Fis4 E4 | D4 D4 E4 Fis4 | E4 D4 D4:2', { trad: 'Ludwig van Beethoven' }),
     ],
   },
 ];

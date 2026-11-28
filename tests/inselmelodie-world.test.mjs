@@ -9,7 +9,12 @@ test('Notenschrift: parseNote, parseMelody, Lage im Notensystem', () => {
   assert.equal(parseNote('C4'), 60);
   assert.equal(parseNote('H4'), 71);
   assert.equal(parseNote('Fis4'), 66);
-  assert.throws(() => parseNote('B4')); // B ist im Deutschen das erniedrigte H: nicht als Stammton schreiben
+  assert.equal(parseNote('B4'), 70); // B = erniedrigtes H
+  assert.equal(parseMelody('B4 Fis4')[0].acc, 'b');
+  assert.equal(parseMelody('B4 Fis4')[1].acc, '#');
+  assert.equal(fingerOf(70, 'F4'), 4);
+  assert.equal(fingerOf(66, 'D4'), 3);
+  assert.equal(fingerOf(79, 'C5'), 5);
   const m = parseMelody('G4 E4 E4:2 | F4');
   assert.deepEqual(m.map((n) => [n.midi, n.beats, n.bar]), [[67, 1, false], [64, 1, false], [64, 2, true], [65, 1, true]]);
   assert.deepEqual(staffStep(60), { step: 0, sharp: false, flat: false }); // Mittel-C: Hilfslinie
@@ -128,7 +133,7 @@ test('Notensystem: Violinschlüssel, Bassschlüssel oder beide, je nach Noten', 
   assert.equal(clefFor(g, 60), 't'); // Mittel-C spielt die rechte Hand
   assert.equal(clefFor(g, 59), 'b');
   // jede Insel ab der Höhle hat tiefe Töne, die Tastatur reicht dafür
-  for (const isl of ISLANDS.slice(4)) {
+  for (const isl of ISLANDS.slice(4, 6)) {
     const notes = isl.tasks.flatMap((t) => (t.notes ? t.notes.map((n) => n.midi) : t.pool || []));
     assert.ok(notes.some((m) => m < 60), isl.name);
     assert.ok(isl.range[0] <= Math.min(...notes) && isl.range[1] >= Math.max(...notes), isl.name);
@@ -136,9 +141,26 @@ test('Notensystem: Violinschlüssel, Bassschlüssel oder beide, je nach Noten', 
 });
 
 test('Stücke der linken Hand und beider Hände bleiben in den Fünf-Finger-Lagen (C3-G3 links, C4-G4 rechts)', () => {
-  for (const isl of ISLANDS.slice(4)) for (const t of isl.tasks) {
+  for (const isl of ISLANDS.slice(4, 6)) for (const t of isl.tasks) {
     for (const m of t.notes ? t.notes.map((n) => n.midi) : t.pool || []) {
       assert.ok(fingerOf(m), `${t.title}: Note ${m} ohne Finger in der C-Lage`);
     }
   }
+});
+
+test('Inseln mit eigener Handlage: neue Noten liegen unter den Fingern, die Stücke meist auch', () => {
+  for (const isl of ISLANDS.filter((i) => i.pos)) {
+    let inPos = 0, all = 0;
+    for (const t of isl.tasks) {
+      if (t.kind === 'learn') assert.ok(fingerOf(t.note, isl.pos), `${isl.name}: ${t.title} ohne Finger in der Lage ${isl.pos}`);
+      if (t.kind === 'song') for (const n of t.notes) { all++; if (fingerOf(n.midi, isl.pos)) inPos++; }
+    }
+    assert.ok(inPos / all >= 0.7, `${isl.name}: nur ${Math.round((100 * inPos) / all)} % der Töne in der Lage`);
+  }
+});
+
+test('Schwarze Tasten: B mit ♭, Fis mit ♯, Lernkarte trägt das Vorzeichen', () => {
+  assert.equal(findTask('learn-B4').task.acc, 'b');
+  assert.equal(findTask('learn-Fis4').task.acc, '#');
+  for (const t of ['entchen-f', 'haenschen-f', 'ode-f']) for (const n of findTask(t).task.notes) if (n.midi % 12 === 10) assert.equal(n.acc, 'b', t);
 });

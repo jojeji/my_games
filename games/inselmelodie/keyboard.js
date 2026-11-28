@@ -46,6 +46,7 @@ export function createKeyboard(host, opt) {
     k.style.width = ww * 0.6 + '%';
     k.setAttribute('aria-label', noteName(b));
     k.dataset.midi = b;
+    k.style.setProperty('--c', noteColor(b));
     wrap.append(k);
     keys.set(b, k);
   });

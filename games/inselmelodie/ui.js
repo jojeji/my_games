@@ -12,13 +12,13 @@ import { createKeyboard } from './keyboard.js';
 import { createMap } from './map-view.js';
 import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from './fx.js';
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
-import { noteColor, parseNote } from './music.js';
+import { noteColor, parseNote, POSITIONS } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
 
 const IMG = (name) => `img/${name}.webp`;
-const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : noteName(midi));
+const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : midi > 72 && midi < 84 ? 'hohe ' + noteName(midi) : noteName(midi));
 /** Satz zum Fehlgriff. Gleicher Tonname in anderer Oktave wird eigens erklärt (sonst: „Das war ein C, wir suchen das C“). */
 function wrongLine(m, want) {
   if (noteName(m) === noteName(want)) {
@@ -28,8 +28,8 @@ function wrongLine(m, want) {
   }
   return null;
 }
-const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass' };
-const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen' };
+const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle' };
+const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine' };
 
 /** Bild mit Ersatz: fehlt die Datei, bleibt ein farbiger Kreis mit Anfangsbuchstaben. */
 function pic(name, cls = '', alt = '') {
@@ -425,6 +425,25 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       box.append(h('div', { class: 'legend' }, ...(kind === 'lowc'
         ? [h('span', { class: 'lg lc', text: 'tiefes C' }), h('span', { class: 'lg g2', text: 'Mittel-C' })]
         : [h('span', { class: 'lg g3', text: 'linke Hand' }), h('span', { class: 'lg g2', text: 'rechte Hand' })])));
+    } else if (['shift', 'bkey', 'fiskey', 'fpos', 'dpos'].includes(kind)) {
+      const kbBox = h('div', { class: 'tour-kbd' + (innerWidth < 700 ? ' few-labels' : '') });
+      box.append(kbBox);
+      const wide = kind === 'shift';
+      const target = kind === 'bkey' ? 70 : kind === 'fiskey' ? 66 : null;
+      const kb = createKeyboard(kbBox, { lo: wide ? 60 : 60, hi: wide ? 83 : 72, labels: true, playable: true, onKey: (m) => { audio.note(m); if (m === target) { burst(kbBox.querySelector('.key.target'), noteColor(m), 16); buzz(15); } } });
+      if (target) kb.setTarget(target);
+      if (kind === 'shift') { kb.mark(POSITIONS.C4, 'lh'); kb.mark(POSITIONS.C5, 'rh'); }
+      if (kind === 'fpos') kb.mark(POSITIONS.F4, 'rh');
+      if (kind === 'dpos') kb.mark(POSITIONS.D4, 'rh');
+      box.append(h('div', { class: 'legend' }, ...(kind === 'shift'
+        ? [h('span', { class: 'lg g3', text: 'bisher' }), h('span', { class: 'lg g2', text: 'jetzt' })]
+        : target ? [h('span', { class: 'lg g2', text: noteName(target) })] : [h('span', { class: 'lg g2', text: 'rechte Hand' })])));
+    } else if (['highstaff', 'bstaff', 'fisstaff'].includes(kind)) {
+      const sh = h('div', { class: 'staff-host tour-staff' });
+      box.append(sh);
+      const notes = kind === 'highstaff' ? POSITIONS.C5.map((midi) => ({ midi, beats: 1 }))
+        : kind === 'bstaff' ? [{ midi: 71, beats: 2 }, { midi: 70, beats: 2, acc: 'b' }] : [{ midi: 65, beats: 2 }, { midi: 66, beats: 2, acc: '#' }];
+      createStaff(sh, { notes, help: { colors: true, names: true, fingers: kind === 'highstaff' }, pos: 'C5' });
     } else if (kind === 'bass' || kind === 'grand' || kind === 'midc') {
       const sh = h('div', { class: 'staff-host tour-staff' });
       box.append(sh);
@@ -499,9 +518,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       h('div', { class: 'learn-body' }, card, h('div', { class: 'learn-right' }, staffHost, h('div', { class: 'coach-row' }, coach, count, cont))),
       kbHost), 'learn-screen');
     const help = { ...p.settings.help, names: true, colors: true, fingers: true };
-    const staff = createStaff(staffHost, { notes: [{ midi: task.note, beats: 1 }], help, single: true });
-    let kb = null;
     const isl = findTask(task.id).island;
+    const staff = createStaff(staffHost, { notes: [{ midi: task.note, beats: 1, acc: task.acc }], help, single: true, pos: isl.pos });
+    let kb = null;
     let res = null;
     let since = performance.now();
     let missed = false;
@@ -546,7 +565,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   // ---- Stück / Notenspiel im Wartemodus ---------------------------------------
   function showPlay(task) {
     const isGame = task.kind === 'game';
-    const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff, (m) => weightOf(p, m)) : task.notes;
+    const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff, (m) => weightOf(p, m)).map((n) => (n.midi % 12 === 10 ? { ...n, acc: 'b' } : n)) : task.notes; // B mit ♭, nicht als Ais
     const run = createRun(notes, { lenient: isGame });
     const help = { ...p.settings.help };
     if (isGame) { help.names = false; help.keys = false; help.fingers = false; } // im Notenspiel wird gelesen, nicht abgelesen
@@ -568,7 +587,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach), staffHost),
       kbHost), 'play-screen');
     if (isGame) staffHost.classList.add('water');
-    const staff = createStaff(staffHost, { notes, help, reveal: isGame ? 3 : 0, fish: isGame });
+    const staff = createStaff(staffHost, { notes, help, reveal: isGame ? 3 : 0, fish: isGame, pos: task.pos || isl.pos });
     staffHost.classList.add('lay-' + staff.layout.kind);
     let kb = null;
     let missHere = 0;
@@ -673,7 +692,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const coach = parrot('jubel', pick(misses === 0 ? 'perfect' : nStars === 3 ? 'almost' : nStars === 2 ? 'good' : 'ok'), 'row');
     const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra ? showPlay(task) : showTask(task.id); } });
     const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra ? back() : afterTask(task.id, res); } });
-    const tempo = task.kind === 'song' && !res.collect ? h('button', { class: 'btn', onClick: () => { overlay.remove(); stack[stack.length - 1] = [showTempo, [task]]; showTempo(task); } }, icon('metro'), ' Im Takt') : null;
+    const tempo = task.kind === 'song' && !task.noTempo && !res.collect ? h('button', { class: 'btn', onClick: () => { overlay.remove(); stack[stack.length - 1] = [showTempo, [task]]; showTempo(task); } }, icon('metro'), ' Im Takt') : null;
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
         h('div', { class: 'result-top' }, h('h2', { text: task.title }), total),
@@ -699,7 +718,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   // ---- Im Takt spielen (Tempomodus) ----------------------------------------
   /** Knopf auf der Inselseite: alle schon geschafften Stücke im Takt spielen. */
   function tempoEntry(isl) {
-    const songs = isl.tasks.filter((t) => t.kind === 'song' && taskDone(p, t.id));
+    const songs = isl.tasks.filter((t) => t.kind === 'song' && !t.noTempo && taskDone(p, t.id));
     if (!songs.length) return null;
     return h('button', { class: 'btn tempo-entry', onClick: () => {
       const m = openModal({
@@ -733,7 +752,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       bar,
       h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach), staffHost),
       kbHost), 'play-screen');
-    let staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false } });
+    let staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false }, pos: task.pos || isl.pos });
     staffHost.classList.add('lay-' + staff.layout.kind);
     let kb = null;
     let run = null;
@@ -751,7 +770,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       run = createTempoRun(notes, { bpm: sp.bpm });
       staff.destroy();
       staffHost.replaceChildren();
-      staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false } });
+      staff = createStaff(staffHost, { notes, help: { ...p.settings.help, keys: false }, pos: task.pos || isl.pos });
       shown = -1;
       beatShown = -99;
       startBtn.disabled = true;
@@ -1121,7 +1140,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   function learnedNotes() {
     return Object.keys(ANIMALS).filter((k) => taskDone(p, 'learn-' + k)).map(parseNote).sort((a, b) => a - b);
   }
-  const octaveWord = (m) => (m === 60 ? 'Mittel-C' : m === 72 ? 'hohes C' : m < 60 ? 'links, tief' : 'rechts');
+  const octaveWord = (m) => (m === 60 ? 'Mittel-C' : m === 72 ? 'hohes C' : m > 72 ? 'hoch' : m < 60 ? 'links, tief' : 'rechts');
 
   /** Übersicht für Erwachsene: Übungszeit der Woche, Sicherheit je Note, Extra-Runde mit den unsichersten Noten. */
   function showParents() {

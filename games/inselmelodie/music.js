@@ -11,6 +11,8 @@ export const NOTE_COLORS = {
   G: '#e2b616',
   A: '#9a6438',
   H: '#dc3f2c',
+  Fis: '#119c9c', // Fisch (türkis)
+  B: '#7a4fd0', // Biene im Lavendelfeld (lila)
 };
 const GREY = '#8a9aa0';
 export const noteColor = (midi) => NOTE_COLORS[noteName(midi)] || GREY;
@@ -18,12 +20,15 @@ export const noteColor = (midi) => NOTE_COLORS[noteName(midi)] || GREY;
 const NAT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11 };
 const STEP_IN_OCT = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 };
 
-/** 'C4' / 'Cis4' / 'H4' -> MIDI */
+/** 'C4' / 'Cis4' / 'H4' / 'B4' (= erniedrigtes H) -> MIDI */
 export function parseNote(s) {
+  if (/^B\d$/.test(s)) return 12 * (+s[1] + 1) + 10;
   const m = /^([CDEFGAH])(is)?(\d)$/.exec(s);
   if (!m) throw new Error('Unbekannte Note: ' + s);
   return 12 * (+m[3] + 1) + NAT[m[1]] + (m[2] ? 1 : 0);
 }
+/** Vorzeichen, mit dem eine Note geschrieben wird: 'B4' -> 'b' (♭ auf dem H), 'Fis4' -> '#', sonst keins. */
+export const accOf = (s) => (/^B\d$/.test(s) ? 'b' : /is\d$/.test(s) ? '#' : undefined);
 
 /**
  * Melodie-Kurzschrift: Noten mit Oktave, Dauer nach dem Doppelpunkt in Vierteln (Standard 1), '|' = Taktstrich.
@@ -37,7 +42,9 @@ export function parseMelody(str) {
       continue;
     }
     const [n, d] = tok.split(':');
-    out.push({ midi: parseNote(n), beats: d ? +d : 1, bar: false });
+    const note = { midi: parseNote(n), beats: d ? +d : 1, bar: false };
+    if (accOf(n)) note.acc = accOf(n);
+    out.push(note);
   }
   if (out.length) out[out.length - 1].bar = true;
   return out;
@@ -55,12 +62,20 @@ export function staffStep(midi, acc) {
   return { step: (oct - 4) * 7 + STEP_IN_OCT[pc], sharp, flat: flatUp };
 }
 
+/** Handlagen der rechten Hand: die fünf Töne unter Daumen..kleinem Finger. */
+export const POSITIONS = {
+  C4: [60, 62, 64, 65, 67], // Mittel-C-Lage (Inseln 1–3, 5)
+  C5: [72, 74, 76, 77, 79], // obere Lage (Gipfelinsel)
+  F4: [65, 67, 69, 70, 72], // F-Lage mit B (Blumeninsel)
+  D4: [62, 64, 66, 67, 69], // D-Lage mit Fis (Korallenriff)
+};
+
 /**
- * Fingernummer in der C-Lage: rechte Hand C4..G4 = 1..5 (Daumen auf dem Mittel-C),
- * linke Hand C3..G3 = 5..1 (kleiner Finger auf dem tiefen C, Daumen auf dem G). Sonst null (Lagenwechsel kommen später).
+ * Fingernummer: rechte Hand in der Lage `pos` (Standard C-Lage, Daumen auf dem Mittel-C),
+ * linke Hand C3..G3 = 5..1 (kleiner Finger auf dem tiefen C, Daumen auf dem G). Töne außerhalb der Lage: null.
  */
-export function fingerOf(midi) {
-  const r = [60, 62, 64, 65, 67].indexOf(midi);
+export function fingerOf(midi, pos = 'C4') {
+  const r = (POSITIONS[pos] || POSITIONS.C4).indexOf(midi);
   if (r >= 0) return r + 1;
   const l = [48, 50, 52, 53, 55].indexOf(midi);
   return l < 0 ? null : 5 - l;
