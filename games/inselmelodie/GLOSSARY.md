@@ -142,3 +142,15 @@ _Avoid_: Noten-Datei, MIDI
 **Sicherheit (einer Note)**:
 Wie sicher das Kind eine Note findet (auf Anhieb und ohne langes Zögern); bestimmt, wie oft sie im Notenspiel kommt.
 _Avoid_: Note (Schulnote), Score
+
+**Tagesaufgabe**:
+Eine von drei kleinen Aufgaben des Tages, passend zum Lernstand (z. B. „Triff das D 8-mal“).
+_Avoid_: Quest, Mission, Challenge
+
+**Tagesübung**:
+Kurzes Notenspiel mit den gelernten Noten der aktuellen Insel, unsichere Noten öfter.
+_Avoid_: Daily, Training
+
+**Tagesschatz**:
+Belohnung, wenn alle drei Tagesaufgaben eines Tages geschafft sind. Keine Serie, die reißen kann.
+_Avoid_: Streak, Serie

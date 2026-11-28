@@ -16,6 +16,7 @@ import { noteColor, parseNote, POSITIONS } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
+import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
 
 const IMG = (name) => `img/${name}.webp`;
 const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : midi > 72 && midi < 84 ? 'hohe ' + noteName(midi) : noteName(midi));
@@ -58,6 +59,7 @@ const ICONS = {
   fish: '<path d="M3 12c4-6 11-6 15 0-4 6-11 6-15 0zM18 12l3-3v6z"/><circle cx="8" cy="11" r="1" fill="currentColor"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   mysongs: '<circle cx="7" cy="17" r="3" fill="currentColor"/><path d="M10 17V4l7 3"/><path d="M18 13v8M14 17h8"/>',
+  daily: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   metro: '<path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-8"/>',
@@ -67,6 +69,9 @@ const icon = (k) => {
   s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
   return s;
 };
+
+// Meldungen der Tagesaufgaben: als Einblendung nur über der Karte (dort liegt oben nichts zum Lesen), sonst im Ergebnisfenster oder später auf der Karte
+const TOAST_OK = new Set(['map-screen']);
 
 export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   let cleanup = null;
@@ -81,10 +86,14 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   /** nächste Variante eines Satzes (reihum) */
   const pick = (k, v = {}) => { const arr = LINES[k]; const i = (turns[k] = ((turns[k] ?? -1) + 1) % arr.length); return fill(arr[i], v); };
 
+  let screenCls = '';
   function setScreen(node, cls, dir = 'fwd') {
     cleanup?.();
     cleanup = null;
+    screenCls = cls || '';
     root.replaceChildren(h('div', { class: `screen ${cls || ''} enter-${dir}` }, node));
+    document.querySelectorAll('.quest-toast').forEach((t) => t.remove());
+    if (TOAST_OK.has(screenCls)) setTimeout(flushQuests, 500);
   }
   function go(fn, ...args) {
     audio.sfx.tap();
@@ -149,6 +158,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const timer = setInterval(() => {
       if (document.hidden || performance.now() - lastInput > 45000) return;
       addTime(p, 5);
+      daily({ t: 'time', secs: 5 });
       if (++ticks % 6 === 0) save();
     }, 5000);
     const kbd = createKeyboard(kbdHost, {
@@ -219,6 +229,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'logo small', text: 'Inselmelodie' }),
         h('div', { class: 'right' },
           starPill(),
+          dailyBtn(),
           h('button', { class: 'icon-btn', 'aria-label': 'Meine Lieder', onClick: () => go(showMySongs) }, icon('mysongs')),
           h('button', { class: 'icon-btn', 'aria-label': 'Album', onClick: () => go(showAlbum) }, icon('album')),
           h('button', { class: 'icon-btn', 'aria-label': 'Einstellungen', onClick: () => go(showMore) }, icon('gear')))),
@@ -241,6 +252,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const here = islandById(p.boat);
     let line = fresh ? MAP_SAY.start : finished ? MAP_SAY.allDone : fill(MAP_SAY.here, { I: (nx?.island || here).name });
     if (!greeted && !fresh) line = pick('welcome') + ' ' + line;
+    if (!greeted && !fresh && !dailyQuests(p).some((q) => q.done)) line += ' Oben im Kalender warten deine Tagesaufgaben.';
     greeted = true;
     coach.say(line);
 
@@ -478,6 +490,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       audio.sfx.tap();
       if (i < task.cards.length - 1) { i++; render(1); return; }
       const res = record(p, task.id, 0);
+      daily({ t: 'task', kind: 'tour', id: task.id, first: res.first });
       save();
       audio.sfx.win();
       afterTask(task.id, res);
@@ -531,6 +544,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (got >= need) return;
       if (m === task.note) {
         noteSeen(p, m, { firstTry: !missed, ms: performance.now() - since });
+        daily({ t: 'hit', midi: m });
         since = performance.now();
         missed = false;
         got++;
@@ -543,6 +557,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         buzz(12);
         if (got === need) {
           res = record(p, task.id, 0);
+          daily({ t: 'task', kind: 'learn', id: task.id, first: res.first });
           save();
           if (p.settings.input === 'mic') mic.stop();
           audio.sfx.win();
@@ -633,6 +648,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       const r = run.input(m);
       if (r.result === 'hit') {
         noteSeen(p, m, { firstTry: missHere === 0, ms: performance.now() - targetSince });
+        daily({ t: 'hit', midi: m });
         const head = staff.head(r.index);
         staff.clearGhost();
         burst(head, noteColor(m), 12, 70);
@@ -672,6 +688,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (p.settings.input === 'mic') mic.stop();
       const st = run.stars();
       const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
+      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game' });
       if (task.mine) {
         const e = p.myLieder.find((x) => x.id === task.mine);
         if (e) e.stars = Math.max(e.stars || 0, st);
@@ -702,6 +719,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'row' }, again, tempo, next)),
       confetti());
     root.append(overlay);
+    setTimeout(() => flushQuests(), 700 + nStars * 420);
     for (const b of [again, next, tempo].filter(Boolean)) { b.disabled = true; b.classList.add('wait-in'); }
     setTimeout(() => { for (const b of [again, next, tempo].filter(Boolean)) { b.disabled = false; b.classList.remove('wait-in'); kick(b, 'pop-in', 500); } }, 600 + nStars * 420);
     [...row.children].forEach((s, i) => {
@@ -713,6 +731,98 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         buzz(15);
       }, 450 + i * 420);
     });
+  }
+
+  // ---- Tagesaufgaben --------------------------------------------------------
+  /** Ereignis an die Tagesaufgaben; neu geschaffte Aufgaben und der Tagesschatz bekommen eine Meldung. */
+  function daily(ev) {
+    const r = dailyEvent(p, ev);
+    for (const q of r.done) questToast('Tagesaufgabe geschafft', questLabel(q), 'check');
+    if (r.chest) questToast('Tagesschatz', 'alle drei Tagesaufgaben geschafft!', 'chest');
+    if (r.done.length) save();
+  }
+  // Während gespielt wird, liegt nichts über Noten und Tastatur: Meldungen warten bis zum Ergebnis oder zum nächsten Bildschirm.
+  const pendingQuests = [];
+  function questToast(title, text, kind) {
+    pendingQuests.push([title, text, kind]);
+    const card = root.querySelector('.overlay .result');
+    if (card) flushQuests(card);
+    else if (TOAST_OK.has(screenCls)) flushQuests();
+  }
+  function flushQuests(card) {
+    if (!pendingQuests.length) return;
+    card ||= root.querySelector('.overlay .result');
+    const list = pendingQuests.splice(0);
+    if (card) {
+      for (const [title, text, kind] of list) {
+        const row = h('div', { class: 'result-quest ' + kind }, h('span', { text: kind === 'chest' ? '🎁' : '✔' }), h('span', {}, h('b', { text: title + ': ' }), text));
+        const btns = card.querySelector(':scope > .row:last-child');
+        if (btns) btns.before(row); else card.append(row);
+        kick(row, 'pop-in', 500);
+      }
+      audio.sfx.unlock();
+      return;
+    }
+    list.forEach(([title, text, kind], i) => setTimeout(() => showToast(title, text, kind), i * 900));
+  }
+  function showToast(title, text, kind) {
+    const el = h('div', { class: 'quest-toast ' + kind, role: 'status' }, h('span', { class: 'qt-icon', text: kind === 'chest' ? '🎁' : '✔' }), h('div', {}, h('b', { text: title }), h('span', { text })));
+    document.body.append(el);
+    audio.sfx.unlock();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 3200);
+  }
+  function questLabel(q) {
+    if (q.kind === 'note') return `Triff das ${noteLabel(q.note)} ${q.need}-mal`;
+    return q.label;
+  }
+  function dailyBtn() {
+    const qs = dailyQuests(p);
+    const n = qs.filter((q) => q.done).length;
+    return h('button', { class: 'icon-btn daily-btn' + (n === qs.length ? ' all' : ''), 'aria-label': `Tagesaufgaben, ${n} von ${qs.length} geschafft`, onClick: () => go(showDaily) },
+      icon('daily'), h('span', { class: 'daily-badge', text: n === qs.length ? '✔' : `${n}/${qs.length}` }));
+  }
+  function startDaily() {
+    const d = dailyPool(p);
+    if (!d) return;
+    go(showPlay, { id: 'daily-game', kind: 'game', extra: true, title: 'Tagesübung', pool: d.pool, count: 12, pos: d.pos, island: { range: d.range, img: 'insel-palme' } });
+  }
+  /** Wohin „Los“ bei einer Aufgabe führt. */
+  function questGo(q) {
+    const nx = nextTask(p);
+    const tempoIsl = [...ISLANDS].reverse().find((i) => i.tasks.some((t) => t.kind === 'song' && !t.noTempo && taskDone(p, t.id)));
+    if (q.kind === 'new' && nx) return go(showTask, nx.task.id);
+    if (q.kind === 'better') return go(showTask, q.task);
+    if (q.kind === 'note' || q.kind === 'daily') return startDaily();
+    if (q.kind === 'mine') return go(showMySongs);
+    if (q.kind === 'tempo' && tempoIsl) return go(showIsland, tempoIsl.id);
+    if (q.kind === 'time' && nx) return go(showTask, nx.task.id);
+    return go(showIsland, p.boat);
+  }
+  function showDaily() {
+    const qs = dailyQuests(p);
+    const all = qs.every((q) => q.done);
+    const fmt = (q) => (q.kind === 'time' ? `${Math.floor(q.have / 60)} von ${q.need / 60} Min.` : `${q.have} von ${q.need}`);
+    const cards = qs.map((q) => h('div', { class: 'quest card' + (q.done ? ' done' : '') },
+      h('span', { class: 'quest-check' }, q.done ? icon('check') : null),
+      h('div', { class: 'quest-main' },
+        h('b', { text: questLabel(q) }),
+        h('div', { class: 'quest-bar' }, h('div', { style: { width: Math.round((100 * q.have) / q.need) + '%' } })),
+        h('span', { class: 'muted small', text: q.done ? 'Geschafft!' : fmt(q) })),
+      q.done ? null : h('button', { class: 'btn small primary', text: 'Los', onClick: () => questGo(q) })));
+    const pool = dailyPool(p);
+    const week = dailyWeek(p);
+    const chests = (p.daily?.days || []).length;
+    setScreen(h('div', { class: 'more daily-screen' },
+      topbar({ title: 'Tagesaufgaben' }),
+      h('div', { class: 'more-body daily-body' },
+        h('section', { class: 'card daily-head' },
+          parrot(all ? 'jubel' : 'zeigt', all ? 'Alle drei geschafft! Dein Tagesschatz ist eingesammelt. Morgen gibt es neue Aufgaben.' : 'Drei kleine Aufgaben für heute. Schaffst du alle drei, gibt es einen Tagesschatz.', 'row'),
+          h('div', { class: 'week-chests', 'aria-label': 'Tagesschätze der letzten 7 Tage' }, ...week.map((d) => h('div', { class: 'wc' + (d.chest ? ' on' : '') + (d.today ? ' today' : '') }, h('span', { class: 'wc-dot', text: d.chest ? '🎁' : '' }), h('span', { class: 'wc-lbl', text: d.label })))),
+          h('p', { class: 'muted small', text: chests ? `Schon ${chests} ${chests === 1 ? 'Tagesschatz' : 'Tagesschätze'} gesammelt. Ein Tag Pause ist kein Problem.` : 'Ein Tag Pause ist kein Problem: Hier geht nichts verloren.' })),
+        h('section', { class: 'quests' }, ...cards),
+        pool ? h('section', { class: 'card daily-practice' },
+          h('div', {}, h('b', { text: 'Tagesübung' }), h('p', { class: 'muted small', text: 'Zwölf Noten zum Aufwärmen. Noten, die noch wackeln, kommen öfter.' })),
+          h('button', { class: 'btn primary', onClick: startDaily }, icon('fish'), ' Spielen')) : null)), 'daily-screen');
   }
 
   // ---- Im Takt spielen (Tempomodus) ----------------------------------------
@@ -811,6 +921,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (r.type === 'hit') {
         const g = staff.groups[r.index];
         g?.classList.add('t-' + r.grade);
+        daily({ t: 'hit', midi: m });
         const head = staff.head(r.index);
         burst(head, noteColor(m), r.grade === 'perfekt' ? 12 : 6, 60);
         if (head) { const b = head.getBoundingClientRect(); floatText({ x: b.left + b.width / 2, y: b.top - 10 }, GRADE[r.grade][0], GRADE[r.grade][1]); }
@@ -836,6 +947,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       [...dots.children].forEach((d) => d.classList.remove('on'));
       await wait(600);
       s.speed = TEMPO.speeds.find((x) => x.bpm === run.bpm);
+      daily({ t: 'tempo', stars: s.stars });
       showTempoResult(task, s, () => {
         startBtn.disabled = false;
         for (const b of speedBtns) b.disabled = false;
@@ -867,6 +979,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
           h('button', { class: 'btn primary', text: 'Fertig', onClick: () => { overlay.remove(); back(); } }))),
       s.stars === 3 ? confetti() : null);
     root.append(overlay);
+    setTimeout(() => flushQuests(), 400 + s.stars * 380);
     [...row.children].forEach((st, i) => {
       if (i >= s.stars) return;
       setTimeout(() => { st.classList.add('on', 'pop'); audio.sfx.star(i); burst(st, '#ffc21a', 10, 60); buzz(15); }, 400 + i * 380);

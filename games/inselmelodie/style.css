@@ -616,3 +616,48 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 }
 #app .kbd .key.black.rh { background: linear-gradient(#5b8fd0, #2a5f9e); }
 #app .kbd .key.black.lh { background: linear-gradient(#e7a35a, #b86d1e); }
+
+/* ---- Tagesaufgaben ---- */
+#app .daily-btn { position: relative; }
+#app .daily-badge { position: absolute; right: -6px; bottom: -6px; min-width: 26px; height: 22px; padding: 0 5px; border-radius: 11px; background: #ff7a59; color: #fff; font: 800 12px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 2px 4px #0003; }
+#app .daily-btn.all .daily-badge { background: #3aa64b; }
+#app .daily-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-content: start; }
+#app .daily-head { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+#app .week-chests { display: flex; gap: 8px; flex-wrap: wrap; }
+#app .wc { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#app .wc-dot { width: 40px; height: 40px; border-radius: 50%; background: #eef5f5; border: 2px dashed #c6d8d8; display: grid; place-items: center; font-size: 22px; }
+#app .wc.on .wc-dot { background: #fff3c4; border: 2px solid #e0a100; }
+#app .wc.today .wc-dot { box-shadow: 0 0 0 3px #2b86d955; }
+#app .wc-lbl { font-size: 12px; font-weight: 700; color: #5b7075; }
+#app .quests { display: flex; flex-direction: column; gap: 10px; }
+#app .quest { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+#app .quest.done { background: #f1faef; }
+#app .quest-check { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #c6d8d8; display: grid; place-items: center; color: #fff; }
+#app .quest.done .quest-check { background: #3aa64b; border-color: #3aa64b; }
+#app .quest-check svg { width: 20px; height: 20px; }
+#app .quest-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+#app .quest-main b { font-size: 17px; }
+#app .quest-bar { height: 10px; border-radius: 5px; background: #e3eded; overflow: hidden; }
+#app .quest-bar > div { height: 100%; background: linear-gradient(90deg, #ffb347, #ff7a59); border-radius: 5px; }
+#app .quest.done .quest-bar > div { background: #3aa64b; }
+#app .daily-practice { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-self: start; }
+.quest-toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; max-width: min(92vw, 520px);
+  background: #fff; color: #1d3b45; border-radius: 16px; box-shadow: 0 8px 24px #0003; border: 3px solid #3aa64b; font: 600 15px/1.3 system-ui, sans-serif; animation: qt-in 0.4s cubic-bezier(.2,1.4,.5,1); }
+.quest-toast.chest { border-color: #e0a100; background: #fff8de; }
+.quest-toast b { display: block; font-size: 16px; }
+.quest-toast .qt-icon { font-size: 26px; width: 34px; text-align: center; color: #3aa64b; }
+.quest-toast.out { opacity: 0; transform: translate(-50%, -20px); transition: 0.35s; }
+@keyframes qt-in { from { opacity: 0; transform: translate(-50%, -30px) scale(0.9); } }
+#app .daily-head .parrot { justify-content: flex-start; }
+#app .daily-body { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
+@media (max-width: 760px) { #app .daily-body { grid-template-columns: 1fr; } }
+#app .result-quest { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; background: #f1faef; border: 2px solid #3aa64b; font-size: 15px; text-align: left; }
+#app .result-quest.chest { background: #fff8de; border-color: #e0a100; }
+#app .result-quest > span:first-child { color: #3aa64b; font-size: 18px; }
+.quest-toast { top: 76px; }
+@media (max-width: 520px) {
+  #app .map-top .logo { display: none; }
+  #app .map-top { justify-content: flex-end; }
+  #app .week-chests { gap: 4px; flex-wrap: nowrap; }
+  #app .wc-dot { width: 34px; height: 34px; font-size: 18px; }
+}

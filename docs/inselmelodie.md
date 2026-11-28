@@ -247,3 +247,15 @@ Weiter einstimmig, Wartemodus. Jede Insel hat eine eigene **Handlage** der recht
 - Notenfarben Fis türkis (Fisch), B lila (Biene). Schwarze Zieltasten leuchten in der Notenfarbe.
 - Bilder: Platzhalter, Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung 2“.
 - Tests: `tests/inselmelodie-world.test.mjs` (Lagen, Vorzeichen, Reihenfolge der Noten). Browser: Inseln 6–8 durchgeklickt (1280×800, 390×844), Layout-Prüfung fünf Größen ohne Befund.
+
+## Tagesaufgaben (2026-11-28)
+
+Wunsch des Besitzers: tägliche Aufgaben wie bei Duolingo, passend zum Lernstand. `daily.js` (DOM-frei), Knopf mit Kalender und „n/3“ oben auf der Karte, Bildschirm „Tagesaufgaben“.
+
+- **Drei Aufgaben je Kalendertag**, fest aus dem Datum gewürfelt (gleich bei jedem Öffnen). Die erste treibt den Lernweg („Mach den nächsten Schritt auf deiner Insel“), sind alle Inseln geschafft: „Hol mehr Sterne bei …“. Die anderen zwei aus dem, was zum Stand passt:
+  Stücke spielen (2, später 3), Sterne verbessern, eine Note N-mal treffen (die unsicherste schon geübte Note aus `stats.js`, sonst eine der zuletzt gelernten), Tagesübung, Notenspiel mit ≥ 2 Sternen, ein Stück im Takt (erst ab 8 Aufgaben und einem Takt-fähigen Stück), eigenes Lied (nur mit eigenen Liedern), Übungszeit (3/5/8 Minuten je Stand; nur als Lückenfüller).
+  Eine Anfängerin bekommt nur „nächster Schritt“ und „3 Minuten üben“.
+- **Tagesübung:** 12 Noten im Notenspiel, gelernte Noten im Tastenbereich der Insel, auf der das Boot liegt (höchstens 8, die unsichersten), unsichere Noten kommen öfter. Zählt nicht für den Inselfortschritt.
+- **Tagesschatz** bei allen drei Aufgaben. **Keine Serie, die reißt** (Rahmen „keine bestrafende Serie“): die Wochenleiste zeigt Tage mit Schatz, dazu „Ein Tag Pause ist kein Problem“.
+- **Meldungen** („Tagesaufgabe geschafft“) liegen nie über Noten oder Text: während des Spiels warten sie und erscheinen als Zeile im Ergebnisfenster, sonst als Einblendung über der Karte.
+- Spielstand: neuer Schlüssel `p.daily {day, quests, days}` (über `mergeDefaults`, keine Migration nötig). Tests `tests/inselmelodie-daily.test.mjs`.
