@@ -10,6 +10,7 @@ export function createMic() {
   let nsdf = null;
   let tracker = createTracker();
   let tol = {};
+  let noteOffsets = null;
   let raf = 0;
   let onNote = null;
   let onFrame = null;
@@ -32,7 +33,7 @@ export function createMic() {
     get running() { return !!stream; },
     /** @returns {Promise<string|null>} Fehlermeldung oder null */
     async start(offsetCents = 0) {
-      tracker = createTracker({ offsetCents, ...tol });
+      tracker = createTracker({ offsetCents, noteOffsets, ...tol });
       tracker.setContext(context);
       if (stream) return null;
       try {
@@ -66,6 +67,8 @@ export function createMic() {
     setOffset(c) { tracker.setOffset(c); },
     /** Verfolger-Optionen für die Toleranz (TOLERANCE in tracker.js); gilt ab dem nächsten start() */
     setTolerance(t) { tol = t || {}; },
+    /** Klavier-Check: gemessene Abweichung je Taste {midi: Cent} relativ zur Grundstimmung */
+    setNoteOffsets(m) { noteOffsets = m && Object.keys(m).length ? m : null; tracker.setNoteOffsets(noteOffsets); },
     /** Spielkontext für die Störfestigkeit: {want, lo, hi} (gesuchte Note, Tastenbereich) oder null. */
     setContext(c) { context = c; tracker.setContext(c); },
   };

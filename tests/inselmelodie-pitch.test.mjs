@@ -169,3 +169,20 @@ test('Toleranz „großzügig“: verstimmte gesuchte Note zählt, falsche Nachb
   assert.deepEqual(go(65, 0, 64, 'gross'), [65]); // sauberes F, gesucht E: bleibt ein Fehlgriff
   assert.deepEqual(go(65, 20, 64, 'gross'), [65]);
 });
+
+test('Oktavsprung der Erkennung beim Ausklingen zählt nicht als neuer Ton (G4 einmal gedrückt, G3 gesucht)', async () => {
+  const { createTracker } = await import('../games/inselmelodie/tracker.js');
+  const tr = createTracker();
+  tr.setContext({ want: 67, lo: 48, hi: 67 });
+  const G4 = 392, G3 = 196;
+  const ev = [];
+  let t = 0;
+  const frame = (rms, freq) => { const e = tr.push({ t: (t += 16), rms, freq, clarity: 0.97 }); if (e) { ev.push(e.midi); tr.setContext({ want: 55, lo: 48, hi: 67 }); } };
+  for (let i = 0; i < 5; i++) frame(0.0005, 0);
+  for (let i = 0; i < 12; i++) frame(0.1 * 0.97 ** i, G4); // Anschlag G4, klingt ab
+  for (let i = 0; i < 20; i++) frame(0.06 * 0.98 ** i, G3); // Erkennung springt eine Oktave tiefer, KEIN neuer Anschlag
+  assert.deepEqual(ev, [67]);
+  for (let i = 0; i < 3; i++) frame(0.0005, 0);
+  for (let i = 0; i < 10; i++) frame(0.12, G3); // jetzt wirklich G3 angeschlagen
+  assert.deepEqual(ev, [67, 55]);
+});

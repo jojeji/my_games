@@ -686,3 +686,27 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .staff .note.past { opacity: 0.55; }
 #app .meadow-staff .nowband { display: none; }
 #app .tol { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+/* ---- Klavier-Check ---- */
+#app .pc-body { justify-content: flex-start; padding-top: 6px; overflow: auto; }
+#app .pc-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; width: 100%; }
+#app .pc-now { display: flex; flex-direction: column; align-items: center; min-width: 110px; }
+#app .pc-name { font-size: 30px; font-weight: 900; }
+#app .pc-meter { position: relative; width: min(360px, 70vw); height: 34px; border-radius: 17px; background: linear-gradient(90deg, #f6c9c0, #fff3c4 30%, #d9f2d0 42%, #d9f2d0 58%, #fff3c4 70%, #f6c9c0); }
+#app .pc-mid { position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: #2f8f1f; }
+#app .pc-needle { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: #1d3b45; opacity: 0.2; transition: left 0.1s; }
+#app .pc-needle.on { opacity: 1; }
+#app .pc-l, #app .pc-r { position: absolute; top: 38px; font-size: 11px; color: #5b7075; }
+#app .pc-l { left: 0; } #app .pc-r { right: 0; }
+#app .pc-prog { width: 120px; height: 10px; border-radius: 5px; background: #fff; overflow: hidden; }
+#app .pc-fill { height: 100%; width: 0; background: var(--good); }
+#app .pc-out { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 8px; }
+#app .pc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+#app .pc-cell { position: relative; display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; background: #e5f6df; border: 2px solid #9fd38f; }
+#app .pc-cell.leicht { background: #fff3c4; border-color: #e0b800; }
+#app .pc-cell.deutlich { background: #fde0da; border-color: #dc3f2c; }
+#app .pc-cell b { font-size: 18px; }
+#app .pc-oct { font-size: 10px; color: #5b7075; }
+#app .pc-dev { font-weight: 800; font-size: 14px; }
+#app .pc-beat { position: absolute; top: 2px; right: 4px; font-size: 12px; color: #2b86d9; }
+#app .pc-body { min-height: 0; }

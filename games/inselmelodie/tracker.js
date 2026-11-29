@@ -13,7 +13,7 @@
 //  - Tonhöhe muss stillstehen: alle Fenster eines Kandidaten innerhalb `jitterCents` (Sprache gleitet, Klavier nicht).
 //  - Mit Kontext (Spiel): nur Töne im Tastenbereich der Aufgabe, nur Töne nah an der kalibrierten Stimmung (`tuneCents`),
 //    und eine FALSCHE Note braucht mehr Beweise als die gesuchte (Anschlag + `strictFrames` + `strictClarity`).
-import { nearest } from './notes.js';
+import { freqToMidi } from './notes.js';
 
 export const TRACKER_DEFAULTS = {
   minClarity: 0.8, // Fenster mit geringerer Klarheit zählen nicht als Ton
@@ -63,6 +63,7 @@ export function createTracker(opt = {}) {
     active: null, // Note, die gerade klingt (gemeldet)
     lastGood: -1,
     offset: opt.offsetCents ?? 0,
+    noteOffs: opt.noteOffsets || null, // Klavier-Check: Abweichung einzelner Tasten (Cent, relativ zu `offset`)
     ctx: null, // {want, lo, hi} aus dem Spiel, sonst null (Probe, Kalibrierung)
   };
 
@@ -103,7 +104,7 @@ export function createTracker(opt = {}) {
       return null;
     }
     st.lastGood = f.t;
-    let { midi, cents } = nearest(f.freq, st.offset);
+    let { midi, cents } = pickNote(f.freq);
     const ctx = st.ctx;
     if (ctx && ctx.want != null && ctx.want >= 0 && Math.abs(midi - ctx.want) === 1) {
       const c = cents + (midi - ctx.want) * 100; // Abstand zur gesuchten Note
@@ -137,6 +138,10 @@ export function createTracker(opt = {}) {
       if (st.cand.minClar < o.strictClarity) need = Infinity;
       if (st.cand.hi - st.cand.lo > o.strictJitter) need = Infinity;
     }
+    // Oktave (oder Duodezime) des klingenden Tons ohne neuen Anschlag: das ist die Tonhöhenerkennung, die beim Ausklingen
+    // auf einen Teilton springt, kein neuer Tastendruck (sonst zählt ein G4 auch als das folgende G3)
+    const harmonic = st.active !== null && [12, 19, 24].includes(Math.abs(midi - st.active));
+    if (!armed && harmonic) return null;
     if (st.cand.n >= need && (armed || midi !== st.active)) {
       const cs = st.cand.cents.slice().sort((a, b) => a - b);
       const ev = { midi, cents: cs[cs.length >> 1], t: f.t, rms: f.rms, clarity: f.clarity, onset: armed };
@@ -149,6 +154,19 @@ export function createTracker(opt = {}) {
     return null;
   }
 
+  /** Nächste Taste; mit Einzelton-Kalibrierung wird jede Taste an ihrer gemessenen Stimmung gemessen. */
+  function pickNote(freq) {
+    const m0 = freqToMidi(freq, st.offset);
+    const r = Math.round(m0);
+    if (!st.noteOffs) return { midi: r, cents: (m0 - r) * 100 };
+    let best = null;
+    for (const k of [r - 1, r, r + 1]) {
+      const c = (m0 - k) * 100 - (st.noteOffs[k] || 0);
+      if (!best || Math.abs(c) < Math.abs(best.cents)) best = { midi: k, cents: c };
+    }
+    return best;
+  }
+
   function reject() {
     st.cand = null;
     return null;
@@ -159,6 +177,7 @@ export function createTracker(opt = {}) {
     /** Kontext aus dem Spiel: gesuchte Note und Tastenbereich (null = ohne Kontext, wie die Probe). */
     setContext(c) { st.ctx = c ? { want: c.want ?? null, lo: c.lo ?? o.minMidi, hi: c.hi ?? o.maxMidi } : null; },
     setOffset(c) { st.offset = c; },
+    setNoteOffsets(m) { st.noteOffs = m && Object.keys(m).length ? m : null; },
     get offset() { return st.offset; },
     get floor() { return st.floor; },
     get gate() { return gate(); },

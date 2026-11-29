@@ -17,6 +17,7 @@ import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stat
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
 import { TOLERANCE } from './tracker.js';
+import { CHECK_NOTES, CHECK, centsOf, noteResult, evaluate } from './pianocheck.js';
 import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
 
 const IMG = (name) => `img/${name}.webp`;
@@ -82,6 +83,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   const stack = [];
   initFx(document.body, { vibrate: p.settings.haptics });
   mic.setTolerance?.(TOLERANCE[p.settings.tolerance] || {});
+  mic.setNoteOffsets?.(p.calib.notes || null);
 
   const B = () => p.birdName || 'Papagei';
   const sayB = (k, v = {}) => say(k, { B: B(), ...v });
@@ -1179,7 +1181,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('section', { class: 'card' },
           h('h2', { text: 'Wie hört die App zu?' }), seg,
           h('p', { class: 'muted', text: p.settings.input === 'mic' ? 'Das Tablet hört über das Mikrofon, was du auf dem Klavier spielst. Beim Spielen macht die App selbst keine Töne.' : 'Du spielst auf der Tastatur am Bildschirm. Gut zum Ausprobieren ohne Klavier.' }),
-          p.settings.input === 'mic' ? h('div', { class: 'row' }, h('span', { class: 'muted', text: calInfo }), h('button', { class: 'btn', text: 'Kalibrieren', onClick: () => go(showCalibrate, null) })) : null,
+          p.settings.input === 'mic' ? h('div', { class: 'row' }, h('span', { class: 'muted', text: calInfo }), h('button', { class: 'btn', text: 'Kalibrieren', onClick: () => go(showCalibrate, null) }),
+            h('button', { class: 'btn', text: 'Klavier prüfen', onClick: () => go(showPianoCheck) })) : null,
+          p.settings.input === 'mic' && p.calib.notes ? h('p', { class: 'muted small', text: `Klavier-Check übernommen: ${Object.keys(p.calib.notes).length} Tasten werden einzeln angepasst.` }) : null,
           p.settings.input === 'mic' ? h('div', { class: 'tol' },
             h('b', { text: 'Erkennung' }),
             h('div', { class: 'seg' }, ...[['normal', 'Normal'], ['gross', 'Großzügig']].map(([v, l]) =>
@@ -1460,7 +1464,10 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       meter.firstChild.style.width = (samples.length / 120) * 100 + '%';
       if (samples.length === 120) {
         const off = calibrate(samples);
-        p.calib = { offset: Math.round(off), done: true };
+        // Einzeltöne aus dem Klavier-Check bleiben gültig, nur relativ zur neuen Grundstimmung (gemessen am C)
+        const notes = p.calib.notes ? Object.fromEntries(Object.entries(p.calib.notes).map(([m, d]) => [m, d - Math.round(off - p.calib.offset)])) : undefined;
+        p.calib = { offset: Math.round(off), done: true, ...(notes ? { notes } : {}) };
+        mic.setNoteOffsets(notes || null);
         save();
         mic.onFrame = null;
         mic.stop();
@@ -1471,6 +1478,95 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       }
     };
     mic.start(0).then((err) => { if (err) out.textContent = err; });
+    cleanup = () => { mic.onFrame = null; mic.stop(); };
+  }
+
+  // ---- Klavier-Check: jede Taste einzeln messen -------------------------------------
+  function showPianoCheck() {
+    const results = {};
+    let i = 0;
+    let buf = [];
+    let wait = 0;
+    const coach = parrot('zeigt', 'Ich prüfe jede Taste einzeln. Spiel die leuchtende Taste einmal kräftig und lass sie klingen.', 'row');
+    const now = h('div', { class: 'pc-now' }, h('b', { class: 'pc-name', text: '' }), h('span', { class: 'muted pc-step', text: '' }));
+    const needle = h('div', { class: 'pc-needle' });
+    const meter = h('div', { class: 'pc-meter', 'aria-hidden': 'true' }, h('span', { class: 'pc-mid' }), needle, h('span', { class: 'pc-l', text: '−50' }), h('span', { class: 'pc-r', text: '+50' }));
+    const fill = h('div', { class: 'pc-fill' });
+    const skip = h('button', { class: 'btn small', text: 'Überspringen', onClick: () => next() });
+    const out = h('div', { class: 'pc-out' });
+    const kbHost = h('div', { class: 'kbd-host' });
+    setScreen(h('div', { class: 'calib pc' }, topbar({ title: 'Klavier-Check' }),
+      h('div', { class: 'calib-body pc-body' }, coach, h('div', { class: 'pc-row' }, now, meter, h('div', { class: 'pc-prog' }, fill), skip), out), kbHost), 'calib-screen');
+    const kb = createKeyboard(kbHost, { lo: 48, hi: 79, labels: true, playable: false });
+    function show() {
+      const m = CHECK_NOTES[i];
+      kb.setTarget(m);
+      now.firstChild.textContent = noteLabel(m) === noteName(m) ? noteName(m) : noteLabel(m);
+      now.lastChild.textContent = `Taste ${i + 1} von ${CHECK_NOTES.length}`;
+      fill.style.width = '0%';
+      needle.style.left = '50%';
+      needle.classList.remove('on');
+    }
+    function next() {
+      buf = [];
+      i++;
+      if (i >= CHECK_NOTES.length) return finish();
+      wait = performance.now() + 400;
+      show();
+    }
+    mic.onFrame = (f, tr) => {
+      if (i >= CHECK_NOTES.length || performance.now() < wait) return;
+      if (f.freq <= 0 || f.clarity < 0.9 || f.rms < (tr?.gate ?? 0.002)) return;
+      const m = CHECK_NOTES[i];
+      const c = centsOf(f.freq, m);
+      if (Math.abs(c) > CHECK.window) return; // anderer Ton (oder die vorige Taste klingt noch)
+      buf.push(c);
+      needle.style.left = 50 + Math.max(-50, Math.min(50, c - p.calib.offset)) + '%';
+      needle.classList.add('on');
+      fill.style.width = (buf.length / CHECK.frames) * 100 + '%';
+      if (buf.length >= CHECK.frames) {
+        results[m] = noteResult(buf);
+        kb.flash(m, 'good');
+        next();
+      }
+    };
+    function finish() {
+      mic.onFrame = null;
+      mic.stop();
+      kb.setTarget(null);
+      const ev = evaluate(results);
+      if (!ev.notes.length) { coach.say('Ich habe keine Taste gehört. Ist das Mikrofon erlaubt?', 'staunt'); return; }
+      const bad = ev.notes.filter((n) => n.level === 'deutlich');
+      const beats = ev.notes.filter((n) => n.beats);
+      audio.sfx.win();
+      coach.say(bad.length ? `Fertig! ${bad.length === 1 ? 'Eine Taste ist' : bad.length + ' Tasten sind'} deutlich verstimmt. Ich kann sie mir merken.` : 'Fertig! Dein Klavier klingt gleichmäßig.', 'jubel');
+      const fmt = (d) => (d > 0 ? '+' : '') + d;
+      const base = ev.base;
+      kbHost.remove(); // die Ergebnisse brauchen den Platz
+      out.parentElement.querySelector('.pc-row')?.remove();
+      out.replaceChildren(...[
+        h('p', {}, h('b', { text: 'Grundstimmung: ' }), Math.abs(base) <= 10 ? `fast genau richtig (${fmt(base)} Cent).` : `${fmt(base)} Cent ${base < 0 ? 'tiefer' : 'höher'} als normal (Kammerton A = 440 Hz). ${Math.abs(base) > 30 ? 'Bei älteren Klavieren häufig; die App gleicht das aus.' : ''}`),
+        h('div', { class: 'pc-grid' }, ...ev.notes.map((n) => h('div', { class: 'pc-cell ' + n.level, title: `${sciName(n.midi)}: ${fmt(n.dev)} Cent` },
+          h('b', { text: noteName(n.midi), style: { color: noteColor(n.midi) } }),
+          h('span', { class: 'pc-oct', text: n.midi < 60 ? 'tief' : n.midi >= 72 ? 'hoch' : 'Mitte' }),
+          h('span', { class: 'pc-dev', text: fmt(n.dev) }),
+          n.beats ? h('span', { class: 'pc-beat', text: '〰' }) : null))),
+        h('p', { class: 'muted small', text: 'Zahlen: Abweichung einer Taste vom Rest des Klaviers in Cent (100 Cent = eine Taste). Bis 15 ist normal (grün), bis 30 leicht verstimmt (gelb), darüber deutlich (rot). 〰 = der Ton schwebt (die Saiten der Taste klingen nicht ganz gleich).' }),
+        bad.length ? h('p', {}, h('b', { text: 'Deutlich verstimmt: ' }), bad.map((n) => `${sciName(n.midi)} (${fmt(n.dev)})`).join(', '), bad.length >= 4 ? '. Ein Klavierstimmer würde helfen.' : '.') : null,
+        beats.length ? h('p', {}, h('b', { text: 'Schwebt: ' }), beats.map((n) => sciName(n.midi)).join(', '), '.') : null,
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', text: 'Übernehmen', onClick: () => {
+            p.calib = { offset: base, done: true, notes: ev.offsets };
+            mic.setNoteOffsets(ev.offsets);
+            save();
+            audio.sfx.collect();
+            back();
+          } }),
+          h('button', { class: 'btn', text: 'Nochmal prüfen', onClick: () => showPianoCheck() }))].filter(Boolean));
+    }
+    show();
+    wait = performance.now() + 600;
+    mic.start(0).then((err) => { if (err) coach.say(err, 'staunt'); });
     cleanup = () => { mic.onFrame = null; mic.stop(); };
   }
 

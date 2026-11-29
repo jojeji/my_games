@@ -162,3 +162,7 @@ _Avoid_: Bibliothek, Songliste
 **Spielwiese**:
 Freies Spiel ohne Ziel und Bewertung; jeder Ton erscheint als Note.
 _Avoid_: Sandbox, Freestyle
+
+**Klavier-Check**:
+Jede Taste wird einzeln gemessen: Grundstimmung des Klaviers und welche Tasten verstimmt sind; die App merkt sich die Abweichungen.
+_Avoid_: Stimmgerät (die App stimmt nichts), Tuner
