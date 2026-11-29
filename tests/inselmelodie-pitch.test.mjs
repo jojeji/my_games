@@ -139,3 +139,33 @@ test('Stimmungsfilter: ohne Kalibrierung spielt er nicht mit (Probe/Kalibrierung
   const notes = [60, 62, 64].map((midi, i) => ({ midi, at: 0.3 + i * 0.7, dur: 0.65, detune: -40 }));
   assert.deepEqual(runSignal(render(notes, { seconds: 2.6 })).events.map((e) => e.midi), [60, 62, 64]);
 });
+
+test('Schwebung (unsauber gestimmter Saitenchor): ein Anschlag = ein Ereignis, Wiederholungen zählen trotzdem', async () => {
+  const { render: r } = await import('./helpers/piano-synth.mjs');
+  const { runSignal: run } = await import('./helpers/inselmelodie-run.mjs');
+  const ctx = () => ({ want: 64, lo: 60, hi: 72 });
+  const chorus = (s, at, dur) => [-s, 0, s].map((d) => ({ midi: 64, at, dur, detune: d, vel: 0.07 }));
+  for (const s of [5, 8, 15, 25]) {
+    const ev = run(r(chorus(s, 0.3, 1.2), { seconds: 2 }), { ctx }).events;
+    assert.equal(ev.length, 1, `Saitenchor ±${s} ct: ${ev.length} Ereignisse statt 1`);
+  }
+  const eee = run(r([0.3, 1.0, 1.7].flatMap((at) => chorus(15, at, 0.6)), { seconds: 2.8 }), { ctx }).events;
+  assert.equal(eee.length, 3, 'E E E mit Schwebung');
+  for (const [name, notes, n] of [
+    ['gleich laut', [0.3, 0.9, 1.5].map((at) => ({ midi: 64, at, dur: 0.5 })), 3],
+    ['leiser werdend', [[0.3, 0.2], [0.9, 0.12], [1.5, 0.1]].map(([at, vel]) => ({ midi: 64, at, dur: 0.5, vel })), 3],
+    ['legato ohne Lücke', [0.3, 0.95, 1.6].map((at) => ({ midi: 64, at, dur: 0.65 })), 3],
+  ]) assert.equal(run(r(notes, { seconds: 2.8 }), { ctx }).events.length, n, name);
+});
+
+test('Toleranz „großzügig“: verstimmte gesuchte Note zählt, falsche Nachbartaste bleibt falsch', async () => {
+  const { render: r } = await import('./helpers/piano-synth.mjs');
+  const { runSignal: run } = await import('./helpers/inselmelodie-run.mjs');
+  const { TOLERANCE } = await import('../games/inselmelodie/tracker.js');
+  const go = (midi, detune, want, tol) => run(r([{ midi, at: 0.3, dur: 0.8, detune }], { seconds: 1.4 }), { ctx: () => ({ want, lo: 60, hi: 72 }), tracker: TOLERANCE[tol] }).events.map((e) => e.midi);
+  assert.deepEqual(go(64, 60, 64, 'normal'), []); // E 60 Cent zu hoch: normal nicht erkannt
+  assert.deepEqual(go(64, 60, 64, 'gross'), [64]);
+  assert.deepEqual(go(65, -65, 65, 'gross'), [65]);
+  assert.deepEqual(go(65, 0, 64, 'gross'), [65]); // sauberes F, gesucht E: bleibt ein Fehlgriff
+  assert.deepEqual(go(65, 20, 64, 'gross'), [65]);
+});

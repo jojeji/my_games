@@ -685,3 +685,4 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .meadow-empty { place-self: center; color: #8a9aa0; font-weight: 700; font-size: 20px; }
 #app .staff .note.past { opacity: 0.55; }
 #app .meadow-staff .nowband { display: none; }
+#app .tol { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }

@@ -32,6 +32,23 @@ export const TRACKER_DEFAULTS = {
   strictClarity: 0.9, // mit Kontext: Mindest-Klarheit (in allen Fenstern) für eine falsche Note
   rangePad: 2, // mit Kontext: Halbtöne Spielraum um den Tastenbereich
   strictJitter: 10, // mit Kontext: so ruhig muss die Tonhöhe einer falschen Note sein (Cent)
+  // Toleranz für verstimmte Klaviere (Einstellung „großzügig“): die GESUCHTE Note zählt auch, wenn der Ton bis
+  // `wantCents` von ihr entfernt liegt (normal 50 = nur der nächste Halbton), und ihre Tonhöhe darf um `wantJitter` schwanken
+  // (schlecht gestimmte Saitenchöre schweben). Falsche Noten bleiben streng.
+  wantCents: 50,
+  wantJitter: 15,
+  // Dieselbe Taste noch einmal, während sie noch klingt: der Pegel muss von einem Fenster zum nächsten um `retrigJump`
+  // springen (ein Hammer schlägt plötzlich an). Das Schweben eines unsauber gestimmten Saitenchors (alte Klaviere) schwillt
+  // über mehrere Fenster an (gemessen höchstens ×1,57 je Fenster) und wurde sonst als neuer Anschlag gemeldet.
+  // Künstliche Töne: echte Wiederholungen ab ×1,8 verloren (legato ohne Lücke), ×1,7 hält beides (docs „Schwebung“).
+  retrigFrac: 0,
+  retrigJump: 1.7,
+};
+
+/** Einstellung „Erkennung“ -> Verfolger-Optionen. */
+export const TOLERANCE = {
+  normal: {},
+  gross: { wantCents: 75, wantJitter: 30 },
 };
 
 export function createTracker(opt = {}) {
@@ -40,6 +57,8 @@ export function createTracker(opt = {}) {
     floor: 0.001, // Grundrauschen (RMS), folgt langsam
     hist: [], // letzte Pegel
     armedAt: -1,
+    armedRms: 0, // Pegel beim letzten Anschlag
+    peak: 0, // lautester Pegel seit der letzten Meldung (klingender Ton)
     cand: null, // {midi, n, cents[]}
     active: null, // Note, die gerade klingt (gemeldet)
     lastGood: -1,
@@ -57,6 +76,7 @@ export function createTracker(opt = {}) {
    */
   function push(f) {
     const minRecent = st.hist.length ? Math.min(...st.hist) : f.rms;
+    const prev = st.hist.length ? st.hist[st.hist.length - 1] : f.rms;
     st.hist.push(f.rms);
     if (st.hist.length > o.onsetLookback) st.hist.shift();
 
@@ -64,7 +84,13 @@ export function createTracker(opt = {}) {
     // Grundrauschen nur aus Fenstern ohne Ton schätzen: schnell nach unten, langsam nach oben
     if (!voiced) st.floor = f.rms < st.floor ? st.floor * 0.7 + f.rms * 0.3 : st.floor * 0.995 + f.rms * 0.005;
 
+    if (st.active !== null) st.peak = Math.max(st.peak, f.rms);
     if (f.rms >= gate() && f.rms > minRecent * o.onsetRatio) {
+      const jump = f.rms / Math.max(prev, 1e-6);
+      // ein Anschlag steigt über mehrere Fenster: stärkster Sprung und höchster Pegel dieses Anschlags zählen
+      const again = st.armedAt >= 0 && f.t - st.armedAt <= o.armMs;
+      st.armedJump = again ? Math.max(st.armedJump, jump) : jump;
+      st.armedRms = again ? Math.max(st.armedRms, f.rms) : f.rms;
       st.armedAt = f.t;
       st.cand = null;
       return null; // das Fenster des Anschlags selbst enthält oft noch den alten Ton
@@ -77,25 +103,31 @@ export function createTracker(opt = {}) {
       return null;
     }
     st.lastGood = f.t;
-    const { midi, cents } = nearest(f.freq, st.offset);
-    if (midi < o.minMidi || midi > o.maxMidi) return null;
+    let { midi, cents } = nearest(f.freq, st.offset);
     const ctx = st.ctx;
+    if (ctx && ctx.want != null && ctx.want >= 0 && Math.abs(midi - ctx.want) === 1) {
+      const c = cents + (midi - ctx.want) * 100; // Abstand zur gesuchten Note
+      if (Math.abs(c) <= o.wantCents) { midi = ctx.want; cents = c; }
+    }
+    if (midi < o.minMidi || midi > o.maxMidi) return null;
     if (ctx) {
       if (midi < ctx.lo - o.rangePad || midi > ctx.hi + o.rangePad) return reject();
       // Stimmungsfilter nur für FALSCHE Noten: ein einzelner schief gestimmter Ton des Klaviers darf das Spiel nie blockieren
       if (midi !== ctx.want && Math.abs(cents) > o.tuneCents) return reject();
     }
 
-    if (st.cand && st.cand.midi === midi && Math.abs(cents - st.cand.c0) <= o.jitterCents) {
+    if (st.cand && st.cand.midi === midi && Math.abs(cents - st.cand.c0) <= (ctx && midi === ctx.want ? Math.max(o.jitterCents, o.wantJitter) : o.jitterCents)) {
       st.cand.n++;
       st.cand.cents.push(cents);
       st.cand.minClar = Math.min(st.cand.minClar, f.clarity);
       st.cand.lo = Math.min(st.cand.lo, cents);
       st.cand.hi = Math.max(st.cand.hi, cents);
     } else st.cand = { midi, n: 1, cents: [cents], c0: cents, lo: cents, hi: cents, minClar: f.clarity };
-    if (st.cand.hi - st.cand.lo > o.jitterCents) { st.cand = null; return null; } // Tonhöhe gleitet: Sprache
+    const jit = ctx && midi === ctx.want ? Math.max(o.jitterCents, o.wantJitter) : o.jitterCents;
+    if (st.cand.hi - st.cand.lo > jit) { st.cand = null; return null; } // Tonhöhe gleitet: Sprache
 
-    const armed = st.armedAt >= 0;
+    // gleiche Note wie die klingende: nur ein kräftiger Anschlag zählt als neuer Tastendruck (Schweben ist keiner)
+    const armed = st.armedAt >= 0 && !(midi === st.active && (st.armedRms < o.retrigFrac * st.peak || st.armedJump < o.retrigJump));
     const wanted = !ctx || ctx.want == null || midi === ctx.want;
     let need = armed ? o.stableFrames : o.stableFrames + 1;
     if (!wanted) {
@@ -109,6 +141,7 @@ export function createTracker(opt = {}) {
       const cs = st.cand.cents.slice().sort((a, b) => a - b);
       const ev = { midi, cents: cs[cs.length >> 1], t: f.t, rms: f.rms, clarity: f.clarity, onset: armed };
       st.active = midi;
+      st.peak = f.rms;
       st.armedAt = -1;
       st.cand = null;
       return ev;

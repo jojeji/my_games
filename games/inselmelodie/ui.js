@@ -16,6 +16,7 @@ import { noteColor, parseNote, POSITIONS } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
+import { TOLERANCE } from './tracker.js';
 import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
 
 const IMG = (name) => `img/${name}.webp`;
@@ -80,6 +81,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   let wake = null;
   const stack = [];
   initFx(document.body, { vibrate: p.settings.haptics });
+  mic.setTolerance?.(TOLERANCE[p.settings.tolerance] || {});
 
   const B = () => p.birdName || 'Papagei';
   const sayB = (k, v = {}) => say(k, { B: B(), ...v });
@@ -1177,7 +1179,12 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('section', { class: 'card' },
           h('h2', { text: 'Wie hört die App zu?' }), seg,
           h('p', { class: 'muted', text: p.settings.input === 'mic' ? 'Das Tablet hört über das Mikrofon, was du auf dem Klavier spielst. Beim Spielen macht die App selbst keine Töne.' : 'Du spielst auf der Tastatur am Bildschirm. Gut zum Ausprobieren ohne Klavier.' }),
-          p.settings.input === 'mic' ? h('div', { class: 'row' }, h('span', { class: 'muted', text: calInfo }), h('button', { class: 'btn', text: 'Kalibrieren', onClick: () => go(showCalibrate, null) })) : null),
+          p.settings.input === 'mic' ? h('div', { class: 'row' }, h('span', { class: 'muted', text: calInfo }), h('button', { class: 'btn', text: 'Kalibrieren', onClick: () => go(showCalibrate, null) })) : null,
+          p.settings.input === 'mic' ? h('div', { class: 'tol' },
+            h('b', { text: 'Erkennung' }),
+            h('div', { class: 'seg' }, ...[['normal', 'Normal'], ['gross', 'Großzügig']].map(([v, l]) =>
+              h('button', { class: (p.settings.tolerance || 'normal') === v ? 'on' : '', text: l, onClick: () => { p.settings.tolerance = v; mic.setTolerance(TOLERANCE[v]); save(); showMore(); } }))),
+            h('p', { class: 'muted small', text: 'Großzügig hilft, wenn das Klavier etwas verstimmt ist und richtig gespielte Töne manchmal nicht zählen. Ein falscher Nachbarton zählt trotzdem als falsch.' })) : null),
         h('section', { class: 'card' },
           h('h2', { text: 'Hilfen' }),
           toggle('Farbige Noten', () => p.settings.help.colors, (v) => (p.settings.help.colors = v)),

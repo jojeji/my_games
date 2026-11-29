@@ -101,6 +101,7 @@ export function defaultProgress() {
       sound: true,
       allOpen: false, // Vorschau-Schalter: alle Inseln offen
       haptics: true, // Vibration bei Treffern (Android)
+      tolerance: 'normal', // Mikrofon-Erkennung: 'normal' | 'gross' (verstimmtes Klavier, tracker.js TOLERANCE)
       help: { colors: true, names: true, fingers: true, keys: true },
     },
     calib: { offset: 0, done: false },
