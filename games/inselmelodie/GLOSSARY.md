@@ -154,3 +154,11 @@ _Avoid_: Daily, Training
 **Tagesschatz**:
 Belohnung, wenn alle drei Tagesaufgaben eines Tages geschafft sind. Keine Serie, die reißen kann.
 _Avoid_: Streak, Serie
+
+**Liederbuch**:
+Alle geschafften Stücke und die eigenen Lieder an einer Stelle, zum Wiederholen ohne Inselweg.
+_Avoid_: Bibliothek, Songliste
+
+**Spielwiese**:
+Freies Spiel ohne Ziel und Bewertung; jeder Ton erscheint als Note.
+_Avoid_: Sandbox, Freestyle

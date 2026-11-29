@@ -60,6 +60,8 @@ const ICONS = {
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   mysongs: '<circle cx="7" cy="17" r="3" fill="currentColor"/><path d="M10 17V4l7 3"/><path d="M18 13v8M14 17h8"/>',
   daily: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M9 15l2 2 4-4"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h7"/>',
+  meadow: '<path d="M3 20h18"/><path d="M7 20c0-5 2-8 5-10M12 20c0-6 1-9 4-12M17 20c0-3 1-5 3-6"/><circle cx="8" cy="8" r="2.5" fill="currentColor"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   metro: '<path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-8"/>',
@@ -230,7 +232,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'right' },
           starPill(),
           dailyBtn(),
-          h('button', { class: 'icon-btn', 'aria-label': 'Meine Lieder', onClick: () => go(showMySongs) }, icon('mysongs')),
+          h('button', { class: 'icon-btn', 'aria-label': 'Liederbuch', onClick: () => go(showBook) }, icon('book')),
           h('button', { class: 'icon-btn', 'aria-label': 'Album', onClick: () => go(showAlbum) }, icon('album')),
           h('button', { class: 'icon-btn', 'aria-label': 'Einstellungen', onClick: () => go(showMore) }, icon('gear')))),
       h('div', { class: 'map-bottom' }, coach, goBtn)), 'map-screen', 'fade');
@@ -707,8 +709,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const row = starRow(0, 3, 'big');
     const total = starPill();
     const coach = parrot('jubel', pick(misses === 0 ? 'perfect' : nStars === 3 ? 'almost' : nStars === 2 ? 'good' : 'ok'), 'row');
-    const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra ? showPlay(task) : showTask(task.id); } });
-    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra ? back() : afterTask(task.id, res); } });
+    const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra || task.fromBook ? showPlay(task) : showTask(task.id); } });
+    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra || task.fromBook ? back() : afterTask(task.id, res); } });
     const tempo = task.kind === 'song' && !task.noTempo && !res.collect ? h('button', { class: 'btn', onClick: () => { overlay.remove(); stack[stack.length - 1] = [showTempo, [task]]; showTempo(task); } }, icon('metro'), ' Im Takt') : null;
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
@@ -732,6 +734,109 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       }, 450 + i * 420);
     });
   }
+
+  // ---- Liederbuch: alle geschafften Stücke und die eigenen Lieder an einer Stelle ----
+  function playFromBook(t) {
+    const go2 = () => go(showPlay, { ...t, fromBook: true });
+    if (p.settings.input === 'mic' && !p.calib.done) return go(showCalibrate, go2);
+    go2();
+  }
+  function showBook() {
+    const rows = (t, rec, extra) => h('div', { class: 'book-row' },
+      h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: extra })),
+      h('div', { class: 'book-stars' }, starRow(rec?.stars || 0), rec?.tempo ? h('span', { class: 'tempo-stars', title: 'Im Takt' }, icon('metro'), starRow(rec.tempo)) : null),
+      h('div', { class: 'row book-btns' },
+        h('button', { class: 'btn small primary', onClick: () => (t.mine ? go(showPlay, t) : playFromBook(t)) }, icon('play'), ' Spielen'),
+        t.noTempo ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
+    const sections = ISLANDS.map((isl, idx) => {
+      const songs = isl.tasks.filter((t) => t.kind === 'song' && taskDone(p, t.id));
+      if (!songs.length || !islandShown(p, idx)) return null;
+      return h('section', { class: 'card book-isl' },
+        h('div', { class: 'book-head' }, pic(isl.img, 'book-pic', ''), h('h2', { text: isl.name })),
+        ...songs.map((t) => rows(t, p.tasks[t.id], t.own ? 'Inselstück' : t.trad)));
+    }).filter(Boolean);
+    const mine = p.myLieder.map((e) => rows(songTask(e), e, 'Mein Lied'));
+    setScreen(h('div', { class: 'more book' },
+      topbar({ title: 'Liederbuch' }),
+      h('div', { class: 'more-body book-body' },
+        h('section', { class: 'card meadow-card' },
+          h('div', { class: 'meadow-txt' }, h('b', { text: 'Spielwiese' }), h('span', { class: 'muted', text: 'Spiel einfach, was du willst. Ich zeige dir, wie deine Töne als Noten aussehen.' })),
+          h('button', { class: 'btn primary', onClick: () => go(showMeadow) }, icon('meadow'), ' Frei spielen')),
+        ...(sections.length ? sections : [h('section', { class: 'card' }, parrot('neutral', 'Hier sammeln sich alle Stücke, die du geschafft hast. Das erste wartet auf der Palmeninsel!', 'row'))]),
+        h('section', { class: 'card book-isl' },
+          h('div', { class: 'book-head' }, h('h2', { text: 'Meine Lieder' }), h('button', { class: 'btn small', text: 'Lieder verwalten', onClick: () => go(showMySongs) })),
+          ...(mine.length ? mine : [h('p', { class: 'muted', text: 'Noch keine eigenen Lieder. Unter „Lieder verwalten“ kannst du welche eintippen.' })])))), 'book-screen');
+  }
+
+  // ---- Spielwiese: frei spielen, jeder Ton erscheint als Note ----------------
+  function animalFor(m) {
+    const name = noteName(m);
+    const k = Object.keys(ANIMALS).find((key) => parseNote(key) === m) || Object.keys(ANIMALS).find((key) => key.replace(/\d$/, '') === name);
+    return k ? ANIMALS[k] : null;
+  }
+  function showMeadow() {
+    const played = [];
+    const MAX_SHOW = 6;
+    if (p.settings.input === 'mic' && !p.calib.done) return showCalibrate(showMeadow);
+    // Tastatur passend zum Lernstand: tiefe Oktave erst mit der linken Hand, hohe erst mit der Wolkeninsel
+    const ln = learnedNotesAll();
+    const range = [ln.some((m) => m < 60) ? 48 : 60, ln.some((m) => m > 72) ? 84 : 72];
+    let grand = range[0] < 60;
+    const big = h('div', { class: 'meadow-big', 'aria-live': 'polite' }, h('span', { class: 'mb-letter', text: '?' }));
+    const coach = parrot('zeigt', 'Spiel irgendeinen Ton. Ich schreibe ihn für dich auf.', 'row coach');
+    const staffHost = h('div', { class: 'staff-host meadow-staff' });
+    const kbHost = h('div', { class: 'kbd-host' });
+    const saveBtn = h('button', { class: 'btn small', 'aria-label': 'Als Lied speichern', disabled: true, onClick: saveSong }, icon('mysongs'), h('span', { class: 'lbl-wide', text: ' Als Lied speichern' }));
+    const clearBtn = h('button', { class: 'btn small', 'aria-label': 'Neu anfangen', disabled: true, onClick: () => { played.length = 0; draw(); saveBtn.disabled = clearBtn.disabled = true; coach.say('Alles frei. Spiel los!', 'neutral'); } }, icon('undo'), h('span', { class: 'lbl-wide', text: ' Neu' }));
+    setScreen(h('div', { class: 'play meadow' },
+      topbar({ title: 'Spielwiese', right: [clearBtn, saveBtn] }),
+      h('div', { class: 'stage' }, h('div', { class: 'coach-col meadow-side' }, big, coach), staffHost),
+      kbHost), 'play-screen');
+    let staff = null;
+    queueMicrotask(() => draw());
+    function draw() {
+      staff?.destroy?.();
+      staffHost.replaceChildren();
+      const show = played.slice(-MAX_SHOW);
+      if (!show.length) { staffHost.append(h('p', { class: 'meadow-empty', text: 'Hier erscheinen deine Noten.' })); return; }
+      staff = createStaff(staffHost, { notes: show, help: { colors: true, names: true, fingers: false }, layout: grand ? 'grand' : undefined });
+      // alle sichtbar lassen (nicht zur aktuellen Note scrollen), die neueste hervorheben
+      staff.setIndex(0, true);
+      staff.groups.forEach((g, i) => { g.classList.remove('now', 'done'); if (i < show.length - 1) g.classList.add('past'); });
+      staff.groups[show.length - 1].classList.add('now');
+      staff.pop(show.length - 1);
+    }
+    let kb = null;
+    listen(kbHost, range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; });
+    mic.setContext({ want: -1, lo: 36, hi: 96 }); // keine Zielnote: jeder Ton braucht einen klaren Anschlag (Gerede wird nicht zur Note)
+    let n = 0;
+    function onNote(m) {
+      const note = { midi: m, beats: 1, bar: false };
+      if (m % 12 === 10) note.acc = 'b';
+      played.push(note);
+      if (played.length > 200) played.shift();
+      if (m < 59) grand = true;
+      draw();
+      saveBtn.disabled = clearBtn.disabled = false;
+      const a = animalFor(m);
+      big.replaceChildren(...(a ? [pic(a.img, 'mb-pic', a.name)] : []), h('span', { class: 'mb-letter', style: { color: noteColor(m) }, text: noteName(m) }));
+      kick(big, 'bump', 300);
+      kb?.flash(m, 'good');
+      burst(staff?.head(Math.min(played.length, MAX_SHOW) - 1), noteColor(m), 8, 50);
+      buzz(8);
+      n++;
+      coach.say(a ? `Das ${noteLabel(m)}! ${noteName(m)} wie ${a.name}.` : `Das war ein ${noteName(m)}.`, n % 7 === 0 ? 'jubel' : 'zeigt');
+    }
+    function saveSong() {
+      const notes = played.slice(-64).map((x) => ({ ...x }));
+      if (notes.length) notes[notes.length - 1].bar = true;
+      const id = storeSong(null, 'Spielwiese ' + new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }), notes);
+      audio.sfx.collect();
+      coach.say('Gespeichert! Jetzt kannst du ihm noch einen Namen geben.', 'jubel');
+      setTimeout(() => go(showCodeEditor, id), 900);
+    }
+  }
+  const learnedNotesAll = () => Object.keys(ANIMALS).filter((k) => taskDone(p, 'learn-' + k)).map(parseNote);
 
   // ---- Tagesaufgaben --------------------------------------------------------
   /** Ereignis an die Tagesaufgaben; neu geschaffte Aufgaben und der Tagesschatz bekommen eine Meldung. */
@@ -1148,8 +1253,13 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     if (e) {
       if (toSongCode('', parseSongCode(e.code).notes) !== toSongCode('', notes)) { e.stars = 0; e.tempo = 0; } // andere Noten = neues Lied
       e.title = title; e.code = code;
-    } else p.myLieder.push({ id: 'L' + Date.now().toString(36), title, code, stars: 0 });
+      save();
+      return e.id;
+    }
+    const nid = 'L' + Date.now().toString(36);
+    p.myLieder.push({ id: nid, title, code, stars: 0 });
     save();
+    return nid;
   }
 
   /** Vorschau-Notenzeile, die bei jeder Änderung neu gezeichnet wird und das Ende zeigt. */

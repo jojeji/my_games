@@ -259,3 +259,10 @@ Wunsch des Besitzers: tägliche Aufgaben wie bei Duolingo, passend zum Lernstand
 - **Tagesschatz** bei allen drei Aufgaben. **Keine Serie, die reißt** (Rahmen „keine bestrafende Serie“): die Wochenleiste zeigt Tage mit Schatz, dazu „Ein Tag Pause ist kein Problem“.
 - **Meldungen** („Tagesaufgabe geschafft“) liegen nie über Noten oder Text: während des Spiels warten sie und erscheinen als Zeile im Ergebnisfenster, sonst als Einblendung über der Karte.
 - Spielstand: neuer Schlüssel `p.daily {day, quests, days}` (über `mergeDefaults`, keine Migration nötig). Tests `tests/inselmelodie-daily.test.mjs`.
+
+## Liederbuch und Spielwiese (2026-11-29)
+
+- **Liederbuch** (Knopf mit Buch oben auf der Karte, ersetzt dort „Meine Lieder“, das jetzt im Liederbuch steht): alle geschafften Stücke je Insel mit Sternen, „Spielen“ (Wartemodus, Sterne zählen, „Weiter“ führt zurück ins Buch statt zur nächsten Inselaufgabe: `task.fromBook`) und „Im Takt“; darunter die eigenen Lieder.
+- **Spielwiese** (oben im Liederbuch, `ui.js showMeadow`): freies Spiel ohne Ziel und Bewertung. Jeder erkannte Ton erscheint als bunte Note (die letzten 6, Notenname, Tier groß daneben, der Papagei nennt Note und Tier); Tastatur passend zum Lernstand (tiefe Oktave erst nach der linken Hand, hohe erst nach der Wolkeninsel). Ein tiefer Ton schaltet auf beide Notenzeilen. „Als Lied speichern“ legt die letzten bis zu 64 Töne als eigenes Lied an und öffnet den Liedcode zum Benennen.
+- Mikrofon: Kontext `want: -1` (keine Zielnote): jeder Ton braucht die strengen Regeln (Anschlag, ruhig, klar), damit Gerede nicht zu Noten wird. Nur Einzeltöne; Akkorde zeigt die Spielwiese unzuverlässig an.
+- Geprüft im Browser (1280×800, 1024×600, 390×844): Stück aus dem Buch spielen und zurück, Spielwiese mit Kreuz/♭ und Bass, Speichern als Lied.

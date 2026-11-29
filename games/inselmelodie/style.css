@@ -661,3 +661,27 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
   #app .week-chests { gap: 4px; flex-wrap: nowrap; }
   #app .wc-dot { width: 34px; height: 34px; font-size: 18px; }
 }
+
+/* ---- Liederbuch ---- */
+#app .book-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; align-content: start; }
+#app .meadow-card { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: linear-gradient(120deg, #eafbe4, #fff); }
+#app .meadow-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 260px; }
+#app .meadow-txt b { font-size: 20px; }
+#app .book-isl { display: flex; flex-direction: column; gap: 8px; }
+#app .book-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+#app .book-head h2 { font-size: 20px; font-weight: 900; flex: 1; }
+#app .book-pic { width: 54px; height: 54px; object-fit: contain; }
+#app .book-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't s' 'b b'; gap: 4px 10px; padding: 8px 0; border-top: 1px solid #e3eded; }
+#app .book-title { grid-area: t; display: flex; flex-direction: column; min-width: 0; }
+#app .book-stars { grid-area: s; display: flex; align-items: center; gap: 8px; }
+#app .book-btns { grid-area: b; gap: 8px; justify-content: flex-start; }
+/* ---- Spielwiese ---- */
+#app .meadow-side { flex-direction: column; justify-content: flex-end; gap: 8px; }
+#app .meadow-big { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#app .mb-pic { width: 96px; height: 96px; object-fit: contain; }
+#app .mb-letter { font-size: 44px; font-weight: 900; line-height: 1; color: #8a9aa0; }
+@media (max-height: 520px) { #app .mb-pic { width: 60px; height: 60px; } #app .mb-letter { font-size: 30px; } }
+#app .meadow-staff { display: grid; }
+#app .meadow-empty { place-self: center; color: #8a9aa0; font-weight: 700; font-size: 20px; }
+#app .staff .note.past { opacity: 0.55; }
+#app .meadow-staff .nowband { display: none; }
