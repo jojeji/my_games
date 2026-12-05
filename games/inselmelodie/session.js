@@ -143,11 +143,19 @@ export function defaultProgress() {
 export const taskDone = (p, id) => !!p.tasks[id];
 export const islandDone = (p, isl) => isl.tasks.length > 0 && isl.tasks.every((t) => taskDone(p, t.id));
 
+/** Ab hier zählt für das Weiterkommen: jedes Stück/Spiel/Echo der Insel mit mindestens so vielen Sternen. */
+export const MASTER_STARS = 2;
+const scored = (t) => t.kind === 'song' || t.kind === 'game' || t.kind === 'echo';
+/** Aufgaben der Insel, die noch unter der Meisterschafts-Schwelle liegen (gespielt oder nicht). */
+export const unmastered = (p, isl) => isl.tasks.filter((t) => scored(t) && (p.tasks[t.id]?.stars || 0) < MASTER_STARS);
+export const islandMastered = (p, isl) => islandDone(p, isl) && unmastered(p, isl).length === 0;
+
 export function islandOpen(p, idx) {
   const isl = ISLANDS[idx];
   if (!isl || isl.soon) return false;
   if (idx === 0 || p.settings.allOpen) return true;
-  return islandDone(p, ISLANDS[idx - 1]);
+  if (p.revealed?.includes(isl.id)) return true; // schon einmal geöffnet: bleibt offen (alte Spielstände, keine Sperre im Nachhinein)
+  return islandMastered(p, ISLANDS[idx - 1]);
 }
 
 /** Nächste sinnvolle Aufgabe ("Weiter üben"): die erste offene, noch nicht geschaffte, in Reihenfolge. */
@@ -156,7 +164,32 @@ export function nextTask(p) {
     if (!islandOpen(p, i) && !(i === 0)) continue;
     for (const t of ISLANDS[i].tasks) if (!taskDone(p, t.id)) return { island: ISLANDS[i], task: t };
   }
+  // alles Offene gespielt: die Insel, die den Weg versperrt, braucht noch Sterne (Meisterschaft)
+  const gate = masteryGate(p);
+  if (gate) return { island: gate.island, task: gate.missing[0], mastery: true };
   return null;
+}
+
+/** Insel, deren Meisterschaft die nächste Insel noch versperrt: {island, missing[]} oder null. */
+export function masteryGate(p) {
+  for (let i = 0; i < ISLANDS.length - 1; i++) {
+    const nx = ISLANDS[i + 1];
+    if (nx.soon || islandOpen(p, i + 1) || !islandOpen(p, i) || !islandDone(p, ISLANDS[i])) continue;
+    const missing = unmastered(p, ISLANDS[i]).sort((a, b) => (p.tasks[a.id]?.stars || 0) - (p.tasks[b.id]?.stars || 0));
+    if (missing.length) return { island: ISLANDS[i], missing };
+  }
+  return null;
+}
+
+/** Stufen eines Stücks: Noten (Wartemodus), im Takt langsam, im Takt mittel – je ab MASTER_STARS geschafft. */
+export function songStages(rec, task) {
+  const by = rec?.tempoBy || {};
+  const st = [{ id: 'noten', name: 'Noten', done: (rec?.stars || 0) >= MASTER_STARS }];
+  if (!task.noTempo) {
+    st.push({ id: 'langsam', name: 'Im Takt langsam', done: (by.langsam || 0) >= MASTER_STARS });
+    st.push({ id: 'mittel', name: 'Im Takt mittel', done: (by.mittel || 0) >= MASTER_STARS });
+  }
+  return st;
 }
 
 /** Ergebnis eintragen. Liefert, was neu ist: {first, better, islandDone, collect}. */
@@ -174,8 +207,10 @@ export function record(p, taskId, stars) {
     p.collectShow = collect;
   }
   const idx = ISLANDS.indexOf(island);
-  const next = done && collect ? ISLANDS[idx + 1] : null;
-  return { first, better, islandDone: done && !!collect, collect, next: next && !next.soon ? next.id : null };
+  const nx = ISLANDS[idx + 1];
+  // Freischaltung: wenn die Insel gemeistert ist (das kann auch erst bei einer Wiederholung passieren)
+  const unlocked = !!nx && !nx.soon && islandOpen(p, idx + 1) && !p.revealed.includes(nx.id);
+  return { first, better, islandDone: done && !!collect, collect, next: unlocked ? nx.id : null, mastered: islandMastered(p, island), unlocked };
 }
 
 /** Insel offen UND ihre Freischaltung schon gezeigt (oder Vorschau-Schalter). */

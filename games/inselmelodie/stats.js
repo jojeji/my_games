@@ -44,6 +44,40 @@ export function addTime(p, secs, d = new Date()) {
   s.days[k] = (s.days[k] || 0) + secs;
 }
 
+/** Übungszeit je Aufgabe (id, bei „Im Takt“ mit Vorsilbe `takt:`). */
+export function addTaskTime(p, id, secs) {
+  const s = ensure(p);
+  s.tasks ||= {};
+  s.tasks[id] = (s.tasks[id] || 0) + secs;
+}
+
+/**
+ * Statistik zum Weitergeben (keine Namen, kein Papagei-Name): Minuten je Tag, je Insel und je Aufgabe mit Sternen,
+ * Versuchen und Takt-Stufen. Für den Export-Text in der Übungsübersicht.
+ */
+export function statsReport(p, islands, now = new Date()) {
+  const s = ensure(p);
+  const min = (x) => Math.round((x || 0) / 6) / 10; // Minuten mit einer Nachkommastelle
+  const tt = s.tasks || {};
+  const isl = islands.map((i) => {
+    const tasks = i.tasks.filter((t) => p.tasks[t.id] || tt[t.id]).map((t) => {
+      const r = p.tasks[t.id] || {};
+      const o = { id: t.id, art: t.kind, sterne: r.stars ?? null, versuche: r.plays || 0, min: min(tt[t.id]) };
+      if (tt['takt:' + t.id]) o.taktMin = min(tt['takt:' + t.id]);
+      if (r.tempoBy) o.takt = r.tempoBy;
+      return o;
+    });
+    return { insel: i.id, name: i.name, min: min(tasks.reduce((a, t) => a + (tt[t.id] || 0) + (tt['takt:' + t.id] || 0), 0)), aufgaben: tasks };
+  }).filter((i) => i.aufgaben.length);
+  const extra = Object.fromEntries(Object.entries(tt).filter(([k]) => !islands.some((i) => i.tasks.some((t) => k === t.id || k === 'takt:' + t.id))).map(([k, v]) => [k, min(v)]));
+  return {
+    app: 'Inselmelodie', exportiert: now.toISOString().slice(0, 16),
+    minutenGesamt: min(Object.values(s.days).reduce((a, b) => a + b, 0)),
+    tage: Object.fromEntries(Object.entries(s.days).sort().map(([k, v]) => [k, min(v)])),
+    inseln: isl, sonstiges: extra,
+  };
+}
+
 /** Die letzten n Tage (ältester zuerst): [{key, label, secs}]. */
 export function lastDays(p, n = 7, now = new Date()) {
   const out = [];

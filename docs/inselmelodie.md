@@ -295,3 +295,12 @@ Rückmeldung: die Schwester war nach etwa einer Woche am Ende von Insel 8. Neue 
 - Melodien aus dem Gedächtnis gesetzt und am Notenbild geprüft, nicht an einer Quelle; „When the Saints“ und „Bruder Jakob“ beim Anhören in der App gegenprüfen.
 - Sammelstücke Sternenfernrohr, Echoglocke, Felsenkrone; Bilder sind Emoji-Platzhalter (Prompt: `docs/inselmelodie-bilder.md` „Nachlieferung 3“).
 - Tests: `tests/inselmelodie-world.test.mjs` (Fingersatz-Syntax, Echo-Motive). Browser: Karte mit Freischaltung, Tour, Leiter, Echo-Runde bis zum Ergebnis; Layout-Prüfung fünf Größen ohne Befund.
+
+## Meisterschaft, Stufen, Statistik (2026-12-05)
+
+Analyse (Inhalt gezählt): alle 12 Inseln = ~1.300 zu spielende Töne, ein Durchgang ≈ 2–4 Stunden, weil schon 1 Stern weiterführte. Echtes Klavierlernen braucht ein Vielfaches (erstes Jahr grob 100–150 Stunden bei 20–30 min/Tag, Faustwert). Darum Wiederholung statt nur mehr Inseln:
+
+- **Meisterschaft** (`session.js MASTER_STARS` 2, `unmastered`, `islandMastered`, `masteryGate`): die nächste Insel öffnet erst, wenn jedes Stück, Notenspiel und Echo der Insel mindestens 2 Sterne hat. Schon einmal geöffnete Inseln (`p.revealed`) bleiben offen, kein Spielstand wird nachträglich gesperrt. `nextTask` führt nach allen Aufgaben zum schwächsten Stück (`mastery: true`), Karte/Inselseite sagen, was fehlt („Mehr Sterne“), die Freischaltung kann auch bei einer Wiederholung passieren (`record().unlocked` -> „Zur neuen Insel“).
+- **Stufen je Stück** (`songStages`): Noten (Wartemodus ≥ 2 Sterne), Im Takt langsam, Im Takt mittel (je ≥ 2 Sterne, `p.tasks[id].tempoBy[speed]`). Anzeige: drei Punkte unter dem Stein, Abzeichen im Liederbuch, „Neues Abzeichen“ im Takt-Ergebnis; „Im Takt“ wählt die erste offene Stufe als Geschwindigkeit. Stücke mit `noTempo` haben nur die erste Stufe. Die Takt-Stufen sind KEINE Hürde (Mikrofon-Verzögerung am Tablet ungemessen).
+- **Statistik** (`stats.js addTaskTime/statsReport`, Übungsübersicht „Statistik kopieren“): Minuten je Tag, je Insel und je Aufgabe (Takt getrennt als `takt:<id>`, Spielwiese), Sterne, Versuche, Takt-Stufen; ohne Namen, nur lokal, verlässt das Gerät nur beim Kopieren (Entscheidung des Besitzers: kein Server, keine Cloudflare-Messung).
+- Tests `tests/inselmelodie-mastery.test.mjs`.

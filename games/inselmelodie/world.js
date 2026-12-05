@@ -400,6 +400,8 @@ export const MAP_SAY = {
   sail: 'Leinen los! Auf zur {I}!',
   arrived: 'Land in Sicht! Die {I} gehört jetzt dir. Tipp auf „Weiter üben“!',
   locked: 'Da kommen wir noch hin. Erst schaffen wir die {I}.',
+  lockedStars: 'Gleich! Hol zuerst auf der {I} bei jedem Stück {S} Sterne.',
+  mastery: 'Fast bei der nächsten Insel! Auf der {I} fehlen noch Sterne. Spiel „{T}“ noch einmal.',
   here: 'Tipp auf die {I}, dann geht es weiter.',
   sailTip: 'Leinen los! Auf zur {I}! Tipp aufs Wasser, dann segeln wir schneller.',
   finale: 'Jetzt spielst du mit beiden Händen! Bald kommen neue Inseln. Bis dahin kannst du überall Sterne sammeln.',

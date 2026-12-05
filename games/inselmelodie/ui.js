@@ -6,6 +6,7 @@ import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SA
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
   defaultProgress, islandShown, pendingReveal, weakestTask, allDone, echoMotifs, starsFor,
+  masteryGate, unmastered, songStages, MASTER_STARS,
 } from './session.js';
 import { createStaff } from './staff.js';
 import { createKeyboard } from './keyboard.js';
@@ -13,7 +14,7 @@ import { createMap } from './map-view.js';
 import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from './fx.js';
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
 import { noteColor, parseNote, POSITIONS } from './music.js';
-import { noteSeen, sureness, weightOf, weakest, addTime, lastDays } from './stats.js';
+import { noteSeen, sureness, weightOf, weakest, addTime, lastDays, addTaskTime, statsReport } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
 import { TOLERANCE } from './tracker.js';
@@ -155,7 +156,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   const starPill = () => h('span', { class: 'pill star-pill' }, h('span', { class: 'st on', text: '★' }), h('b', { text: String(starsTotal(p)) }));
 
   // ---- Eingabe: Bildschirm-Tastatur oder Mikrofon -------------------------
-  async function listen(kbdHost, range, handler0, { labels }) {
+  async function listen(kbdHost, range, handler0, { labels, taskId = null }) {
     const touch = p.settings.input !== 'mic';
     // Übungszeit: alle 5 s, solange die Seite sichtbar ist und in den letzten 45 s gespielt wurde
     let lastInput = performance.now();
@@ -164,6 +165,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const timer = setInterval(() => {
       if (document.hidden || performance.now() - lastInput > 45000) return;
       addTime(p, 5);
+      if (taskId) addTaskTime(p, taskId, 5);
       daily({ t: 'time', secs: 5 });
       if (++ticks % 6 === 0) save();
     }, 5000);
@@ -226,7 +228,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const finished = allDone(p);
     const nx = nextTask(p) || weakestTask(p);
     const fresh = !Object.keys(p.tasks).length;
-    const goLabel = fresh ? 'Los geht’s' : finished ? 'Sterne sammeln' : 'Weiter üben';
+    const goLabel = fresh ? 'Los geht’s' : finished || nx?.mastery ? 'Sterne sammeln' : 'Weiter üben';
     const goBtn = h('button', { class: 'btn primary big go' }, icon('play'), h('span', { class: 'go-txt' }, goLabel, h('small', { text: nx ? nx.task.title : '' })));
     goBtn.hidden = !nx;
     setScreen(h('div', { class: 'map-wrap' },
@@ -256,7 +258,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     cleanup = () => map.destroy();
 
     const here = islandById(p.boat);
-    let line = fresh ? MAP_SAY.start : finished ? MAP_SAY.allDone : fill(MAP_SAY.here, { I: (nx?.island || here).name });
+    let line = fresh ? MAP_SAY.start : finished ? MAP_SAY.allDone : nx?.mastery ? fill(MAP_SAY.mastery, { I: nx.island.name, T: nx.task.title, S: String(MASTER_STARS) }) : fill(MAP_SAY.here, { I: (nx?.island || here).name });
     if (!greeted && !fresh) line = pick('welcome') + ' ' + line;
     if (!greeted && !fresh && !dailyQuests(p).some((q) => q.done)) line += ' Oben im Kalender warten deine Tagesaufgaben.';
     greeted = true;
@@ -273,7 +275,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (map.busy) return;
       if (isl.soon) { coach.say(sayB('soon'), 'staunt'); buzz(20); return; }
       if (!islandShown(p, idx)) {
-        coach.say(fill(MAP_SAY.locked, { I: ISLANDS[idx - 1].name }), 'staunt');
+        const prev = ISLANDS[idx - 1];
+        coach.say(islandDone(p, prev) ? fill(MAP_SAY.lockedStars, { I: prev.name, S: String(MASTER_STARS) }) : fill(MAP_SAY.locked, { I: prev.name }), 'staunt');
         buzz(20);
         return;
       }
@@ -346,20 +349,24 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
 
   function showIsland(id) {
     const isl = islandById(id);
-    const nextId = isl.tasks.find((t) => !taskDone(p, t.id))?.id;
+    const gate = masteryGate(p);
+    const missing = gate && gate.island === isl ? gate.missing : [];
+    const nextId = isl.tasks.find((t) => !taskDone(p, t.id))?.id || missing[0]?.id;
     const stones = isl.tasks.map((t, i) => {
       const rec = p.tasks[t.id];
       const sub = t.kind === 'song' ? (t.own ? 'Inselstück' : t.trad) : t.kind === 'game' ? 'Noten erkennen' : t.kind === 'echo' ? 'Nachspielen' : t.kind === 'learn' ? ANIMALS[t.noteKey].name : 'Rundgang';
-      const state = rec ? 'done' : t.id === nextId ? 'next' : 'todo';
+      const state = t.id === nextId ? 'next' : rec ? 'done' : 'todo';
       return h('button', { class: `stone ${state} k-${t.kind}`, style: { '--i': i }, onClick: () => go(showTask, t.id) },
         h('span', { class: 'stone-disc' }, taskIcon(t), rec ? h('span', { class: 'stone-check' }, icon('check')) : null),
         h('span', { class: 'stone-title', text: t.title }),
         h('span', { class: 'stone-sub', text: sub }),
         t.kind === 'song' || t.kind === 'game' || t.kind === 'echo' ? starRow(rec?.stars || 0) : h('span', { class: 'stars-gap' }),
-        state === 'next' ? h('span', { class: 'next-flag', text: 'Hier weiter' }) : null);
+        t.kind === 'song' && rec ? stageDots(rec, t) : null,
+        state === 'next' ? h('span', { class: 'next-flag', text: missing.length ? 'Mehr Sterne' : 'Hier weiter' }) : null);
     });
     const done = islandDone(p, isl);
-    const msg = done ? 'Alles geschafft hier! Für mehr Sterne kannst du jedes Stück nochmal spielen.' : isl.intro;
+    const msg = missing.length ? `Fast geschafft! Für die nächste Insel brauchst du überall mindestens ${MASTER_STARS} Sterne. Noch nicht: ${missing.map((t) => `„${t.title}“`).join(', ')}.`
+      : done ? 'Alles geschafft hier! Spiel die Stücke auch im Takt: langsam und dann mittel. Dafür gibt es Abzeichen.' : isl.intro;
     const { have, max } = islandStars(isl);
     setScreen(h('div', { class: 'island-view' },
       topbar({ title: isl.name, onBack: home, right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${max}`)] }),
@@ -554,7 +561,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     let since = performance.now();
     let missed = false;
     cont.addEventListener('click', () => afterTask(task.id, res));
-    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; kb.setTarget(task.note); });
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names, taskId: task.id }).then((k) => { kb = k; kb.setTarget(task.note); });
     mic.setContext({ want: task.note, lo: isl.range[0], hi: isl.range[1] });
     function onNote(m) {
       if (got >= need) return;
@@ -616,7 +623,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       kbHost), 'play-screen');
     let staff = null;
     let kb = null;
-    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; startRound(); });
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names, taskId: task.id }).then((k) => { kb = k; startRound(); });
     const prev = cleanup;
     cleanup = () => { prev?.(); clearTimeout(timer); audio.stop(); };
     function startRound() {
@@ -722,7 +729,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     let missHere = 0;
     let streak = 0;
     let praise = 0;
-    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names && !isGame }).then((k) => { kb = k; showTarget(); });
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names && !isGame, taskId: task.id }).then((k) => { kb = k; showTarget(); });
     function showTarget() {
       if (run.want !== lastWant) { lastWant = run.want; targetSince = performance.now(); }
       kb?.setTarget(help.keys || missHere > 0 ? run.want : null);
@@ -822,7 +829,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const total = starPill();
     const coach = parrot('jubel', pick(misses === 0 ? 'perfect' : nStars === 3 ? 'almost' : nStars === 2 ? 'good' : 'ok'), 'row');
     const again = h('button', { class: 'btn', text: 'Nochmal', onClick: () => { overlay.remove(); task.extra || task.fromBook ? showPlay(task) : showTask(task.id); } });
-    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : 'Weiter', onClick: () => { overlay.remove(); task.extra || task.fromBook ? back() : afterTask(task.id, res); } });
+    const next = h('button', { class: 'btn primary', text: res.collect ? 'Belohnung abholen' : res.unlocked ? 'Zur neuen Insel' : 'Weiter', onClick: () => { overlay.remove(); if (res.unlocked && !res.collect) return home(); task.extra || task.fromBook ? back() : afterTask(task.id, res); } });
     const tempo = task.kind === 'song' && !task.noTempo && !res.collect ? h('button', { class: 'btn', onClick: () => { overlay.remove(); stack[stack.length - 1] = [showTempo, [task]]; showTempo(task); } }, icon('metro'), ' Im Takt') : null;
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
@@ -847,6 +854,13 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     });
   }
 
+  /** Drei Punkte: Noten, Takt langsam, Takt mittel (gefüllt = geschafft). */
+  function stageDots(rec, t) {
+    const st = songStages(rec, t);
+    return h('span', { class: 'stage-dots', 'aria-label': st.map((x) => `${x.name}: ${x.done ? 'geschafft' : 'offen'}`).join(', ') },
+      ...st.map((x) => h('i', { class: x.done ? 'on' : '', title: x.name })));
+  }
+
   // ---- Liederbuch: alle geschafften Stücke und die eigenen Lieder an einer Stelle ----
   function playFromBook(t) {
     const go2 = () => go(showPlay, { ...t, fromBook: true });
@@ -855,8 +869,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   }
   function showBook() {
     const rows = (t, rec, extra) => h('div', { class: 'book-row' },
-      h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: extra })),
-      h('div', { class: 'book-stars' }, starRow(rec?.stars || 0), rec?.tempo ? h('span', { class: 'tempo-stars', title: 'Im Takt' }, icon('metro'), starRow(rec.tempo)) : null),
+      h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: extra }),
+        h('span', { class: 'book-stages' }, ...songStages(rec, t).map((x) => h('span', { class: 'stage-chip' + (x.done ? ' on' : ''), text: (x.done ? '✓ ' : '') + x.name.replace('Im Takt ', 'Takt ') })))),
+      h('div', { class: 'book-stars' }, starRow(rec?.stars || 0)),
       h('div', { class: 'row book-btns' },
         h('button', { class: 'btn small primary', onClick: () => (t.mine ? go(showPlay, t) : playFromBook(t)) }, icon('play'), ' Spielen'),
         t.noTempo ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
@@ -919,7 +934,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       staff.pop(show.length - 1);
     }
     let kb = null;
-    listen(kbHost, range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; });
+    listen(kbHost, range, onNote, { labels: p.settings.help.names, taskId: 'spielwiese' }).then((k) => { kb = k; });
     mic.setContext({ want: -1, lo: 36, hi: 96 }); // keine Zielnote: jeder Ton braucht einen klaren Anschlag (Gerede wird nicht zur Note)
     let n = 0;
     function onNote(m) {
@@ -1062,7 +1077,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const notes = task.notes;
     const isl = task.island || findTask(task.id).island;
     const micMode = p.settings.input === 'mic';
-    const speedId = p.settings.tempoSpeed || 'langsam';
+    const by = (task.mine ? p.myLieder.find((x) => x.id === task.mine)?.tempoBy : p.tasks[task.id]?.tempoBy) || {};
+    const speedId = (by.langsam || 0) < MASTER_STARS ? 'langsam' : (by.mittel || 0) < MASTER_STARS ? 'mittel' : p.settings.tempoSpeed || 'mittel';
+    p.settings.tempoSpeed = speedId;
     const speedBtns = TEMPO.speeds.map((sp) => h('button', { class: 'btn small speed' + (sp.id === speedId ? ' on' : ''), 'aria-pressed': String(sp.id === speedId), text: sp.name, onClick: () => {
       p.settings.tempoSpeed = sp.id;
       save();
@@ -1089,7 +1106,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     let beatShown = -99;
     const prev = cleanup;
     cleanup = () => { prev?.(); cancelAnimationFrame(raf); };
-    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; });
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names, taskId: 'takt:' + task.id }).then((k) => { kb = k; });
     mic.setContext({ want: notes[0].midi, lo: isl.range[0], hi: isl.range[1] });
 
     function start() {
@@ -1155,10 +1172,15 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     async function finish() {
       cancelAnimationFrame(raf);
       const s = run.summary();
-      if (task.mine) {
-        const e = p.myLieder.find((x) => x.id === task.mine);
-        if (e) e.tempo = Math.max(e.tempo || 0, s.stars);
-      } else if (p.tasks[task.id]) p.tasks[task.id].tempo = Math.max(p.tasks[task.id].tempo || 0, s.stars);
+      const sp = TEMPO.speeds.find((x) => x.bpm === run.bpm);
+      const rec = task.mine ? p.myLieder.find((x) => x.id === task.mine) : p.tasks[task.id];
+      if (rec) {
+        const before = songStages(rec, task).filter((x) => x.done).length;
+        rec.tempo = Math.max(rec.tempo || 0, s.stars);
+        rec.tempoBy = { ...(rec.tempoBy || {}), [sp.id]: Math.max(rec.tempoBy?.[sp.id] || 0, s.stars) };
+        const after = songStages(rec, task);
+        if (after.filter((x) => x.done).length > before) s.stage = after.filter((x) => x.done).pop().name;
+      }
       save();
       staff.wave();
       [...dots.children].forEach((d) => d.classList.remove('on'));
@@ -1190,6 +1212,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'result-top' }, h('h2', { text: 'Im Takt: ' + task.title }), s.speed ? h('span', { class: 'pill', text: s.speed.name }) : null),
         row,
         h('p', { class: 'muted', text: parts.join(' · ') }),
+        s.stage ? h('div', { class: 'result-quest' }, h('span', { text: '🏅' }), h('span', {}, h('b', { text: 'Neues Abzeichen: ' }), s.stage)) : null,
         parrot(s.stars >= 2 ? 'jubel' : 'neutral', tip, 'row'),
         h('div', { class: 'row' },
           h('button', { class: 'btn', text: 'Nochmal', onClick: close }),
@@ -1523,7 +1546,23 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
           rows.length ? h('div', { class: 'notes-list' }, ...rows) : h('p', { class: 'muted', text: 'Noch keine Noten gelernt.' }),
           h('p', { class: 'muted small', text: 'Sicher = auf Anhieb getroffen, ohne lange zu suchen. Im Notenspiel kommen unsichere Noten von selbst öfter.' })),
         h('section', { class: 'card' }, h('h2', { text: 'Gezielt üben' }),
-          h('p', { text: `${played.length} von ${songs.length} Stücken gespielt, ${starsTotal(p)} Sterne.` }), extra))), 'more-screen');
+          h('p', { text: `${played.length} von ${songs.length} Stücken gespielt, ${starsTotal(p)} Sterne.` }), extra),
+        h('section', { class: 'card' }, h('h2', { text: 'Statistik weitergeben' }),
+          h('p', { class: 'muted small', text: 'Übungszeit je Tag, Insel und Aufgabe mit Sternen und Versuchen als Text. Ohne Namen; er verlässt das Tablet nur, wenn du ihn kopierst und verschickst.' }),
+          h('button', { class: 'btn', text: 'Statistik kopieren', onClick: showStatsOut })))), 'more-screen');
+  }
+  function showStatsOut() {
+    const text = JSON.stringify(statsReport(p, ISLANDS), null, 1);
+    const ta = h('textarea', { class: 'backup-text', readOnly: true, value: text });
+    const note = h('p', { class: 'backup-note', role: 'status' });
+    openModal({ title: 'Statistik', body: h('div', {}, ta, note),
+      actions: [{ label: 'Kopieren', kind: 'primary', onClick: () => {
+        ta.select();
+        const ok = () => { note.textContent = 'Kopiert!'; };
+        const fail = () => { note.textContent = 'Automatisch kopieren ging nicht. Der Text ist markiert: lange drücken und „Kopieren“ wählen.'; };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, fail); else fail();
+        return false;
+      } }, { label: 'Fertig' }] });
   }
 
   function showBackupOut() {
