@@ -6,7 +6,7 @@ import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SA
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
   defaultProgress, islandShown, pendingReveal, weakestTask, allDone, echoMotifs, starsFor,
-  masteryGate, unmastered, songStages, MASTER_STARS,
+  masteryGate, unmastered, songStages, MASTER_STARS, islandMastered,
 } from './session.js';
 import { createStaff } from './staff.js';
 import { createKeyboard } from './keyboard.js';
@@ -611,6 +611,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     let run = null;
     let misses = 0;
     let missHere = 0;
+    let roundMiss = 0;
     let hearing = false;
     let timer = 0;
     const counter = h('span', { class: 'pill', text: '' });
@@ -631,6 +632,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       const notes = motifs[round];
       run = createRun(notes);
       missHere = 0;
+      roundMiss = 0;
       counter.textContent = `${round + 1} / ${motifs.length}`;
       staff?.destroy?.();
       staffHost.replaceChildren();
@@ -664,6 +666,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       const r = run.input(m);
       if (r.result === 'hit') {
         kb?.setTarget(null);
+        missHere = 0;
         staff.groups[r.index].classList.remove('hidden-note');
         staff.pop(r.index);
         staff.setIndex(run.index);
@@ -673,15 +676,16 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         daily({ t: 'hit', midi: m });
         mic.setContext({ want: run.want, lo: isl.range[0], hi: isl.range[1] });
         if (run.done) {
-          coach.say(missHere ? 'Geschafft!' : 'Genau so! Super gehört.', 'jubel');
+          coach.say(roundMiss ? 'Geschafft!' : 'Genau so! Super gehört.', 'jubel');
           audio.sfx.streak?.(1);
           round++;
           if (round < motifs.length) timer = setTimeout(startRound, 1100);
           else timer = setTimeout(finish, 900);
         }
       } else if (r.result === 'miss') {
-        if (missHere === 0) misses++;
+        if (missHere === 0) misses++; // Noten mit Fehlgriff zählen (wie bei Stücken), nicht Runden
         missHere++;
+        roundMiss++;
         staff.shake();
         kb?.flash(m, 'bad');
         buzz(30);
@@ -1250,12 +1254,18 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     audio.sfx.collect();
     buzz(30);
     const img = pic(item, 'collect-pic spin-in', COLLECT_NAMES[item]);
+    const isl = ISLANDS.find((i) => COLLECT[i.id] === item);
+    const ready = !isl || islandMastered(p, isl) || isl === ISLANDS[ISLANDS.length - 1];
+    const missing = ready ? [] : unmastered(p, isl);
     const overlay = h('div', { class: 'overlay' },
       h('div', { class: 'result card pop-in' },
-        h('h2', { text: 'Insel geschafft!' }),
+        h('h2', { text: ready ? 'Insel geschafft!' : 'Alles einmal gespielt!' }),
         h('div', { class: 'collect-glow' }, img),
         h('p', { text: `Du bekommst ${ARTIKEL[item]} ${COLLECT_NAMES[item]} für dein Inselalbum.` }),
-        h('button', { class: 'btn primary big', onClick: () => { p.collectShow = null; save(); overlay.remove(); home(); } }, icon('map'), ' Leinen los!')),
+        ready ? null : h('p', { class: 'muted', text: `Für die nächste Insel brauchst du überall mindestens ${MASTER_STARS} Sterne. Noch einmal: ${missing.map((t) => `„${t.title}“`).join(', ')}.` }),
+        ready
+          ? h('button', { class: 'btn primary big', onClick: () => { p.collectShow = null; save(); overlay.remove(); home(); } }, icon('map'), ' Leinen los!')
+          : h('button', { class: 'btn primary big', onClick: () => { p.collectShow = null; save(); overlay.remove(); stack.length = 0; stack.push([showMap, []], [showIsland, [isl.id]]); history.pushState({ d: 2 }, ''); showIsland(isl.id); } }, icon('note'), ' Weiter üben')),
       confetti());
     root.append(overlay);
     setTimeout(() => burst(img, '#ffc21a', 26, 170), 600);
