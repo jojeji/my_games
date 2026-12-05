@@ -281,3 +281,17 @@ Rückmeldung: „E und F werden manchmal nicht richtig getroffen, obwohl wir sie
 - **Rückmeldung:** „Ein G einmal gedrückt, hat doppelt gezählt“ (Wellenschaukel/Echo-Stücke: G4 und danach G3, oben und unten). Ursache: beim Ausklingen springt die Tonhöhenerkennung auf einen Teilton (Oktave darunter/darüber); der Verfolger erlaubt Tonwechsel ohne neuen Anschlag (gebundenes Spiel) und meldete die gesuchte G3. **Behoben:** Oktave, Duodezime und Doppeloktave des klingenden Tons zählen nur mit neuem Anschlag (`tracker.js`, Test „Oktavsprung der Erkennung“ schlägt ohne die Korrektur fehl). Künstliche Töne erzeugen den Sprung selbst nicht (nur nach oben mit Schwebung), am echten Klavier ist er bekannt.
 - **Klavier-Check** (Einstellungen, Mikrofon-Modus, `pianocheck.js` + `ui.js showPianoCheck`): 21 Tasten (C3–G5 weiß, Fis4, B4) nacheinander anschlagen; je Taste 24 Messfenster (~0,4 s). Ergebnis: Grundstimmung (Median aller Tasten gegen A = 440 Hz) und Abweichung jeder Taste davon (bis 15 Cent grün = normal, Klaviere sind absichtlich leicht gespreizt gestimmt; bis 30 gelb; darüber rot). „Übernehmen“ speichert `p.calib = {offset, done, notes:{midi: Cent}}` (nur Tasten ab 5 Cent), der Verfolger misst jede Taste an ihrer eigenen Stimmung (`noteOffsets`, `pickNote`). Die einfache C-Kalibrierung verschiebt die Einzelwerte mit.
 - Browser-Test mit Tondatei statt Mikrofon (ganzes Klavier −30 Cent, E4 +45): Grundstimmung −26 gemessen (Teiltöne heben die Messung um ~4 Cent), E4 +45 rot, alles andere 0–1. **Grenze:** die Anzeige „schwebt“ (〰) beruht auf der Unruhe der Tonhöhe; ein symmetrisch schwebender Saitenchor (±14 Cent) wurde künstlich NICHT erkannt, sie zeigt also nur deutliche Fälle.
+
+## Fassung 6 (2026-12-05): Inseln 9–11 – Tonleiter, Gehör, Sprünge
+
+Rückmeldung: die Schwester war nach etwa einer Woche am Ende von Insel 8. Neue Fähigkeiten statt mehr vom Gleichen:
+
+| Insel | Neu | Stücke |
+|---|---|---|
+| 9 Sternenbucht | ganze C-Dur-Tonleiter mit **Daumenuntersatz** (Fingersatz im Stück: `'F4^1'`, `n.finger` hat Vorrang vor der Handlage) | Leiter hinauf/hinab, Auf und ab (eigene), When the Saints, Bruder Jakob, Ode an die Freude ganz (alle drei mit vereinfachtem Rhythmus: `noTempo`) |
+| 10 Echoinsel | **Nachspielen nach Gehör**: neue Aufgabenart `echo` (`ui.js showEcho`, `session.js echoMotifs`): 6 Runden, der Papagei spielt ein Motiv (3–4 Töne, meist Schritte, nie zweimal derselbe Ton), nur der erste Ton ist verraten, die anderen Noten erscheinen erst, wenn sie gefunden sind; Hinweis „höher/tiefer“, nach 3 Fehlgriffen leuchtet die Taste. Vorspielen auch bei ausgeschalteten Effekten, Mikrofon währenddessen stumm (ADR 0004). | Ruf und Antwort (eigenes) |
+| 11 Sprungfelsen | Schritt und Sprung lesen (Terz, Quinte, Oktave), großes Notenspiel C4–G5 | Froschhüpfer, Quintenhüpfer, Oktavrakete, Sternschnuppe (eigene) |
+
+- Melodien aus dem Gedächtnis gesetzt und am Notenbild geprüft, nicht an einer Quelle; „When the Saints“ und „Bruder Jakob“ beim Anhören in der App gegenprüfen.
+- Sammelstücke Sternenfernrohr, Echoglocke, Felsenkrone; Bilder sind Emoji-Platzhalter (Prompt: `docs/inselmelodie-bilder.md` „Nachlieferung 3“).
+- Tests: `tests/inselmelodie-world.test.mjs` (Fingersatz-Syntax, Echo-Motive). Browser: Karte mit Freischaltung, Tour, Leiter, Echo-Runde bis zum Ergebnis; Layout-Prüfung fünf Größen ohne Befund.

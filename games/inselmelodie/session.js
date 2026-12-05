@@ -87,9 +87,34 @@ export function noteGameNotes(pool, count, seed, weight = () => 1) {
   return bag.slice(0, count).map((midi) => ({ midi, beats: 1, bar: false }));
 }
 
+/**
+ * Echo (Nachspielen nach Gehör): `rounds` kurze Motive aus `pool`. Jedes Motiv beginnt mit einem Ton aus dem Vorrat,
+ * danach meist Schritte (Nachbartöne im Vorrat), manchmal ein Sprung; nie zweimal derselbe Ton hintereinander.
+ */
+export function echoMotifs(pool, len, rounds, seed) {
+  let s = seed >>> 0;
+  const rnd = () => { const [v, n] = rngNext(s); s = n; return v; };
+  const ps = [...pool].sort((a, b) => a - b);
+  const out = [];
+  for (let r = 0; r < rounds; r++) {
+    let i = Math.floor(rnd() * ps.length);
+    const m = [ps[i]];
+    while (m.length < len) {
+      const step = rnd() < 0.7 ? (rnd() < 0.5 ? -1 : 1) : (rnd() < 0.5 ? -2 : 2);
+      let j = i + step;
+      if (j < 0 || j >= ps.length) j = i - step;
+      if (j < 0 || j >= ps.length || j === i) continue;
+      i = j;
+      m.push(ps[i]);
+    }
+    out.push(m.map((midi) => ({ midi, beats: 1, bar: false })));
+  }
+  return out;
+}
+
 // ---- Fortschritt ----------------------------------------------------------
 
-export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle' };
+export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle', i9: 'fernrohr', i10: 'glocke', i11: 'krone' };
 
 export function defaultProgress() {
   return {
@@ -167,7 +192,7 @@ export function pendingReveal(p) {
 export function weakestTask(p) {
   let best = null;
   for (const isl of ISLANDS) for (const t of isl.tasks) {
-    if (t.kind !== 'song' && t.kind !== 'game') continue;
+    if (t.kind !== 'song' && t.kind !== 'game' && t.kind !== 'echo') continue;
     const s = p.tasks[t.id]?.stars ?? 0;
     if (s < 3 && (!best || s < best.s)) best = { island: isl, task: t, s };
   }

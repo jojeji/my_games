@@ -710,3 +710,4 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .pc-dev { font-weight: 800; font-size: 14px; }
 #app .pc-beat { position: absolute; top: 2px; right: 4px; font-size: 12px; color: #2b86d9; }
 #app .pc-body { min-height: 0; }
+#app .staff .note.hidden-note { opacity: 0 !important; }

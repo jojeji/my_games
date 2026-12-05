@@ -164,3 +164,24 @@ test('Schwarze Tasten: B mit ♭, Fis mit ♯, Lernkarte trägt das Vorzeichen',
   assert.equal(findTask('learn-Fis4').task.acc, '#');
   for (const t of ['entchen-f', 'haenschen-f', 'ode-f']) for (const n of findTask(t).task.notes) if (n.midi % 12 === 10) assert.equal(n.acc, 'b', t);
 });
+
+test('Fingernummern im Stück (Daumenuntersatz) und Echo-Motive', async () => {
+  const { echoMotifs } = await import('../games/inselmelodie/session.js');
+  const up = parseMelody('C4^1 D4^2 E4^3 F4^1 | C5:4^5');
+  assert.deepEqual(up.map((n) => n.finger), [1, 2, 3, 1, 5]);
+  assert.equal(up[4].beats, 4);
+  const pool = [60, 62, 64, 65, 67];
+  for (let seed = 1; seed < 60; seed++) {
+    const ms = echoMotifs(pool, 4, 6, seed * 2654435761);
+    assert.equal(ms.length, 6);
+    for (const m of ms) {
+      assert.equal(m.length, 4);
+      for (let i = 0; i < m.length; i++) {
+        assert.ok(pool.includes(m[i].midi));
+        if (i) assert.notEqual(m[i].midi, m[i - 1].midi);
+        if (i) assert.ok(Math.abs(pool.indexOf(m[i].midi) - pool.indexOf(m[i - 1].midi)) <= 2, 'Schritt oder kleiner Sprung');
+      }
+    }
+  }
+  assert.equal(findTask('echo-cde').task.kind, 'echo');
+});

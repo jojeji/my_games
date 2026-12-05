@@ -5,7 +5,7 @@ import { confirmDialog, openModal } from '../../engine/ui/modal.js';
 import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SAY, LINES } from './world.js';
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
-  defaultProgress, islandShown, pendingReveal, weakestTask, allDone,
+  defaultProgress, islandShown, pendingReveal, weakestTask, allDone, echoMotifs, starsFor,
 } from './session.js';
 import { createStaff } from './staff.js';
 import { createKeyboard } from './keyboard.js';
@@ -31,8 +31,8 @@ function wrongLine(m, want) {
   }
   return null;
 }
-const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle' };
-const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine' };
+const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle', fernrohr: 'Sternenfernrohr', glocke: 'Echoglocke', krone: 'Felsenkrone' };
+const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine', fernrohr: 'ein', glocke: 'eine', krone: 'eine' };
 
 /** Bild mit Ersatz: fehlt die Datei, bleibt ein farbiger Kreis mit Anfangsbuchstaben. */
 function pic(name, cls = '', alt = '') {
@@ -215,7 +215,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   // ---- Inselkarte -------------------------------------------------------------
   function islandStars(isl) {
     let have = 0, max = 0;
-    for (const t of isl.tasks) if (t.kind === 'song' || t.kind === 'game') { max += 3; have += p.tasks[t.id]?.stars || 0; }
+    for (const t of isl.tasks) if (t.kind === 'song' || t.kind === 'game' || t.kind === 'echo') { max += 3; have += p.tasks[t.id]?.stars || 0; }
     return { have, max };
   }
 
@@ -341,7 +341,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   // ---- Insel: Aufgaben als Pfad aus Trittsteinen -----------------------------
   function taskIcon(t) {
     if (t.kind === 'learn') return pic(ANIMALS[t.noteKey].img, 'stone-pic', ANIMALS[t.noteKey].name);
-    return h('span', { class: 'stone-ico k-' + t.kind }, icon({ tour: 'piano', song: 'note', game: 'fish' }[t.kind]));
+    return h('span', { class: 'stone-ico k-' + t.kind }, icon({ tour: 'piano', song: 'note', game: 'fish', echo: 'ear' }[t.kind]));
   }
 
   function showIsland(id) {
@@ -349,13 +349,13 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const nextId = isl.tasks.find((t) => !taskDone(p, t.id))?.id;
     const stones = isl.tasks.map((t, i) => {
       const rec = p.tasks[t.id];
-      const sub = t.kind === 'song' ? (t.own ? 'Inselstück' : t.trad) : t.kind === 'game' ? 'Noten erkennen' : t.kind === 'learn' ? ANIMALS[t.noteKey].name : 'Rundgang';
+      const sub = t.kind === 'song' ? (t.own ? 'Inselstück' : t.trad) : t.kind === 'game' ? 'Noten erkennen' : t.kind === 'echo' ? 'Nachspielen' : t.kind === 'learn' ? ANIMALS[t.noteKey].name : 'Rundgang';
       const state = rec ? 'done' : t.id === nextId ? 'next' : 'todo';
       return h('button', { class: `stone ${state} k-${t.kind}`, style: { '--i': i }, onClick: () => go(showTask, t.id) },
         h('span', { class: 'stone-disc' }, taskIcon(t), rec ? h('span', { class: 'stone-check' }, icon('check')) : null),
         h('span', { class: 'stone-title', text: t.title }),
         h('span', { class: 'stone-sub', text: sub }),
-        t.kind === 'song' || t.kind === 'game' ? starRow(rec?.stars || 0) : h('span', { class: 'stars-gap' }),
+        t.kind === 'song' || t.kind === 'game' || t.kind === 'echo' ? starRow(rec?.stars || 0) : h('span', { class: 'stars-gap' }),
         state === 'next' ? h('span', { class: 'next-flag', text: 'Hier weiter' }) : null);
     });
     const done = islandDone(p, isl);
@@ -404,6 +404,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     if (p.settings.input === 'mic' && !p.calib.done && task.kind !== 'tour') return showCalibrate(() => showTask(taskId));
     if (task.kind === 'tour') return showTour(task);
     if (task.kind === 'learn') return showLearn(task);
+    if (task.kind === 'echo') return showEcho(task);
     return showPlay(task);
   }
 
@@ -456,6 +457,15 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       box.append(h('div', { class: 'legend' }, ...(kind === 'shift'
         ? [h('span', { class: 'lg g3', text: 'bisher' }), h('span', { class: 'lg g2', text: 'jetzt' })]
         : target ? [h('span', { class: 'lg g2', text: noteName(target) })] : [h('span', { class: 'lg g2', text: 'rechte Hand' })])));
+    } else if (['scaleup', 'scaledown', 'steps', 'leaps'].includes(kind)) {
+      const sh = h('div', { class: 'staff-host tour-staff' });
+      box.append(sh);
+      const up = [[60, 1], [62, 2], [64, 3], [65, 1], [67, 2], [69, 3], [71, 4], [72, 5]];
+      const notes = kind === 'scaleup' ? up.map(([midi, finger]) => ({ midi, beats: 1, finger }))
+        : kind === 'scaledown' ? [...up].reverse().map(([midi, finger]) => ({ midi, beats: 1, finger }))
+          : kind === 'steps' ? [60, 62, 64, 60, 64, 67].map((midi, i) => ({ midi, beats: 1, bar: i === 2 }))
+            : [60, 67, 60, 72].map((midi) => ({ midi, beats: 1 }));
+      createStaff(sh, { notes, help: { colors: true, names: true, fingers: kind.startsWith('scale') } });
     } else if (['highstaff', 'bstaff', 'fisstaff'].includes(kind)) {
       const sh = h('div', { class: 'staff-host tour-staff' });
       box.append(sh);
@@ -584,6 +594,104 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   }
 
   // ---- Stück / Notenspiel im Wartemodus ---------------------------------------
+  // ---- Echo: nach Gehör nachspielen ------------------------------------------
+  function showEcho(task) {
+    const motifs = echoMotifs(task.pool, task.len, task.rounds, Date.now() & 0xffffffff);
+    const isl = findTask(task.id).island;
+    const total = motifs.reduce((a, m) => a + m.length, 0);
+    let round = 0;
+    let run = null;
+    let misses = 0;
+    let missHere = 0;
+    let hearing = false;
+    let timer = 0;
+    const counter = h('span', { class: 'pill', text: '' });
+    const again = h('button', { class: 'btn small', onClick: () => hear() }, icon('ear'), h('span', { class: 'lbl-wide', text: ' Nochmal anhören' }));
+    const coach = parrot('zeigt', 'Hör gut zu!', 'col coach');
+    const staffHost = h('div', { class: 'staff-host echo-staff' });
+    const kbHost = h('div', { class: 'kbd-host' });
+    setScreen(h('div', { class: 'play echo' },
+      topbar({ title: task.title, right: [counter, again] }),
+      h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach), staffHost),
+      kbHost), 'play-screen');
+    let staff = null;
+    let kb = null;
+    listen(kbHost, isl.range, onNote, { labels: p.settings.help.names }).then((k) => { kb = k; startRound(); });
+    const prev = cleanup;
+    cleanup = () => { prev?.(); clearTimeout(timer); audio.stop(); };
+    function startRound() {
+      const notes = motifs[round];
+      run = createRun(notes);
+      missHere = 0;
+      counter.textContent = `${round + 1} / ${motifs.length}`;
+      staff?.destroy?.();
+      staffHost.replaceChildren();
+      staff = createStaff(staffHost, { notes, help: { colors: true, names: true, fingers: false } });
+      staff.groups.forEach((g, i) => g.classList.toggle('hidden-note', i > 0)); // nur der erste Ton ist verraten
+      staff.setIndex(0, true);
+      timer = setTimeout(hear, 500);
+    }
+    function hear() {
+      if (!run || run.done) return;
+      clearTimeout(timer);
+      hearing = true;
+      kb?.setTarget(null);
+      coach.say('Hör zu …', 'zeigt');
+      const was = audio.enabled;
+      audio.enabled = true; // das Vorspielen gehört zur Aufgabe, auch wenn Effekte aus sind
+      const notes = motifs[round];
+      if (p.settings.input === 'mic') mic.mute(1e9);
+      const dur = audio.playMelody(notes, { bpm: 84, onNote: (i) => { staff.pop(i); } });
+      timer = setTimeout(() => {
+        audio.enabled = was;
+        hearing = false;
+        if (p.settings.input === 'mic') mic.mute(500); // Nachhall des Tablets abklingen lassen
+        coach.say(run.index === 0 ? `Jetzt du! Der erste Ton ist das ${noteLabel(notes[0].midi)}.` : 'Jetzt du! Weiter geht’s.', 'neutral');
+        if (run.index === 0) kb?.setTarget(notes[0].midi);
+        mic.setContext({ want: run.want, lo: isl.range[0], hi: isl.range[1] });
+      }, dur * 1000 + 300);
+    }
+    function onNote(m) {
+      if (hearing || !run || run.done) return;
+      const r = run.input(m);
+      if (r.result === 'hit') {
+        kb?.setTarget(null);
+        staff.groups[r.index].classList.remove('hidden-note');
+        staff.pop(r.index);
+        staff.setIndex(run.index);
+        burst(staff.head(r.index), noteColor(m), 10, 60);
+        kb?.flash(m, 'good');
+        buzz(10);
+        daily({ t: 'hit', midi: m });
+        mic.setContext({ want: run.want, lo: isl.range[0], hi: isl.range[1] });
+        if (run.done) {
+          coach.say(missHere ? 'Geschafft!' : 'Genau so! Super gehört.', 'jubel');
+          audio.sfx.streak?.(1);
+          round++;
+          if (round < motifs.length) timer = setTimeout(startRound, 1100);
+          else timer = setTimeout(finish, 900);
+        }
+      } else if (r.result === 'miss') {
+        if (missHere === 0) misses++;
+        missHere++;
+        staff.shake();
+        kb?.flash(m, 'bad');
+        buzz(30);
+        const want = r.want;
+        coach.say(missHere >= 3 ? `Hör noch einmal hin. Es war ${m < want ? 'höher' : 'tiefer'}.` : m < want ? 'Fast! Der Ton war höher.' : 'Fast! Der Ton war tiefer.', 'staunt');
+        if (missHere >= 3) { kb?.setTarget(want); }
+      }
+    }
+    function finish() {
+      if (p.settings.input === 'mic') mic.stop();
+      const st = starsFor(misses, total, true);
+      const res = record(p, task.id, st);
+      daily({ t: 'task', kind: 'game', id: task.id, stars: st, first: res.first, better: res.better });
+      save();
+      showResult(task, st, misses, res);
+    }
+  }
+
   function showPlay(task) {
     const isGame = task.kind === 'game';
     const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff, (m) => weightOf(p, m)).map((n) => (n.midi % 12 === 10 ? { ...n, acc: 'b' } : n)) : task.notes; // B mit ♭, nicht als Ais

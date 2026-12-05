@@ -141,7 +141,7 @@ export function createStaff(host, opt) {
     if (flat) el('text', { x: nx - 50, y: cy + 10, class: 'sharp' }, g).textContent = '♭';
     if (help.names) el('text', { x: nx, y: lay.nameY, class: 'name' }, g).textContent = n.acc ? spell(n) : noteName(n.midi);
     if (help.bubbles) for (const [dx, dy, r] of [[30, -14, 6], [42, -38, 4], [34, -60, 3]]) el('circle', { class: 'bub', cx: nx + dx, cy: cy + dy, r }, g);
-    const fg = fingerOf(n.midi, opt.pos);
+    const fg = n.finger ?? fingerOf(n.midi, opt.pos);
     if (help.fingers && fg) {
       // Klaviersystem: Finger der linken Hand UNTER der Bass-Zeile, damit sie zu ihren Noten gehören
       const t = el('text', { x: nx, y: n.midi < MITTEL_C && lay.fingerYL ? lay.fingerYL : lay.fingerY, class: 'finger' + (n.midi < MITTEL_C ? ' left' : '') }, g);

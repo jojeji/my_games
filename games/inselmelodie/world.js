@@ -116,6 +116,8 @@ const learnTitle = (note) => {
 };
 const learn = (note) => ({ id: 'learn-' + note, kind: 'learn', note: parseNote(note), noteKey: note, acc: accOf(note), title: learnTitle(note) });
 const game = (id, notes, title = 'Notenspiel') => ({ id, kind: 'game', title, pool: notes.map(parseNote), count: 16 });
+/** Nachspielen nach Gehör: `rounds` Motive mit `len` Tönen aus `notes`. */
+const echo = (id, title, notes, len, rounds = 6) => ({ id, kind: 'echo', title, pool: notes.map(parseNote), len, rounds });
 
 export const ISLANDS = [
   {
@@ -292,6 +294,64 @@ export const ISLANDS = [
       song('froh-traurig', 'Fröhlich und traurig', 'D4 Fis4 A4:2 | D4 F4 A4:2 | E4 Fis4 G4:2 | E4 F4 G4:2 | A4 Fis4 E4 Fis4 | D4:4', { own: true }),
       song('haenschen-d', 'Hänschen klein (in D)', 'A4 Fis4 Fis4:2 | G4 E4 E4:2 | D4 E4 Fis4 G4 | A4 A4 A4:2 | A4 Fis4 Fis4:2 | G4 E4 E4:2 | D4 Fis4 A4 A4 | D4:4', { trad: 'Volkslied' }),
       song('ode-d', 'Ode an die Freude (in D)', 'Fis4 Fis4 G4 A4 | A4 G4 Fis4 E4 | D4 D4 E4 Fis4 | Fis4 E4 E4:2 | Fis4 Fis4 G4 A4 | A4 G4 Fis4 E4 | D4 D4 E4 Fis4 | E4 D4 D4:2', { trad: 'Ludwig van Beethoven' }),
+    ],
+  },  {
+    id: 'i9', name: 'Sternenbucht', img: 'insel-sterne', x: 0, y: 0,
+    intro: 'In der Sternenbucht kletterst du die ganze Tonleiter hinauf: acht Töne mit nur fünf Fingern. Der Daumen kennt einen Trick.',
+    range: [55, 72],
+    tasks: [
+      {
+        id: 'tour-leiter', kind: 'tour', title: 'Der Daumen-Trick',
+        cards: [
+          { title: 'Acht Töne, fünf Finger', text: 'Von C bis zum hohen C sind es acht Töne. Damit die Finger reichen, schlüpft nach dem E der Daumen unter den anderen Fingern durch und spielt das F.', art: 'scaleup' },
+          { title: 'Und wieder zurück', text: 'Abwärts geht es andersherum: Nach dem F klettert der Mittelfinger über den Daumen hinweg und spielt das E. Die kleinen Zahlen über den Noten zeigen dir die Finger.', art: 'scaledown' },
+        ],
+      },
+      song('leiter-auf', 'Die Leiter hinauf', 'C4^1 D4^2 E4^3 F4^1 | G4^2 A4^3 H4^4 C5:4^5', { own: true }),
+      song('leiter-ab', 'Die Leiter hinab', 'C5^5 H4^4 A4^3 G4^2 | F4^1 E4^3 D4^2 C4:4^1', { own: true }),
+      song('leiter-ganz', 'Auf und ab', 'C4^1 D4^2 E4^3 F4^1 | G4^2 A4^3 H4^4 C5^5 | H4^4 A4^3 G4^2 F4^1 | E4^3 D4^2 C4:2^1', { own: true }),
+      song('saints', 'When the Saints', 'C4 E4 F4 G4:4 | C4 E4 F4 G4:4 | C4 E4 F4 G4:2 E4:2 | C4:2 E4:2 D4:4 | E4 E4 D4 C4:3 | C4 E4 G4:2 G4 F4:4 | E4 F4 G4:2 E4:2 | C4:2 D4:2 C4:4', { trad: 'Spiritual aus den USA', noTempo: true }),
+      song('jakob', 'Bruder Jakob', 'C4 D4 E4 C4 | C4 D4 E4 C4 | E4 F4 G4:2 | E4 F4 G4:2 | G4 A4 G4 F4 E4 C4 | G4 A4 G4 F4 E4 C4 | C4 G3 C4:2 | C4 G3 C4:2', { trad: 'Volkslied aus Frankreich', noTempo: true }),
+      song('ode-ganz', 'Ode an die Freude (ganz)', 'E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | E4 D4 D4:2 | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4 C4 C4:2 | D4 D4 E4 C4 | D4 E4 F4 E4 C4 | D4 E4 F4 E4 D4 | C4 D4 G3:2 | E4 E4 F4 G4 | G4 F4 E4 D4 | C4 C4 D4 E4 | D4 C4 C4:2', { trad: 'Ludwig van Beethoven', noTempo: true }),
+    ],
+  },
+  {
+    id: 'i10', name: 'Echoinsel', img: 'insel-echo', x: 0, y: 0,
+    intro: 'Auf der Echoinsel gibt es keine Noten zu lesen. Ich spiele dir etwas vor, und du spielst es nach. Hör genau hin!',
+    range: [60, 72],
+    tasks: [
+      {
+        id: 'tour-echo', kind: 'tour', title: 'Mit den Ohren spielen',
+        cards: [
+          { title: 'Hör zu, spiel nach', text: 'Ich spiele dir ein paar Töne vor. Danach bist du dran und spielst sie nach. Die Noten bleiben versteckt und erscheinen erst, wenn du den richtigen Ton gefunden hast.', art: 'ear' },
+          { title: 'Höher oder tiefer?', text: 'Den ersten Ton verrate ich dir immer. Für die anderen frag dich: Klingt der nächste Ton höher oder tiefer? Höher liegt rechts, tiefer liegt links. Du kannst dir alles so oft anhören, wie du willst.', art: 'ear' },
+        ],
+      },
+      echo('echo-cde', 'Echo mit drei Tönen', ['C4', 'D4', 'E4'], 3),
+      echo('echo-cg', 'Echo mit fünf Tönen', ['C4', 'D4', 'E4', 'F4', 'G4'], 3),
+      song('ruf-antwort', 'Ruf und Antwort', 'C4 E4 G4:2 | G4 E4 C4:2 | D4 F4 A4:2 | A4 F4 D4:2 | E4 G4 C5:2 | C5 G4 E4 C4 | D4:4 | C4:4', { own: true }),
+      echo('echo-vier', 'Lange Echos', ['C4', 'D4', 'E4', 'F4', 'G4'], 4),
+      echo('echo-weit', 'Weites Echo', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'H4', 'C5'], 4),
+    ],
+  },
+  {
+    id: 'i11', name: 'Sprungfelsen', img: 'insel-sprung', x: 0, y: 0,
+    intro: 'Auf den Sprungfelsen hüpfen die Noten. Du lernst, Schritte und Sprünge auf einen Blick zu erkennen.',
+    range: [60, 79],
+    tasks: [
+      {
+        id: 'tour-sprung', kind: 'tour', title: 'Schritt und Sprung',
+        cards: [
+          { title: 'Ein Schritt', text: 'Geht die Note von einer Linie in den nächsten Zwischenraum, ist das ein Schritt: die Nachbartaste. Bei einem Sprung von Linie zu Linie wird eine Taste übersprungen.', art: 'steps' },
+          { title: 'Große Sprünge', text: 'Je weiter zwei Noten im Bild auseinander stehen, desto weiter springt deine Hand. Vom C zum G sind es vier Tasten, vom C zum hohen C sogar acht.', art: 'leaps' },
+        ],
+      },
+      game('game-spruenge', ['C4', 'E4', 'G4', 'C5', 'E5', 'G5'], 'Sprungspiel'),
+      song('froschhuepfer', 'Froschhüpfer', 'C4 E4 D4 F4 | E4 G4 F4 A4 | G4 H4 A4 C5 | C5:4 | C5 A4 H4 G4 | A4 F4 G4 E4 | F4 D4 E4 C4 | C4:4', { own: true }),
+      song('quintenhuepfer', 'Quintenhüpfer', 'C4 G4 C4 G4 | D4 A4 D4 A4 | E4 H4 E4 H4 | C4:2 G4:2 | C5:4', { own: true }),
+      game('game-weit', ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'H4', 'C5', 'D5', 'E5', 'F5', 'G5'], 'Großes Notenspiel'),
+      song('oktavrakete', 'Oktavrakete', 'C4 C5 C4 C5 | D4 D5 E4 E5 | F4 F5 G4 G5 | C5:4', { own: true }),
+      song('sternschnuppe', 'Sternschnuppe', 'G5 E5 C5 G4 | E4 C4:2 C4 | E4 G4 C5 E5 | G5:4 | F5 D5 H4 G4 | F4 D4 C4:2', { own: true }),
     ],
   },
 ];

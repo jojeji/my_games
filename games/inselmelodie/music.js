@@ -41,9 +41,12 @@ export function parseMelody(str) {
       if (out.length) out[out.length - 1].bar = true;
       continue;
     }
-    const [n, d] = tok.split(':');
+    // 'F4^1' / 'C5:4^5': Fingernummer ausdrücklich (Daumenuntersatz, Lagenwechsel im Stück)
+    const [nd, fg] = tok.split('^');
+    const [n, d] = nd.split(':');
     const note = { midi: parseNote(n), beats: d ? +d : 1, bar: false };
     if (accOf(n)) note.acc = accOf(n);
+    if (fg) note.finger = +fg;
     out.push(note);
   }
   if (out.length) out[out.length - 1].bar = true;

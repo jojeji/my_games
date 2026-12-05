@@ -110,3 +110,21 @@ warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert m
 
 Dateinamen: `27-insel-wolken`, `28-insel-blumen`, `29-insel-riff`, `30-tier-b-biene`, `31-tier-fis-fisch`, `32-feder`, `33-honig`, `34-perle`.
 (Biene lila, Fisch türkis: das sind die Notenfarben von B und Fis.)
+
+## Nachlieferung 3 (2026-12-05): Sternenbucht, Echoinsel, Sprungfelsen
+
+Platzhalter aus Noto-Emoji im Ordner, echte Bilder ersetzen sie 1:1. Prompt (gleicher Chat):
+
+```
+Bitte noch sechs Bilder im exakt gleichen Stil wie die bisherigen (2D-Kinderbuch-Illustration, weiche Formen,
+warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert mit 8 % Rand, KEIN Text):
+
+35. Insel: kleine Sandinsel in der Abenddämmerung mit einer Palme und einem kleinen Sternwarten-Zelt, über ihr funkeln Sterne
+36. Insel: felsige Insel mit einem großen Felsbogen und einer riesigen Muschel, aus der Schallwellen kommen (Echo)
+37. Insel: mehrere flache Felsen im Wasser wie Trittsteine, ein fröhlicher Frosch springt von einem zum anderen
+38. Ein kleines Messing-Fernrohr auf einem Holzstativ, freundlich und glänzend
+39. Eine goldene Glocke mit Schleife
+40. Eine kleine Krone aus Stein und Gold mit bunten Edelsteinen
+```
+
+Dateinamen: `35-insel-sterne`, `36-insel-echo`, `37-insel-sprung`, `38-fernrohr`, `39-glocke`, `40-krone`.

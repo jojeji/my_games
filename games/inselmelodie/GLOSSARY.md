@@ -166,3 +166,11 @@ _Avoid_: Sandbox, Freestyle
 **Klavier-Check**:
 Jede Taste wird einzeln gemessen: Grundstimmung des Klaviers und welche Tasten verstimmt sind; die App merkt sich die Abweichungen.
 _Avoid_: Stimmgerät (die App stimmt nichts), Tuner
+
+**Echo**:
+Aufgabe zum Nachspielen nach Gehör: der Papagei spielt ein kurzes Motiv vor, nur der erste Ton ist verraten.
+_Avoid_: Diktat, Gehörtest
+
+**Daumenuntersatz**:
+Der Daumen schlüpft unter den Fingern durch (Tonleiter aufwärts nach dem E), abwärts klettert der Mittelfinger über den Daumen.
+_Avoid_: Übersetzen (nur für die Gegenrichtung)
