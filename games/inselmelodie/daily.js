@@ -59,6 +59,7 @@ const KINDS = {
     make: (p) => { const min = Object.keys(p.tasks).length < 4 ? 3 : Object.keys(p.tasks).length < 15 ? 5 : 8; return { need: min * 60, label: `Übe ${min} Minuten` }; },
   },
   mine: { ok: (p) => (p.myLieder || []).length > 0, make: () => ({ need: 1, label: 'Spiel eins von deinen eigenen Liedern' }) },
+  sight: { ok: (p) => learnedNotes(p).length >= 5, make: () => ({ need: 2, label: 'Spiel 2 neue Stücke vom Blatt' }) },
 };
 
 function hash(s) {
@@ -109,6 +110,7 @@ export function dailyEvent(p, ev, now = new Date()) {
     else if (q.kind === 'tempo' && ev.t === 'tempo' && ev.stars >= 1) add = 1;
     else if (q.kind === 'time' && ev.t === 'time') add = ev.secs;
     else if (q.kind === 'mine' && ev.t === 'task' && ev.mine) add = 1;
+    else if (q.kind === 'sight' && ev.t === 'task' && ev.sight) add = 1;
     if (!add) continue;
     q.have = Math.min(q.need, q.have + add);
     if (q.have >= q.need) { q.done = true; done.push(q); }

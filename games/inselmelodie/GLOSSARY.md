@@ -174,3 +174,7 @@ _Avoid_: Diktat, Gehörtest
 **Daumenuntersatz**:
 Der Daumen schlüpft unter den Fingern durch (Tonleiter aufwärts nach dem E), abwärts klettert der Mittelfinger über den Daumen.
 _Avoid_: Übersetzen (nur für die Gegenrichtung)
+
+**Vom Blatt spielen**:
+Neue, vom Spiel erzeugte kurze Stücke aus bekannten Noten, die das Kind noch nie gesehen hat.
+_Avoid_: Prima vista, Zufallsstück

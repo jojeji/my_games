@@ -718,3 +718,7 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .stage-chip { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 10px; background: #eef3f3; color: #7a8c90; }
 #app .stage-chip.on { background: #fff3c4; color: #8a6400; }
 #app .book-title .book-stages { margin-top: 4px; }
+#app .sight-card { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; }
+#app .sight-list { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#app .sight-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; }
+#app .sight-card .meadow-txt { flex: none; }

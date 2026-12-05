@@ -20,6 +20,7 @@ import { createTempoRun, TEMPO } from './tempo.js';
 import { TOLERANCE } from './tracker.js';
 import { CHECK_NOTES, CHECK, centsOf, noteResult, evaluate } from './pianocheck.js';
 import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
+import { sightPieces, sightRecord } from './sightread.js';
 
 const IMG = (name) => `img/${name}.webp`;
 const noteLabel = (midi) => (midi === 72 ? 'hohe C' : midi === 60 ? 'Mittel-C' : midi === 48 ? 'tiefe C' : midi > 72 && midi < 84 ? 'hohe ' + noteName(midi) : noteName(midi));
@@ -809,7 +810,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (p.settings.input === 'mic') mic.stop();
       const st = run.stars();
       const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
-      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game' });
+      if (task.sight != null) sightRecord(p, task.sight, st);
+      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game', sight: task.sight != null });
       if (task.mine) {
         const e = p.myLieder.find((x) => x.id === task.mine);
         if (e) e.stars = Math.max(e.stars || 0, st);
@@ -883,12 +885,20 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         ...songs.map((t) => rows(t, p.tasks[t.id], t.own ? 'Inselstück' : t.trad)));
     }).filter(Boolean);
     const mine = p.myLieder.map((e) => rows(songTask(e), e, 'Mein Lied'));
+    const sight = sightPieces(p);
+    const sightTask = (pc) => ({ id: `sight-${p.sight.day}-${pc.index}`, kind: 'song', extra: true, sight: pc.index, title: `Vom Blatt ${pc.index + 1}`, notes: pc.notes, pos: sight.pos, island: { range: sight.range, img: sight.island.img } });
+    const sightCard = sight ? h('section', { class: 'card sight-card' },
+      h('div', { class: 'meadow-txt' }, h('b', { text: 'Vom Blatt spielen' }), h('span', { class: 'muted', text: 'Jeden Tag neue Stücke, die noch niemand gespielt hat. Nur mit Noten, die du schon kennst.' })),
+      h('div', { class: 'sight-list' },
+        ...sight.pieces.map((pc) => h('button', { class: 'btn sight-btn', onClick: () => go(showPlay, sightTask(pc)) }, h('span', { text: `Stück ${pc.index + 1}` }), starRow(pc.stars))),
+        h('button', { class: 'btn small', text: 'Noch ein neues Stück', onClick: () => { p.sight.more++; save(); showBook(); } }))) : null;
     setScreen(h('div', { class: 'more book' },
       topbar({ title: 'Liederbuch' }),
       h('div', { class: 'more-body book-body' },
         h('section', { class: 'card meadow-card' },
           h('div', { class: 'meadow-txt' }, h('b', { text: 'Spielwiese' }), h('span', { class: 'muted', text: 'Spiel einfach, was du willst. Ich zeige dir, wie deine Töne als Noten aussehen.' })),
           h('button', { class: 'btn primary', onClick: () => go(showMeadow) }, icon('meadow'), ' Frei spielen')),
+        sightCard,
         ...(sections.length ? sections : [h('section', { class: 'card' }, parrot('neutral', 'Hier sammeln sich alle Stücke, die du geschafft hast. Das erste wartet auf der Palmeninsel!', 'row'))]),
         h('section', { class: 'card book-isl' },
           h('div', { class: 'book-head' }, h('h2', { text: 'Meine Lieder' }), h('button', { class: 'btn small', text: 'Lieder verwalten', onClick: () => go(showMySongs) })),

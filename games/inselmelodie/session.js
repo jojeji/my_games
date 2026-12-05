@@ -135,6 +135,7 @@ export function defaultProgress() {
     collectShow: null, // Sammelstück, dessen Feier noch nicht gezeigt wurde (überlebt Neu laden)
     stats: { notes: {}, days: {} }, // Übungsstatistik (stats.js)
     daily: { day: '', quests: [], days: [] }, // Tagesaufgaben (daily.js)
+    sight: { day: '', stars: [], more: 0, total: 0, isl: null }, // Vom Blatt spielen (sightread.js)
     myLieder: [], // eigene Lieder: {id, title, code, stars, tempo} – NUR auf diesem Gerät (songcode.js)
     revealed: ['i0'], // Inseln, deren Freischaltung schon gezeigt wurde
   };
