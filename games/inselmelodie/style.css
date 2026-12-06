@@ -457,6 +457,7 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
   #app .island-body { flex-direction: column; gap: 6px; }
   #app .island-side { flex: none; flex-direction: row; justify-content: flex-start; flex-wrap: wrap; }
   #app .island-side .tempo-entry { flex: 1 0 100%; margin-top: 2px; }
+  #app .island-side .bucht-entry { flex: 1 0 100%; }
   #app .isl-big { width: 26vw; flex: none; }
   #app .island-side .parrot { flex: 1; flex-direction: row; }
   #app .island-side .parrot .bubble::before { left: -9px; top: 50%; bottom: auto; margin: -9px 0 0; border: 9px solid transparent; border-right-color: #fff; border-left: 0; }
@@ -722,3 +723,10 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .sight-list { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 #app .sight-btn { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 110px; }
 #app .sight-card .meadow-txt { flex: none; }
+#app .bucht-entry { margin-top: 6px; }
+#app .bucht-entry.locked { opacity: 0.6; font-size: 13px; }
+#app .bucht-list { grid-column: 1 / -1; }
+#app .bucht-list .book-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 't s b'; align-items: center; }
+#app .stage-chip.new { background: #ff7a59; color: #fff; }
+@media (max-width: 760px) { #app .bucht-list .book-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't s' 'b b'; } }
+#app .book-title .stage-chip.new, #app .book-title .book-stages { align-self: flex-start; }

@@ -185,3 +185,25 @@ test('Fingernummern im Stück (Daumenuntersatz) und Echo-Motive', async () => {
   }
   assert.equal(findTask('echo-cde').task.kind, 'echo');
 });
+
+test('Bucht-Lieder: nur Noten, die nach ihrer Insel gelernt sind, im Tastenbereich, eindeutige ids, Quelle angegeben', async () => {
+  const { BUCHT } = await import('../games/inselmelodie/world.js');
+  assert.ok(BUCHT.length >= 30, `${BUCHT.length} Lieder`);
+  const known = new Set();
+  const ids = new Set(ISLANDS.flatMap((i) => i.tasks.map((t) => t.id)));
+  for (const isl of ISLANDS) {
+    for (const t of isl.tasks) if (t.kind === 'learn') known.add(t.note);
+    for (const t of isl.bucht) {
+      assert.ok(!ids.has(t.id), 'doppelte id ' + t.id);
+      ids.add(t.id);
+      assert.ok(t.trad && t.source, t.title);
+      for (const n of t.notes) {
+        assert.ok(known.has(n.midi), `${isl.name} / ${t.title}: ${n.midi} noch nicht gelernt`);
+        assert.ok(n.midi >= isl.range[0] && n.midi <= isl.range[1], `${t.title}: außerhalb der Tastatur`);
+        assert.ok([1, 2, 3, 4].includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
+      }
+      if (t.notes.some((n) => n.midi % 12 === 10)) assert.ok(t.notes.filter((n) => n.midi % 12 === 10).every((n) => n.acc === 'b'), t.title);
+    }
+  }
+  assert.equal(findTask(BUCHT[0].id).task, BUCHT[0]);
+});

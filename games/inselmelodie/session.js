@@ -1,6 +1,6 @@
 // Ablauf einer Aufgabe im Wartemodus und Fortschritt (DOM-frei).
 import { rngNext } from '../../engine/kit/rng.js';
-import { ISLANDS, findTask } from './world.js';
+import { ISLANDS, findTask, BUCHT } from './world.js';
 import { dayKey } from './stats.js';
 
 /**
@@ -187,7 +187,7 @@ export function masteryGate(p) {
  * Stücke zum Festigen (heute noch nicht gut gespielt): gut gespielte, aber noch keine FEST_DAYS Tage, und gefestigte,
  * deren letzter guter Tag länger als 14 Tage her ist („auffrischen“). Älteste zuerst.
  */
-export function reviewList(p, now = new Date(), extra = []) {
+export function reviewList(p, now = new Date(), extra = BUCHT) {
   const today = dayKey(now);
   const old = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14));
   const out = [];

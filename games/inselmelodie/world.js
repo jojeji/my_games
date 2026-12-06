@@ -1,6 +1,7 @@
 // Die Inselkette als Daten (DOM-frei): Inseln, Inseltiere, Aufgaben, Stücke, Sätze des Begleiters.
 // Platzhalter in Texten: {B} = Name des Begleiters (die Spielerin wählt ihn, im Code gibt es keinen festen Namen).
 import { parseMelody, parseNote, accOf } from './music.js';
+import { REPERTOIRE } from './repertoire.js';
 
 /** Inseltiere: Merkhilfe, Tonname = Anfangsbuchstabe. `where` = Lage im Notensystem, `key` = Taste auf dem Klavier. */
 export const ANIMALS = {
@@ -356,9 +357,16 @@ export const ISLANDS = [
   },
 ];
 
+// Buchten: Zusatzlieder je Insel (aus repertoire.js), keine Pflicht für das Weiterkommen
+for (const isl of ISLANDS) {
+  isl.bucht = REPERTOIRE.filter((r) => r.island === isl.id).map((r) => song(r.id, r.title, r.melody, { trad: r.trad, noTempo: r.noTempo, bucht: true, source: r.source }));
+}
+export const BUCHT = ISLANDS.flatMap((i) => i.bucht);
+
 export const islandById = (id) => ISLANDS.find((i) => i.id === id);
 export function findTask(id) {
   for (const isl of ISLANDS) for (const t of isl.tasks) if (t.id === id) return { island: isl, task: t };
+  for (const isl of ISLANDS) for (const t of isl.bucht) if (t.id === id) return { island: isl, task: t };
   return null;
 }
 

@@ -367,12 +367,12 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     });
     const done = islandDone(p, isl);
     const msg = missing.length ? `Fast geschafft! Für die nächste Insel brauchst du überall mindestens ${MASTER_STARS} Sterne. Noch nicht: ${missing.map((t) => `„${t.title}“`).join(', ')}.`
-      : done ? 'Alles geschafft hier! Spiel die Stücke auch im Takt: langsam und dann mittel. Dafür gibt es Abzeichen.' : isl.intro;
+      : done ? (isl.bucht.some((t) => !taskDone(p, t.id)) ? 'Alles geschafft hier! In der Bucht warten noch Lieder auf dich, die man überall kennt.' : 'Alles geschafft hier! Spiel die Stücke auch im Takt: langsam und dann mittel. Dafür gibt es Abzeichen.') : isl.intro;
     const { have, max } = islandStars(isl);
     setScreen(h('div', { class: 'island-view' },
       topbar({ title: isl.name, onBack: home, right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${max}`)] }),
       h('div', { class: 'island-body' },
-        h('div', { class: 'island-side' }, pic(isl.img, 'isl-big', isl.name), parrot(done ? 'jubel' : 'neutral', msg, 'col'), tempoEntry(isl)),
+        h('div', { class: 'island-side' }, pic(isl.img, 'isl-big', isl.name), parrot(done ? 'jubel' : 'neutral', msg, 'col'), tempoEntry(isl), buchtEntry(isl)),
         h('div', { class: 'trail' }, ...stones))), 'island-screen');
     drawTrail(root.querySelector('.trail'));
   }
@@ -815,7 +815,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       const st = run.stars();
       const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
       if (task.sight != null) sightRecord(p, task.sight, st);
-      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game', sight: task.sight != null, fest: res.fest });
+      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game', sight: task.sight != null, fest: res.fest, bucht: !!task.bucht });
       if (task.mine) {
         const e = p.myLieder.find((x) => x.id === task.mine);
         if (e) e.stars = Math.max(e.stars || 0, st);
@@ -885,11 +885,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('button', { class: 'btn small primary', onClick: () => (t.mine ? go(showPlay, t) : playFromBook(t)) }, icon('play'), ' Spielen'),
         t.noTempo ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
     const sections = ISLANDS.map((isl, idx) => {
-      const songs = isl.tasks.filter((t) => t.kind === 'song' && taskDone(p, t.id));
+      const songs = [...isl.tasks, ...isl.bucht].filter((t) => t.kind === 'song' && taskDone(p, t.id));
       if (!songs.length || !islandShown(p, idx)) return null;
       return h('section', { class: 'card book-isl' },
         h('div', { class: 'book-head' }, pic(isl.img, 'book-pic', ''), h('h2', { text: isl.name })),
-        ...songs.map((t) => rows(t, p.tasks[t.id], t.own ? 'Inselstück' : t.trad)));
+        ...songs.map((t) => rows(t, p.tasks[t.id], t.bucht ? `Bucht · ${t.trad}` : t.own ? 'Inselstück' : t.trad)));
     }).filter(Boolean);
     const mine = p.myLieder.map((e) => rows(songTask(e), e, 'Mein Lied'));
     const due = reviewList(p).slice(0, 6);
@@ -1078,6 +1078,34 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         pool ? h('section', { class: 'card daily-practice' },
           h('div', {}, h('b', { text: 'Tagesübung' }), h('p', { class: 'muted small', text: 'Zwölf Noten zum Aufwärmen. Noten, die noch wackeln, kommen öfter.' })),
           h('button', { class: 'btn primary', onClick: startDaily }, icon('fish'), ' Spielen')) : null)), 'daily-screen');
+  }
+
+  // ---- Bucht: Zusatzlieder einer Insel ------------------------------------------
+  function buchtEntry(isl) {
+    if (!isl.bucht.length) return null;
+    const open = islandDone(p, isl);
+    const fresh = isl.bucht.filter((t) => !taskDone(p, t.id)).length;
+    return h('button', { class: 'btn bucht-entry' + (open ? '' : ' locked'), disabled: !open, onClick: () => go(showBucht, isl.id) },
+      icon('note'), h('span', { text: open ? ` Bucht: ${isl.bucht.length} Lieder${fresh ? ` (${fresh} neu)` : ''}` : ` Bucht (${isl.bucht.length} Lieder) – öffnet, wenn alles hier gespielt ist` }));
+  }
+  function showBucht(id) {
+    const isl = islandById(id);
+    const rows = isl.bucht.map((t) => {
+      const rec = p.tasks[t.id];
+      return h('div', { class: 'book-row' },
+        h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: t.trad }),
+          rec ? h('span', { class: 'book-stages' }, ...songStages(rec, t).map((x) => h('span', { class: 'stage-chip' + (x.done ? ' on' : ''), text: (x.done ? '✓ ' : '') + x.name.replace('Im Takt ', 'Takt ') }))) : h('span', { class: 'stage-chip new', text: 'Neu' })),
+        h('div', { class: 'book-stars' }, starRow(rec?.stars || 0)),
+        h('div', { class: 'row book-btns' },
+          h('button', { class: 'btn small primary', onClick: () => playFromBook(t) }, icon('play'), ' Spielen'),
+          t.noTempo || !rec ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
+    });
+    const have = isl.bucht.reduce((a, t) => a + (p.tasks[t.id]?.stars || 0), 0);
+    setScreen(h('div', { class: 'more book' },
+      topbar({ title: `Bucht der ${isl.name}`, right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${isl.bucht.length * 3}`)] }),
+      h('div', { class: 'more-body book-body' },
+        h('section', { class: 'card meadow-card' }, parrot('zeigt', 'In der Bucht wohnen Lieder, die man überall kennt. Sie passen genau zu den Noten dieser Insel. Spiel so viele, wie du magst!', 'row')),
+        h('section', { class: 'card book-isl bucht-list' }, ...rows))), 'book-screen');
   }
 
   // ---- Im Takt spielen (Tempomodus) ----------------------------------------

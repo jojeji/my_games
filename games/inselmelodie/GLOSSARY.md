@@ -178,3 +178,11 @@ _Avoid_: Übersetzen (nur für die Gegenrichtung)
 **Vom Blatt spielen**:
 Neue, vom Spiel erzeugte kurze Stücke aus bekannten Noten, die das Kind noch nie gesehen hat.
 _Avoid_: Prima vista, Zufallsstück
+
+**Bucht**:
+Zusatzlieder einer Insel (bekannte, gemeinfreie Lieder mit genau den Noten dieser Insel); keine Pflicht.
+_Avoid_: Bonuslevel, DLC
+
+**Gefestigt**:
+Abzeichen eines Stücks, das an drei verschiedenen Tagen mit mindestens 2 Sternen gespielt wurde.
+_Avoid_: gemeistert (das ist die 2-Sterne-Hürde einer Insel)
