@@ -128,3 +128,31 @@ warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert m
 ```
 
 Dateinamen: `35-insel-sterne`, `36-insel-echo`, `37-insel-sprung`, `38-fernrohr`, `39-glocke`, `40-krone`.
+
+## Nachlieferung 4 (2026-12-06): Rhythmusmeer
+
+Platzhalter aus Noto-Emoji im Ordner, echte Bilder ersetzen sie 1:1. Prompt (gleicher Chat):
+
+```
+Bitte noch acht Bilder im exakt gleichen Stil wie die bisherigen (2D-Kinderbuch-Illustration, weiche Formen,
+warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert mit 8 % Rand, KEIN Text, KEINE Noten):
+
+41. Insel: kleine ringförmige Insel mit einer Palme um eine spiegelglatte Lagune, eine Schildkröte schläft am Ufer, Mondsichel darüber (ganz ruhig)
+42. Insel: kleine Insel mit großen roten und rosa Hibiskusblüten, ein bunter Kolibri schwirrt davor
+43. Insel: kleine Insel mit einem bunten Karussell mit Holzpferdchen in der Mitte
+44. Insel: kleine Insel mit zwei Palmen und großen Holztrommeln (Bongos) dazwischen
+45. Eine Sanduhr aus Holz und Glas mit goldenem Sand
+46. Eine kleine bunte Trommel mit zwei Trommelstöcken
+47. Eine kleine hölzerne Spieluhr mit Kurbel, auf dem Deckel ein Holzpferdchen
+48. Eine glänzende goldene Trompete mit roter Schleife
+```
+
+Dateinamen: `41-insel-lagune`, `42-insel-kolibri`, `43-insel-walzer`, `44-insel-trommel`, `45-sanduhr`, `46-trommel`, `47-spieluhr`, `48-trompete`.
+
+## Stand 2026-12-06: 25 Platzhalter offen
+
+Noch nicht geliefert: 24–48 (Übersicht echt vs. Platzhalter: `docs/inselmelodie-platzhalter.png`). Achtung bei den Platzhaltern:
+die Emoji-Feder ist braun (soll weiß-blau sein), die Biene nicht lila, der Fisch gelb statt türkis; die echten Bilder sollen die
+Notenfarben tragen (B = lila, Fis = türkis). Am einfachsten alle vier Blöcke (24–26, 27–34, 35–40, 41–48) nacheinander im
+ursprünglichen Chat; ist der weg: neuer Chat, Stil-Block vom Anfang + 2–3 vorhandene Bilder (Papagei, Palmeninsel, Truhe) als
+Vorlage hochladen und „im exakt gleichen Stil wie diese Bilder“ dazuschreiben.
