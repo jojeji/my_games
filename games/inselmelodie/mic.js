@@ -5,6 +5,7 @@ import { createTracker } from './tracker.js';
 export function createMic() {
   let ctx = null;
   let analyser = null;
+  let longAn = null; // langes Fenster für die Zwei-Töne-Probe (chord.js)
   let stream = null;
   let buf = null;
   let nsdf = null;
@@ -48,6 +49,9 @@ export function createMic() {
       analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
       src.connect(analyser);
+      longAn = ctx.createAnalyser();
+      longAn.fftSize = 8192;
+      src.connect(longAn);
       buf = new Float32Array(analyser.fftSize);
       nsdf = new Float32Array(1200);
       raf = requestAnimationFrame(loop);
@@ -59,6 +63,14 @@ export function createMic() {
       ctx?.close();
       stream = null;
       ctx = null;
+      longAn = null;
+    },
+    /** Die letzten 8192 Werte (bei 48 kHz 170 ms) für die Zwei-Töne-Probe, oder null. */
+    grab() {
+      if (!longAn) return null;
+      const b = new Float32Array(longAn.fftSize);
+      longAn.getFloatTimeDomainData(b);
+      return { buf: b, sr: ctx.sampleRate };
     },
     /** Meldungen für ms ignorieren (z. B. während die App selbst einen Ton spielt). */
     mute(ms) { mutedUntil = performance.now() + ms; },

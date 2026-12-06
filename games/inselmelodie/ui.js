@@ -19,6 +19,7 @@ import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './song
 import { createTempoRun, TEMPO } from './tempo.js';
 import { TOLERANCE } from './tracker.js';
 import { CHECK_NOTES, CHECK, centsOf, noteResult, evaluate } from './pianocheck.js';
+import { checkChord, createOnset, CHORD_STEPS, stepCorrect } from './chord.js';
 import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
 import { sightPieces, sightRecord } from './sightread.js';
 
@@ -1378,7 +1379,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
           h('h2', { text: 'Wie hört die App zu?' }), seg,
           h('p', { class: 'muted', text: p.settings.input === 'mic' ? 'Das Tablet hört über das Mikrofon, was du auf dem Klavier spielst. Beim Spielen macht die App selbst keine Töne.' : 'Du spielst auf der Tastatur am Bildschirm. Gut zum Ausprobieren ohne Klavier.' }),
           p.settings.input === 'mic' ? h('div', { class: 'row' }, h('span', { class: 'muted', text: calInfo }), h('button', { class: 'btn', text: 'Kalibrieren', onClick: () => go(showCalibrate, null) }),
-            h('button', { class: 'btn', text: 'Klavier prüfen', onClick: () => go(showPianoCheck) })) : null,
+            h('button', { class: 'btn', text: 'Klavier prüfen', onClick: () => go(showPianoCheck) }),
+            h('button', { class: 'btn', text: 'Zwei Töne (Probe)', onClick: () => go(showChordProbe) })) : null,
           p.settings.input === 'mic' && p.calib.notes ? h('p', { class: 'muted small', text: `Klavier-Check übernommen: ${Object.keys(p.calib.notes).length} Tasten werden einzeln angepasst.` }) : null,
           p.settings.input === 'mic' ? h('div', { class: 'tol' },
             h('b', { text: 'Erkennung' }),
@@ -1778,6 +1780,94 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     }
     show();
     wait = performance.now() + 600;
+    mic.start(0).then((err) => { if (err) coach.say(err, 'staunt'); });
+    cleanup = () => { mic.onFrame = null; mic.stop(); };
+  }
+
+  // ---- Probe: zwei Töne gleichzeitig (noch nicht im Spiel, nur zum Ausprobieren am Klavier) ------------------------
+  function showChordProbe() {
+    const tries = [];
+    let i = 0;
+    let n = 0; // Versuche im Schritt
+    const MAX = 3;
+    const coach = parrot('zeigt', 'Eine Probe: Ich versuche, zwei Töne auf einmal zu hören. Spiel die leuchtenden Tasten genau gleichzeitig und lass sie klingen.', 'row');
+    const now = h('div', { class: 'pc-now' }, h('b', { class: 'pc-name', text: '' }), h('span', { class: 'muted pc-step', text: '' }));
+    const heard = h('div', { class: 'cp-heard', role: 'status' });
+    const skip = h('button', { class: 'btn small', text: 'Überspringen', onClick: () => next() });
+    const out = h('div', { class: 'pc-out' });
+    const kbHost = h('div', { class: 'kbd-host' });
+    setScreen(h('div', { class: 'calib pc' }, topbar({ title: 'Zwei Töne (Probe)' }),
+      h('div', { class: 'calib-body pc-body' }, coach, h('div', { class: 'pc-row' }, now, heard, skip), out), kbHost), 'calib-screen');
+    const kb = createKeyboard(kbHost, { lo: 48, hi: 72, labels: true, playable: false });
+    const label = (m) => (m < 60 ? 'tiefes ' : '') + noteName(m);
+    function show() {
+      const st = CHORD_STEPS[i];
+      kb.setTarget(st.play[st.play.length - 1]); // schmale Bildschirme: dorthin scrollen
+      kb.mark(st.play, 'target');
+      now.firstChild.textContent = 'Spiel ' + st.text;
+      now.lastChild.textContent = `Schritt ${i + 1} von ${CHORD_STEPS.length}`;
+      heard.replaceChildren();
+      n = 0;
+    }
+    function next() {
+      i++;
+      if (i >= CHORD_STEPS.length) return finish();
+      show();
+    }
+    const onset = createOnset();
+    const t0 = performance.now() + 800; // Mikrofon-Start nicht als Anschlag zählen
+    let busy = false;
+    let sr = 0;
+    mic.onFrame = (f) => {
+      if (!onset.push(f) || busy || f.t < t0 || i >= CHORD_STEPS.length) return;
+      busy = true;
+      // etwas warten: beide Töne sollen im Fenster sein, der Anschlag-Knall schon vorbei
+      setTimeout(() => {
+        busy = false;
+        const g = mic.grab();
+        if (!g || i >= CHORD_STEPS.length) return;
+        sr = g.sr;
+        const st = CHORD_STEPS[i];
+        const res = checkChord(g.buf, g.sr, st.want, { offsetCents: p.calib.offset || 0 });
+        // keiner der Töne zu hören (Geräusch, Klopfen): kein Versuch
+        if (res.every((r) => r.ratio < 1.2)) { heard.replaceChildren(h('span', { class: 'muted small', text: 'Das war kein Ton von den beiden. Nochmal!' })); return; }
+        const ok = stepCorrect(st, res);
+        tries.push({ step: i, play: st.play, want: st.want, ok, ratio: res.map((r) => +r.ratio.toFixed(2)) });
+        n++;
+        heard.replaceChildren(...res.map((r) => h('span', { class: 'cp-note ' + (r.present ? 'on' : 'off'), text: `${label(r.midi)} ${r.present ? '✓' : '✗'}` })),
+          h('span', { class: 'muted small', text: ok ? ' – richtig erkannt' : ` – Versuch ${n} von ${MAX}` }));
+        if (ok || n >= MAX) { if (ok) audio.sfx.collect?.(); setTimeout(next, ok ? 900 : 1400); }
+      }, 220);
+    };
+    function finish() {
+      mic.onFrame = null;
+      mic.stop();
+      kb.setTarget(null);
+      kb.mark([], 'target');
+      const steps = CHORD_STEPS.map((st, k) => ({ st, t: tries.filter((x) => x.step === k) }));
+      const good = steps.filter((s) => s.t.some((x) => x.ok)).length;
+      const first = steps.filter((s) => s.t[0]?.ok).length;
+      coach.say(good === CHORD_STEPS.length ? 'Fertig! Ich habe alles richtig gehört.' : `Fertig! ${good} von ${CHORD_STEPS.length} Schritten habe ich richtig gehört.`, 'jubel');
+      kbHost.remove();
+      out.parentElement.querySelector('.pc-row')?.remove();
+      const text = JSON.stringify({ probe: 'zwei-toene', v: 1, sr, offset: p.calib.offset || 0, tries }, null, 0);
+      const ta = h('textarea', { class: 'backup-text', readOnly: true, value: text });
+      const note = h('p', { class: 'backup-note', role: 'status' });
+      out.replaceChildren(
+        h('p', {}, h('b', { text: `Beim ersten Versuch richtig: ${first} von ${CHORD_STEPS.length}` }), `, mit bis zu ${MAX} Versuchen: ${good}.`),
+        h('ul', { class: 'cp-list' }, ...steps.map(({ st, t }) => h('li', { class: t.some((x) => x.ok) ? 'ok' : 'no' },
+          h('b', { text: st.text }), ' ', h('span', { class: 'muted small', text: t.length ? t.map((x) => (x.ok ? '✓' : '✗') + ' ' + x.ratio.join('/')).join(', ') : 'übersprungen' })))),
+        h('p', { class: 'muted small', text: 'Zahlen: wie deutlich jeder Ton zu hören war (ab 2 zählt er). Den Text bitte kopieren und schicken, damit die Erkennung für beide Hände eingestellt werden kann. Er enthält nur diese Messwerte.' }),
+        ta, note,
+        h('div', { class: 'row' },
+          h('button', { class: 'btn primary', text: 'Ergebnis kopieren', onClick: () => {
+            ta.select();
+            const fail = () => { note.textContent = 'Automatisch kopieren ging nicht. Der Text ist markiert: lange drücken und „Kopieren“ wählen.'; };
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Kopiert!'; }, fail); else fail();
+          } }),
+          h('button', { class: 'btn', text: 'Nochmal', onClick: () => showChordProbe() })));
+    }
+    show();
     mic.start(0).then((err) => { if (err) coach.say(err, 'staunt'); });
     cleanup = () => { mic.onFrame = null; mic.stop(); };
   }

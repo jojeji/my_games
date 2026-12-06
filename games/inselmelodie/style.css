@@ -734,3 +734,13 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .staff .rest-line { fill: none; stroke: #1d3b45; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 #app .staff .note .flag { fill: var(--c); stroke: var(--c); stroke-width: 3; }
 #app .staff .note.rest-g.done { opacity: 0.28; }
+
+/* Probe: zwei Töne gleichzeitig */
+.cp-heard { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 34px; }
+.cp-note { padding: 4px 10px; border-radius: 999px; font-weight: 700; background: #eee; }
+.cp-note.on { background: #d8f5d0; color: #1d6b12; }
+.cp-note.off { background: #fde0dc; color: #a3261a; }
+.cp-list { margin: 4px 0 8px; padding-left: 1.2em; }
+.cp-list li { margin: 3px 0; }
+.cp-list li.ok::marker { content: '✓ '; color: #1d6b12; }
+.cp-list li.no::marker { content: '✗ '; color: #a3261a; }

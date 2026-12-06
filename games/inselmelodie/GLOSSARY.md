@@ -186,3 +186,7 @@ _Avoid_: Bonuslevel, DLC
 **Gefestigt**:
 Abzeichen eines Stücks, das an drei verschiedenen Tagen mit mindestens 2 Sternen gespielt wurde.
 _Avoid_: gemeistert (das ist die 2-Sterne-Hürde einer Insel)
+
+**Zwei-Töne-Probe**:
+Messbildschirm in den Einstellungen: prüft, ob das Mikrofon zwei erwartete Töne zusammen hört (Zusammenklang). Noch kein Spielinhalt.
+_Avoid_: Akkorderkennung (es wird nichts frei erkannt, nur Erwartetes geprüft)
