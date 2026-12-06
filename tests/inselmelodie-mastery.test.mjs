@@ -43,11 +43,31 @@ test('Meisterschaft bei einer Wiederholung schaltet die nächste Insel frei', ()
   assert.equal(r.next, 'i2');
 });
 
-test('Stufen eines Stücks: Noten, Takt langsam, Takt mittel', () => {
+test('Stufen eines Stücks: Noten, Gefestigt, Takt langsam, Takt mittel', () => {
   const t = findTask('wellenreiten').task;
-  assert.deepEqual(songStages({ stars: 2 }, t).map((s) => s.done), [true, false, false]);
-  assert.deepEqual(songStages({ stars: 3, tempoBy: { langsam: 2, mittel: 1 } }, t).map((s) => s.done), [true, true, false]);
-  assert.equal(songStages({ stars: 3 }, findTask('saints').task).length, 1); // vereinfachter Rhythmus: keine Takt-Stufen
+  assert.deepEqual(songStages({ stars: 2 }, t).map((s) => s.done), [true, false, false, false]);
+  assert.deepEqual(songStages({ stars: 3, days: ['a', 'b', 'c'], tempoBy: { langsam: 2, mittel: 1 } }, t).map((s) => s.done), [true, true, true, false]);
+  assert.equal(songStages({ stars: 3 }, findTask('saints').task).length, 2); // vereinfachter Rhythmus: keine Takt-Stufen
+});
+
+test('Festigen: gute Tage zählen einmal je Tag, Takt-Abzeichen bleiben beim Wiederholen erhalten, Liste zum Festigen', async () => {
+  const { reviewList, FEST_DAYS } = await import('../games/inselmelodie/session.js');
+  const p = defaultProgress();
+  p.revealed = ['i0', 'i1'];
+  const d = (n) => new Date(2026, 11, n, 15);
+  record(p, 'wellenreiten', 2, d(1));
+  p.tasks.wellenreiten.tempoBy = { langsam: 3 };
+  assert.equal(record(p, 'wellenreiten', 3, d(1)).fest, null); // gleicher Tag zählt nicht doppelt
+  assert.deepEqual(p.tasks.wellenreiten.tempoBy, { langsam: 3 });
+  assert.equal(record(p, 'wellenreiten', 1, d(2)).fest, null); // schlechter Tag zählt nicht
+  assert.deepEqual(reviewList(p, d(2)).map((x) => x.task.id), ['wellenreiten']);
+  assert.equal(record(p, 'wellenreiten', 2, d(2)).fest.again, true);
+  assert.deepEqual(reviewList(p, d(2)), []); // heute schon gut gespielt
+  const r = record(p, 'wellenreiten', 2, d(5));
+  assert.ok(r.fest.done);
+  assert.equal(p.tasks.wellenreiten.days.length, FEST_DAYS);
+  assert.deepEqual(reviewList(p, d(10)), []);
+  assert.equal(reviewList(p, d(25))[0].refresh, true); // nach über 14 Tagen auffrischen
 });
 
 test('Statistik-Export: Minuten je Tag, Insel und Aufgabe, ohne Namen', () => {

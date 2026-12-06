@@ -1,6 +1,7 @@
 // Ablauf einer Aufgabe im Wartemodus und Fortschritt (DOM-frei).
 import { rngNext } from '../../engine/kit/rng.js';
 import { ISLANDS, findTask } from './world.js';
+import { dayKey } from './stats.js';
 
 /**
  * Sterne nach Fehlgriffen. Gezählt werden NOTEN mit mindestens einem Fehlgriff (wer dreimal dieselbe falsche Taste drückt,
@@ -182,10 +183,33 @@ export function masteryGate(p) {
   return null;
 }
 
+/**
+ * Stücke zum Festigen (heute noch nicht gut gespielt): gut gespielte, aber noch keine FEST_DAYS Tage, und gefestigte,
+ * deren letzter guter Tag länger als 14 Tage her ist („auffrischen“). Älteste zuerst.
+ */
+export function reviewList(p, now = new Date(), extra = []) {
+  const today = dayKey(now);
+  const old = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14));
+  const out = [];
+  for (const t of [...ISLANDS.flatMap((i) => i.tasks), ...extra]) {
+    if (t.kind !== 'song') continue;
+    const r = p.tasks[t.id];
+    if (!r || r.stars < MASTER_STARS) continue;
+    const days = r.days || [];
+    const last = days[days.length - 1] || '';
+    if (last === today) continue;
+    if (days.length < FEST_DAYS || last < old) out.push({ task: t, last, refresh: days.length >= FEST_DAYS });
+  }
+  return out.sort((a, b) => (a.last < b.last ? -1 : a.last > b.last ? 1 : 0));
+}
+
 /** Stufen eines Stücks: Noten (Wartemodus), im Takt langsam, im Takt mittel – je ab MASTER_STARS geschafft. */
 export function songStages(rec, task) {
   const by = rec?.tempoBy || {};
-  const st = [{ id: 'noten', name: 'Noten', done: (rec?.stars || 0) >= MASTER_STARS }];
+  const st = [
+    { id: 'noten', name: 'Noten', done: (rec?.stars || 0) >= MASTER_STARS },
+    { id: 'fest', name: 'Gefestigt', done: (rec?.days?.length || 0) >= FEST_DAYS },
+  ];
   if (!task.noTempo) {
     st.push({ id: 'langsam', name: 'Im Takt langsam', done: (by.langsam || 0) >= MASTER_STARS });
     st.push({ id: 'mittel', name: 'Im Takt mittel', done: (by.mittel || 0) >= MASTER_STARS });
@@ -194,11 +218,21 @@ export function songStages(rec, task) {
 }
 
 /** Ergebnis eintragen. Liefert, was neu ist: {first, better, islandDone, collect}. */
-export function record(p, taskId, stars) {
+export const FEST_DAYS = 3; // ein Stück sitzt, wenn es an so vielen verschiedenen Tagen gut lief
+
+export function record(p, taskId, stars, now = new Date()) {
   const prev = p.tasks[taskId];
   const first = !prev;
   const better = !!prev && stars > prev.stars;
-  p.tasks[taskId] = { stars: Math.max(stars, prev ? prev.stars : 0), plays: (prev ? prev.plays : 0) + 1 };
+  // vorhandene Felder (Takt-Abzeichen, Tage) bleiben erhalten
+  const rec = { ...(prev || {}), stars: Math.max(stars, prev ? prev.stars : 0), plays: (prev ? prev.plays : 0) + 1 };
+  // Festigen: Tage, an denen es gut lief (mind. MASTER_STARS)
+  const today = dayKey(now);
+  const days = rec.days || [];
+  const newDay = stars >= MASTER_STARS && !days.includes(today);
+  if (newDay) rec.days = [...days, today].slice(-12);
+  p.tasks[taskId] = rec;
+  const fest = newDay ? { day: Math.min(rec.days.length, FEST_DAYS), done: rec.days.length === FEST_DAYS, again: days.length > 0 } : null;
   const { island } = findTask(taskId);
   let collect = null;
   const done = islandDone(p, island);
@@ -211,7 +245,7 @@ export function record(p, taskId, stars) {
   const nx = ISLANDS[idx + 1];
   // Freischaltung: wenn die Insel gemeistert ist (das kann auch erst bei einer Wiederholung passieren)
   const unlocked = !!nx && !nx.soon && islandOpen(p, idx + 1) && !p.revealed.includes(nx.id);
-  return { first, better, islandDone: done && !!collect, collect, next: unlocked ? nx.id : null, mastered: islandMastered(p, island), unlocked };
+  return { first, better, islandDone: done && !!collect, collect, next: unlocked ? nx.id : null, mastered: islandMastered(p, island), unlocked, fest };
 }
 
 /** Insel offen UND ihre Freischaltung schon gezeigt (oder Vorschau-Schalter). */

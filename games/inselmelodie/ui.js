@@ -6,7 +6,7 @@ import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SA
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
   defaultProgress, islandShown, pendingReveal, weakestTask, allDone, echoMotifs, starsFor,
-  masteryGate, unmastered, songStages, MASTER_STARS, islandMastered,
+  masteryGate, unmastered, songStages, MASTER_STARS, islandMastered, reviewList, FEST_DAYS,
 } from './session.js';
 import { createStaff } from './staff.js';
 import { createKeyboard } from './keyboard.js';
@@ -815,7 +815,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       const st = run.stars();
       const res = task.extra ? { first: false, better: false, collect: null } : record(p, task.id, st);
       if (task.sight != null) sightRecord(p, task.sight, st);
-      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game', sight: task.sight != null });
+      daily({ t: 'task', kind: isGame ? 'game' : 'song', id: task.id, stars: st, first: res.first, better: res.better, mine: !!task.mine, daily: task.id === 'daily-game', sight: task.sight != null, fest: res.fest });
       if (task.mine) {
         const e = p.myLieder.find((x) => x.id === task.mine);
         if (e) e.stars = Math.max(e.stars || 0, st);
@@ -842,6 +842,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('div', { class: 'result-top' }, h('h2', { text: task.title }), total),
         row,
         h('p', { class: 'muted', text: misses === 0 ? 'Alle Noten auf Anhieb getroffen' : misses === 1 ? '1 Note mit Fehlgriff' : `${misses} Noten mit Fehlgriff` }),
+        res.fest && task.kind === 'song' ? h('div', { class: 'result-quest' }, h('span', { text: res.fest.done ? '🏅' : '📅' }),
+          h('span', {}, h('b', { text: res.fest.done ? 'Neues Abzeichen: Gefestigt! ' : `Guter Tag ${res.fest.day} von ${FEST_DAYS}. ` }),
+            res.fest.done ? 'An drei Tagen gut gespielt – das sitzt.' : 'Spiel es an einem anderen Tag noch einmal, dann sitzt es.')) : null,
         coach,
         h('div', { class: 'row' }, again, tempo, next)),
       confetti());
@@ -889,6 +892,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         ...songs.map((t) => rows(t, p.tasks[t.id], t.own ? 'Inselstück' : t.trad)));
     }).filter(Boolean);
     const mine = p.myLieder.map((e) => rows(songTask(e), e, 'Mein Lied'));
+    const due = reviewList(p).slice(0, 6);
+    const dueCard = due.length ? h('section', { class: 'card sight-card' },
+      h('div', { class: 'meadow-txt' }, h('b', { text: 'Heute festigen' }), h('span', { class: 'muted', text: `Ein Stück sitzt, wenn es an ${FEST_DAYS} verschiedenen Tagen gut klappt. Diese warten auf ihren nächsten guten Tag.` })),
+      h('div', { class: 'sight-list' }, ...due.map((d) => h('button', { class: 'btn sight-btn', onClick: () => playFromBook(d.task) },
+        h('span', { text: d.task.title }), h('span', { class: 'muted small', text: d.refresh ? 'auffrischen' : `${(p.tasks[d.task.id].days || []).length} von ${FEST_DAYS} Tagen` }))))) : null;
     const sight = sightPieces(p);
     const sightTask = (pc) => ({ id: `sight-${p.sight.day}-${pc.index}`, kind: 'song', extra: true, sight: pc.index, title: `Vom Blatt ${pc.index + 1}`, notes: pc.notes, pos: sight.pos, island: { range: sight.range, img: sight.island.img } });
     const sightCard = sight ? h('section', { class: 'card sight-card' },
@@ -902,6 +910,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('section', { class: 'card meadow-card' },
           h('div', { class: 'meadow-txt' }, h('b', { text: 'Spielwiese' }), h('span', { class: 'muted', text: 'Spiel einfach, was du willst. Ich zeige dir, wie deine Töne als Noten aussehen.' })),
           h('button', { class: 'btn primary', onClick: () => go(showMeadow) }, icon('meadow'), ' Frei spielen')),
+        dueCard,
         sightCard,
         ...(sections.length ? sections : [h('section', { class: 'card' }, parrot('neutral', 'Hier sammeln sich alle Stücke, die du geschafft hast. Das erste wartet auf der Palmeninsel!', 'row'))]),
         h('section', { class: 'card book-isl' },
