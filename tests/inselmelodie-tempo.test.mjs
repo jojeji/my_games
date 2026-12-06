@@ -62,7 +62,7 @@ test('Wiederholte Töne: zwei G hintereinander werden einzeln gewertet', () => {
 test('Zeitfenster benachbarter Noten überlappen bei der höchsten Stufe nicht (Achtel gibt es nicht)', () => {
   const spb = 60 / Math.max(...TEMPO.speeds.map((s) => s.bpm));
   assert.ok(TEMPO.early + TEMPO.late < spb + 0.1);
-  for (const isl of ISLANDS) for (const t of isl.tasks) if (t.kind === 'song') for (const n of t.notes) assert.ok(n.beats >= 1, t.id);
+  for (const isl of ISLANDS.filter((i) => !i.tempoGate)) for (const t of isl.tasks) if (t.kind === 'song') for (const n of t.notes) assert.ok(n.beats >= 1, t.id); // Achtel nur im Rhythmusmeer (dort engere Fenster je Note)
 });
 
 test('Richtige Taste deutlich zu früh: „zu früh“, kein Fehlgriff, die Note bleibt offen', () => {
@@ -71,4 +71,20 @@ test('Richtige Taste deutlich zu früh: „zu früh“, kein Fehlgriff, die Note
   assert.equal(run.input(62, 0.5).type, 'early');
   assert.equal(run.wrong, 0);
   assert.equal(run.input(62, 1).grade, 'perfekt');
+});
+
+test('Pausen und Achtel im Takt-Modus: Pausen zählen nicht, Fenster bei Achteln enger', async () => {
+  const { parseMelody: pm } = await import('../games/inselmelodie/music.js');
+  const notes = pm('C4 P C4:0.5 C4:0.5 D4');
+  const run = createTempoRun(notes, { bpm: 60 });
+  assert.deepEqual(run.times, [0, 1, 2, 2.5, 3]);
+  assert.equal(run.input(60, 0.02).grade, 'perfekt');
+  assert.equal(run.want, 60); // die Pause wird übersprungen
+  assert.equal(run.input(60, 2.0).index, 2);
+  assert.equal(run.input(60, 2.1).type, 'early', 'doppelt erkannter Anschlag nimmt die nächste Achtel nicht vorweg');
+  assert.equal(run.input(60, 2.52).index, 3);
+  run.input(62, 3);
+  const s = run.summary();
+  assert.equal(s.perfekt, 4);
+  assert.equal(s.stars, 3);
 });

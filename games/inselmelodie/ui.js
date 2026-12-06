@@ -13,7 +13,7 @@ import { createKeyboard } from './keyboard.js';
 import { createMap } from './map-view.js';
 import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from './fx.js';
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
-import { noteColor, parseNote, POSITIONS } from './music.js';
+import { noteColor, parseNote, POSITIONS, parseMelody } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays, addTaskTime, statsReport } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
@@ -33,8 +33,8 @@ function wrongLine(m, want) {
   }
   return null;
 }
-const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle', fernrohr: 'Sternenfernrohr', glocke: 'Echoglocke', krone: 'Felsenkrone' };
-const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine', fernrohr: 'ein', glocke: 'eine', krone: 'eine' };
+const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle', fernrohr: 'Sternenfernrohr', glocke: 'Echoglocke', krone: 'Felsenkrone', sanduhr: 'Sanduhr', trommel: 'Kolibritrommel', spieluhr: 'Spieluhr', trompete: 'Trompete' };
+const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine', fernrohr: 'ein', glocke: 'eine', krone: 'eine', sanduhr: 'eine', trommel: 'eine', spieluhr: 'eine', trompete: 'eine' };
 
 /** Bild mit Ersatz: fehlt die Datei, bleibt ein farbiger Kreis mit Anfangsbuchstaben. */
 function pic(name, cls = '', alt = '') {
@@ -366,7 +366,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         state === 'next' ? h('span', { class: 'next-flag', text: missing.length ? 'Mehr Sterne' : 'Hier weiter' }) : null);
     });
     const done = islandDone(p, isl);
-    const msg = missing.length ? `Fast geschafft! Für die nächste Insel brauchst du überall mindestens ${MASTER_STARS} Sterne. Noch nicht: ${missing.map((t) => `„${t.title}“`).join(', ')}.`
+    const msg = missing.length ? `Fast geschafft! Für die nächste Insel brauchst du überall mindestens ${MASTER_STARS} Sterne${isl.tempoGate ? ', auch im Takt (langsam)' : ''}. Noch nicht: ${missing.map((t) => `„${t.title}“`).join(', ')}.`
       : done ? (isl.bucht.some((t) => !taskDone(p, t.id)) ? 'Alles geschafft hier! In der Bucht warten noch Lieder auf dich, die man überall kennt.' : 'Alles geschafft hier! Spiel die Stücke auch im Takt: langsam und dann mittel. Dafür gibt es Abzeichen.') : isl.intro;
     const { have, max } = islandStars(isl);
     setScreen(h('div', { class: 'island-view' },
@@ -413,6 +413,9 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     if (task.kind === 'tour') return showTour(task);
     if (task.kind === 'learn') return showLearn(task);
     if (task.kind === 'echo') return showEcho(task);
+    // Rhythmusmeer: sitzen die Noten, geht es im Takt weiter
+    const isl0 = findTask(taskId).island;
+    if (isl0.tempoGate && task.kind === 'song' && !task.noTempo && (p.tasks[task.id]?.stars || 0) >= MASTER_STARS && (p.tasks[task.id]?.tempoBy?.langsam || 0) < MASTER_STARS) return showTempo(task);
     return showPlay(task);
   }
 
@@ -465,6 +468,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       box.append(h('div', { class: 'legend' }, ...(kind === 'shift'
         ? [h('span', { class: 'lg g3', text: 'bisher' }), h('span', { class: 'lg g2', text: 'jetzt' })]
         : target ? [h('span', { class: 'lg g2', text: noteName(target) })] : [h('span', { class: 'lg g2', text: 'rechte Hand' })])));
+    } else if (['rests', 'rests2', 'eighths', 'eighths2', 'waltz', 'pickup', 'dotted'].includes(kind)) {
+      const sh = h('div', { class: 'staff-host tour-staff' });
+      box.append(sh);
+      const ex = { rests: 'C4 P E4 P | G4 P C4:2', rests2: 'G4:2 P:2 | E4 E4 P:2', eighths: 'C4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:2', eighths2: 'C4 D4:0.5 E4:0.5 F4 G4:0.5 G4:0.5', waltz: 'C4 E4 G4 | C5:3', pickup: 'G4 | C5:2 G4 | E4:3', dotted: 'C4:1.5 D4:0.5 E4:1.5 F4:0.5 | G4:2' }[kind];
+      createStaff(sh, { notes: parseMelody(ex), help: { colors: true, names: true, fingers: false } });
     } else if (['scaleup', 'scaledown', 'steps', 'leaps'].includes(kind)) {
       const sh = h('div', { class: 'staff-host tour-staff' });
       box.append(sh);

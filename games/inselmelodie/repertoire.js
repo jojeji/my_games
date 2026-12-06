@@ -345,3 +345,327 @@ export const REPERTOIRE = [
   "source": "de.wikipedia.org: Ein Jäger aus Kurpfalz"
  }
 ];
+// Im echten Rhythmus (Pausen 'P', Achtel ':0.5', punktierte Viertel ':1.5') für das Rhythmusmeer, nach dem, was rhythmisch neu ist
+export const RHYTHM = [
+ {
+  "id": "rh-summ-summ-summ",
+  "title": "Summ, summ, summ",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "G4 F4 | E4 P | D4:0.5 E4:0.5 F4:0.5 D4:0.5 | C4 P | E4:0.5 F4:0.5 G4:0.5 E4:0.5 | D4:0.5 E4:0.5 F4:0.5 D4:0.5 | E4:0.5 F4:0.5 G4:0.5 E4:0.5 | D4:0.5 E4:0.5 F4:0.5 D4:0.5 | G4 F4 | E4 P | D4:0.5 E4:0.5 F4:0.5 D4:0.5 | C4",
+  "source": "de.wikipedia.org: Summ, summ, summ",
+  "feat": [
+   "rest",
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-grun-grun-grun",
+  "title": "Grün, grün, grün",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "F4 F4 | G4 G4 | E4:0.5 E4:0.5 D4:0.5 E4:0.5 | F4 C4 | F4 F4 | G4 G4 | E4:0.5 E4:0.5 D4:0.5 E4:0.5 | F4 P | A4 A4:0.5 C5:0.5 | B4 B4 | G4:0.5 G4:0.5 G4:0.5 B4:0.5 | A4 A4 | F4 F4 | G4 G4 | E4 D4:0.5 E4:0.5 | F4",
+  "source": "de.wikipedia.org: Grün, grün, grün sind alle meine Kleider",
+  "feat": [
+   "rest",
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-haschen-in-der-grube",
+  "title": "Häschen in der Grube",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "C4:0.5 D4:0.5 E4:0.5 F4:0.5 | G4 G4 | A4:0.5 F4:0.5 C5:0.5 A4:0.5 | G4 P | A4:0.5 F4:0.5 C5:0.5 A4:0.5 | G4 P | G4:0.5 F4:0.5 F4:0.5 F4:0.5 | F4:0.5 E4:0.5 E4 | E4:0.5 D4:0.5 E4:0.5 D4:0.5 | C4:0.5 E4:0.5 G4 | G4:0.5 G4:0.5 C5 | G4:0.5 G4:0.5 C5 | G4 G4 | C4",
+  "source": "de.wikipedia.org: Häschen in der Grube",
+  "feat": [
+   "rest",
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-lasst-uns-froh-und-munter-sein",
+  "title": "Lasst uns froh und munter sein",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "G4 G4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 | E4 E4 E4 P | F4 F4 F4:0.5 G4:0.5 F4:0.5 E4:0.5 | D4 D4 D4 P | C4 D4 E4 F4 | G4:0.5 A4:0.5 G4:0.5 A4:0.5 G4 P | C5 G4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 | E4 D4 G4 P | C5 G4 G4:0.5 A4:0.5 G4:0.5 F4:0.5 | E4 D4 C4",
+  "source": "de.wikipedia.org: Lasst uns froh und munter sein",
+  "feat": [
+   "rest",
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-hanschen-klein-ganz",
+  "title": "Hänschen klein (ganz)",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "G5:0.5 E5:0.5 E5 | F5:0.5 D5:0.5 D5 | C5:0.5 D5:0.5 E5:0.5 F5:0.5 | G5:0.5 G5:0.5 G5 | G5:0.5 E5:0.5 E5 | F5:0.5 D5:0.5 D5 | C4:0.5 E4:0.5 G4:0.5 G4:0.5 | C4 P | D4:0.5 D4:0.5 D4:0.5 D4:0.5 | D4:0.5 E4:0.5 F4 | E4:0.5 E4:0.5 E4:0.5 E4:0.5 | E4:0.5 F4:0.5 G4 | G4:0.5 E4:0.5 E4 | F4:0.5 D4:0.5 D4 | C4:0.5 E4:0.5 G4:0.5 G4:0.5 | C4:2",
+  "source": "de.wikipedia.org: Hänschen klein",
+  "feat": [
+   "rest",
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-backe-backe-kuchen",
+  "title": "Backe, backe Kuchen",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "G4 G4 A4 A4 | G4:2 E4 C4 | G4 G4 A4 A4 | G4:2 E4:2 | G4 G4 A4 A4 | G4 G4 E4 C4 | G4 G4 A4 A4 | G4 G4 E4 E4 | G4:0.5 G4:0.5 G4 E4:2 | G4:0.5 G4:0.5 G4 E4:2 | G4 G4 E4:2 | G4 G4 A4 A4 | G4 G4 E4:2 | C5:2 G4 F4 | E4 D4 C4:2",
+  "source": "de.wikipedia.org: Backe, backe Kuchen",
+  "feat": [
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-auf-der-mauer-auf-der-lauer",
+  "title": "Auf der Mauer, auf der Lauer",
+  "trad": "Volkslied",
+  "island": "i13",
+  "melody": "C4:0.5 C4:0.5 C4:0.5 D4:0.5 | E4:0.5 E4:0.5 E4:0.5 E4:0.5 | D4:0.5 C4:0.5 D4:0.5 E4:0.5 | C4 C4 | E4:0.5 E4:0.5 E4:0.5 F4:0.5 | G4:0.5 G4:0.5 G4:0.5 G4:0.5 | F4:0.5 E4:0.5 F4:0.5 G4:0.5 | E4 E4 | G4:0.5 G4:0.5 G4:0.5 G4:0.5 | A4:0.5 A4:0.5 A4 | F4:0.5 F4:0.5 F4:0.5 F4:0.5 | G4:0.5 G4:0.5 G4 | C4:0.5 C4:0.5 C4:0.5 D4:0.5 | E4:0.5 E4:0.5 E4:0.5 E4:0.5 | D4:0.5 C4:0.5 D4:0.5 E4:0.5 | C4 C4",
+  "source": "de.wikipedia.org: Auf der Mauer, auf der Lauer",
+  "feat": [
+   "eighth"
+  ]
+ },
+ {
+  "id": "rh-kuckuck-kuckuck",
+  "title": "Kuckuck, Kuckuck",
+  "trad": "Volkslied",
+  "island": "i14",
+  "melody": "G4 E4 P | G4 E4 P | D4 C4 D4 | C4:3 | D4 D4 E4 | F4:2 D4 | E4 E4 F4 | G4:2 E4 | G4:2 E4 | G4:2 E4 | F4 E4 D4 | C4:3",
+  "source": "de.wikipedia.org: Kuckuck, Kuckuck, ruft’s aus dem Wald",
+  "feat": [
+   "rest",
+   "waltz"
+  ]
+ },
+ {
+  "id": "rh-schneeflockchen-weissrockchen",
+  "title": "Schneeflöckchen, Weißröckchen",
+  "trad": "Volkslied",
+  "island": "i14",
+  "melody": "E4:0.5 F4:0.5 G4 G4 A4 | D4 D4 D4:0.5 E4:0.5 | F4 F4 G4 | E4:2 E4:0.5 F4:0.5 | G4 G4 C5 | H4 A4 G4:0.5 F4:0.5 | E4 F4 D4 | C4:2",
+  "source": "de.wikipedia.org: Schneeflöckchen, Weißröckchen",
+  "feat": [
+   "eighth",
+   "waltz",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-kommt-ein-vogel-geflogen",
+  "title": "Kommt ein Vogel geflogen",
+  "trad": "Volkslied",
+  "island": "i14",
+  "melody": "A4:0.5 B4:0.5 C5 A4 A4 | A4 G4 G4:0.5 A4:0.5 | B4 G4 G4:0.5 D5:0.5 | C5 P A4:0.5 B4:0.5 | C5 A4 A4 | A4 G4 G4:0.5 A4:0.5 | B4 E4 E4 | F4",
+  "source": "de.wikipedia.org: Kommt ein Vogel geflogen",
+  "feat": [
+   "rest",
+   "eighth",
+   "waltz",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-es-tonen-die-lieder",
+  "title": "Es tönen die Lieder",
+  "trad": "Kanon",
+  "island": "i14",
+  "melody": "C4 F4 F4 F4 | G4 C4 C4 | G4 G4 G4 | A4 F4 C5 | C5 A4:0.5 C5:0.5 A4:0.5 C5:0.5 | B4 G4 B4 | B4 G4:0.5 B4:0.5 G4:0.5 B4:0.5 | A4:2 C5 | F5:0.5 E5:0.5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 | C5 B4 G4 | E4:0.5 F4:0.5 G4:0.5 A4:0.5 B4:0.5 G4:0.5 | F4:2",
+  "source": "de.wikipedia.org: Es tönen die Lieder",
+  "feat": [
+   "eighth",
+   "waltz",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-die-gedanken-sind-frei",
+  "title": "Die Gedanken sind frei",
+  "trad": "Volkslied",
+  "island": "i14",
+  "melody": "G4:0.5 G4:0.5 C5 C5 E5:0.5 C5:0.5 | G4:2 G4 | F4 D4 G4 | E4 C4 G4 | C5 C5 E5:0.5 C5:0.5 | G4:2 G4 | F4 D4 G4 | E4 C4 C5 | H4 D5 D5 | C5 E5 E5 | H4 D5 D5 | C5 E5 C5 | A4 A4 C5:0.5 A4:0.5 | G4:2 G4:0.5 E5:0.5 | E5:0.5 D5:0.5 C5 H4 | C5:2",
+  "source": "de.wikipedia.org: Die Gedanken sind frei",
+  "feat": [
+   "eighth",
+   "waltz",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-weisst-du-wie-viel-sternlein-stehen",
+  "title": "Weißt du, wie viel Sternlein stehen",
+  "trad": "Volkslied",
+  "island": "i14",
+  "melody": "C4:0.5 D4:0.5 E4 E4 F4:0.5 D4:0.5 | A4:0.5 G4:0.5 G4 E4:0.5 G4:0.5 | G4:0.5 F4:0.5 F4 G4:0.5 F4:0.5 | E4:2 C4:0.5 D4:0.5 | E4 E4 F4:0.5 D4:0.5 | A4:0.5 G4:0.5 G4 E4:0.5 G4:0.5 | G4:0.5 F4:0.5 F4 G4:0.5 F4:0.5 | E4:2 G4:0.5 E4:0.5 | E4:0.5 D4:0.5 D4 A4:0.5 F4:0.5 | F4:0.5 E4:0.5 E4 G4:0.5 E4:0.5 | E4:0.5 D4:0.5 D4 A4:0.5 F4:0.5 | F4:0.5 E4:0.5 E4 C4:0.5 D4:0.5 | E4 E4 F4:0.5 D4:0.5 | A4 G4 E4:0.5 G4:0.5 | G4:0.5 F4:0.5 F4 G4:0.5 F4:0.5 | E4:2",
+  "source": "de.wikipedia.org: Weißt du, wie viel Sternlein stehen",
+  "feat": [
+   "eighth",
+   "waltz",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-michael-row-the-boat-ashore",
+  "title": "Michael, Row the Boat Ashore",
+  "trad": "Spiritual",
+  "island": "i15",
+  "melody": "C4 E4 G4:1.5 E4:0.5 G4 A4 | G4:2 E4 G4 | A4:4 | G4:2 E4 G4 | G4:1.5 E4:0.5 F4 E4 | D4:2 C4 D4 | E4:2 D4:2 | C4:2",
+  "source": "en.wikipedia.org: Michael, Row the Boat Ashore",
+  "feat": [
+   "eighth",
+   "dotted",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-alle-jahre-wieder",
+  "title": "Alle Jahre wieder",
+  "trad": "Friedrich Silcher",
+  "island": "i15",
+  "melody": "G4:1.5 A4:0.5 G4 F4 | E4:2 D4:2 | C4 D4:0.5 E4:0.5 F4 E4 | D4:3 P | E4 G4 A4 G4 | C5:2 H4 A4 | G4 F4:0.5 E4:0.5 F4 G4 | E4:3",
+  "source": "de.wikipedia.org: Alle Jahre wieder",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted"
+  ]
+ },
+ {
+  "id": "rh-row-row-row-your-boat",
+  "title": "Row, Row, Row Your Boat",
+  "trad": "Kinderlied aus den USA",
+  "island": "i15",
+  "melody": "C4:1.5 C4:1.5 | C4 D4:0.5 E4:1.5 | E4 D4:0.5 E4 F4:0.5 | G4:3 | C5:0.5 C5:0.5 C5:0.5 G4:0.5 G4:0.5 G4:0.5 | E4:0.5 E4:0.5 E4:0.5 C4:0.5 C4:0.5 C4:0.5 | G4 F4:0.5 E4 D4:0.5 | C4:3",
+  "source": "en.wikipedia.org: Row, Row, Row Your Boat",
+  "feat": [
+   "eighth",
+   "dotted",
+   "waltz"
+  ]
+ },
+ {
+  "id": "rh-pop-goes-the-weasel",
+  "title": "Pop Goes the Weasel",
+  "trad": "Kinderlied aus England",
+  "island": "i15",
+  "melody": "C4 C4:0.5 D4 D4:0.5 | E4:0.5 G4:0.5 E4:0.5 C4:1.5 | C4 C4:0.5 D4 D4:0.5 | E4:1.5 C4:0.5 P | C4 C4:0.5 D4 D4:0.5 | E4:0.5 G4:0.5 E4:0.5 C4:1.5 | A4:0.5 P D4 F4:0.5 | E4:1.5 C4:0.5",
+  "source": "en.wikipedia.org: Pop Goes the Weasel",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "waltz"
+  ]
+ },
+ {
+  "id": "rh-amazing-grace",
+  "title": "Amazing Grace",
+  "trad": "Volkslied aus den USA",
+  "island": "i15",
+  "melody": "P:2 C4 | F4:2 A4:0.5 F4:0.5 | A4:2 G4 | F4:2 D4 | C4:2 C4 | F4:2 A4:0.5 F4:0.5 | A4:2 G4 | C5:2 A4 | C5:1.5 A4:0.5 C5:0.5 A4:0.5 | F4:2 C4 | D4:1.5 F4:0.5 F4:0.5 D4:0.5 | C4:2 C4 | F4:2 A4:0.5 F4:0.5 | A4:2 G4 | F4:3",
+  "source": "en.wikipedia.org: Amazing Grace",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "waltz"
+  ]
+ },
+ {
+  "id": "rh-baa-baa-black-sheep",
+  "title": "Baa, Baa, Black Sheep",
+  "trad": "Kinderlied aus England",
+  "island": "i15",
+  "melody": "C4 C4 | G4 G4 | A4:0.5 H4:0.5 C5:0.5 A4:0.5 | G4:2 | F4 F4 | E4 E4 | D4 D4 | C4:2 | G4 G4:0.5 G4:0.5 | F4 F4:0.5 F4:0.5 | E4 E4:0.5 E4:0.5 | D4:1.5 D4:0.5 | G4 G4:0.5 G4:0.5 | F4:0.5 G4:0.5 A4:0.5 F4:0.5 | E4 D4:0.5 D4:0.5 | C4:2",
+  "source": "en.wikipedia.org: Baa, Baa, Black Sheep",
+  "feat": [
+   "eighth",
+   "dotted"
+  ]
+ },
+ {
+  "id": "rh-der-kuckuck-und-der-esel",
+  "title": "Der Kuckuck und der Esel",
+  "trad": "Carl Friedrich Zelter",
+  "island": "i15",
+  "melody": "G4 E4 G4 E4 G4 | F4 F4 P F4 | D4 F4 D4 F4 | E4:2 P G4:0.5 F4:0.5 | E4 E4 E4 E4 | F4 F4 P F4:0.5 E4:0.5 | D4 D4 D4 D4 | E4 E4 P C4 | C4 D4 E4 F4 | G4:1.5 A4:0.5 G4 F4 | E4 E4 D4 D4 | C4:2",
+  "source": "de.wikipedia.org: Der Kuckuck und der Esel",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-ihr-kinderlein-kommet",
+  "title": "Ihr Kinderlein, kommet",
+  "trad": "Johann Abraham Peter Schulz",
+  "island": "i15",
+  "melody": "C5:0.5 C5 A4:0.5 C5:0.5 | C5 A4:0.5 C5:0.5 | B4 G4:0.5 B4:0.5 | A4 P:0.5 C5:0.5 | C5 A4:0.5 C5:0.5 | C5 A4:0.5 C5:0.5 | B4 G4:0.5 B4:0.5 | A4 P:0.5 A4:0.5 | G4 G4:0.5 G4:0.5 | B4 B4:0.5 B4:0.5 | A4 A4:0.5 A4:0.5 | D5 P:0.5 D5:0.5 | C5 C5:0.5 C5:0.5 | F5 C5:0.5 A4:0.5 | B4 G4:0.5 E4:0.5 | F4:1.5",
+  "source": "de.wikipedia.org: Ihr Kinderlein, kommet",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-o-du-frohliche",
+  "title": "O du fröhliche",
+  "trad": "Volkslied aus Sizilien",
+  "island": "i15",
+  "melody": "G4:2 A4:2 | G4:1.5 F4:0.5 E4 F4 | G4:2 A4:2 | G4:1.5 F4:0.5 E4 F4 | G4:2 G4:2 | A4:2 H4 C5 | H4:2 A4:2 | G4:4 | D4:1.5 E4:0.5 D4 E4 | F4:1.5 G4:0.5 F4:2 | E4:1.5 F4:0.5 E4 F4 | G4:1.5 A4:0.5 G4:2 | C5 H4 A4 G4 | C5 A4 G4 F4 | E4:2 D4:2 | C4:4",
+  "source": "de.wikipedia.org: O du fröhliche",
+  "feat": [
+   "eighth",
+   "dotted"
+  ]
+ },
+ {
+  "id": "rh-ein-jager-aus-kurpfalz",
+  "title": "Ein Jäger aus Kurpfalz",
+  "trad": "Volkslied",
+  "island": "i15",
+  "melody": "C4:0.5 F4:0.5 A4:0.5 A4:0.5 A4:0.5 | A4:1.5 C5:0.5 | C5:0.5 B4:0.5 B4:0.5 A4:0.5 | A4:0.5 G4:0.5 G4:0.5 F4:0.5 | E4:0.5 G4:0.5 G4:0.5 G4:0.5 | G4 C5 | A4:0.5 A4:0.5 G4:0.5 G4:0.5 | F4:1.5 A4:0.5 | C5:1.5 B4:0.5 | A4:1.5 C5:0.5 | F5:0.5 C5:0.5 C5:0.5 A4:0.5 | A4:0.5 G4:0.5 G4:0.5 F4:0.5 | E4:0.5 G4:0.5 G4:0.5 G4:0.5 | G4 C5 | A4:0.5 A4:0.5 G4:0.5 G4:0.5 | F4",
+  "source": "de.wikipedia.org: Ein Jäger aus Kurpfalz",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-auld-lang-syne",
+  "title": "Auld Lang Syne",
+  "trad": "Volkslied aus Schottland",
+  "island": "i15",
+  "melody": "F4:1.5 F4:0.5 F4 A4 G4:1.5 F4:0.5 G4 A4 F4:1.5 F4:0.5 A4 C5 D5:3 D5 C5:1.5 A4:0.5 A4 F4 G4:1.5 F4:0.5 G4 A4 F4:1.5 D4:0.5 D4 C4 F4:3 D5 C5:1.5 A4:0.5 A4 F4 G4:1.5 F4:0.5 G4 D5 C5:1.5 A4:0.5 A4 C5 D5:3 D5 C5:1.5 A4:0.5 A4 F4 G4:1.5 F4:0.5 G4 A4 F4:1.5 D4:0.5 D4 C4 F4:3",
+  "source": "en.wikipedia.org: Auld Lang Syne",
+  "feat": [
+   "eighth",
+   "dotted",
+   "pickup"
+  ]
+ },
+ {
+  "id": "rh-ich-geh-mit-meiner-laterne",
+  "title": "Ich geh mit meiner Laterne",
+  "trad": "Volkslied",
+  "island": "i15",
+  "melody": "G3:0.5 C4 C4:0.5 E4:0.5 C4:0.5 E4:0.5 | G4:1.5 E4 C4:0.5 | D4:0.5 D4:0.5 D4:0.5 D4:0.5 E4:0.5 D4:0.5 | C4:1.5 P G3:0.5 | C4 C4:0.5 E4:0.5 C4:0.5 E4:0.5 | G4:1.5 E4 C4:0.5 | D4 D4:0.5 D4:0.5 E4:0.5 D4:0.5 | C4:1.5 P E4:0.5 | G4 E4:0.5 C4 E4:0.5 | G4 E4:0.5 C4 C4:0.5 | D4:0.5 D4:0.5 D4:0.5 D4:0.5 E4:0.5 D4:0.5 | C4:1.5 P E4:0.5 | G4 E4:0.5 C4 E4:0.5 | G4 E4:0.5 C4 C4:0.5 | D4:0.5 D4:0.5 D4:0.5 D4:0.5 E4:0.5 D4:0.5 | C4:1.5",
+  "source": "de.wikipedia.org: Ich geh mit meiner Laterne",
+  "feat": [
+   "rest",
+   "eighth",
+   "dotted",
+   "waltz",
+   "pickup"
+  ]
+ }
+];

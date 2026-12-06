@@ -5,7 +5,7 @@ import { defaultProgress } from '../games/inselmelodie/session.js';
 import { ISLANDS } from '../games/inselmelodie/world.js';
 
 const day = (d) => new Date(2026, 10, d, 15);
-const doneUpTo = (p, n) => { for (const isl of ISLANDS.slice(0, n)) for (const t of isl.tasks) p.tasks[t.id] = { stars: 2, plays: 1 }; };
+const doneUpTo = (p, n) => { for (const isl of ISLANDS.slice(0, n)) for (const t of isl.tasks) p.tasks[t.id] = { stars: 2, plays: 1, tempoBy: { langsam: 2 } }; };
 
 test('Anfängerin: Aufgaben passen zum Stand (nichts, was sie noch nicht kann)', () => {
   const p = defaultProgress();

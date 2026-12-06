@@ -19,7 +19,10 @@ export function starsFor(misses, n, lenient = false) {
  * @param {{midi:number, beats:number}[]} notes
  */
 export function createRun(notes, { lenient = false } = {}) {
-  const st = { i: 0, presses: 0, missAt: new Set() };
+  // Pausen werden übersprungen (im Wartemodus gibt es keine Zeit); index zeigt immer auf einen Ton
+  const skip = (i) => { while (i < notes.length && notes[i].rest) i++; return i; };
+  const st = { i: skip(0), presses: 0, missAt: new Set() };
+  const total = notes.filter((n) => !n.rest).length;
   return {
     notes,
     get index() { return st.i; },
@@ -34,12 +37,12 @@ export function createRun(notes, { lenient = false } = {}) {
     input(midi) {
       if (st.i >= notes.length) return { result: 'done', index: st.i, want: null };
       const want = notes[st.i].midi;
-      if (midi === want) return { result: 'hit', index: st.i++, want };
+      if (midi === want) { const index = st.i; st.i = skip(st.i + 1); return { result: 'hit', index, want }; }
       st.presses++;
       st.missAt.add(st.i);
       return { result: 'miss', index: st.i, want };
     },
-    stars: () => starsFor(st.missAt.size, notes.length, lenient),
+    stars: () => starsFor(st.missAt.size, total, lenient),
   };
 }
 
@@ -115,7 +118,7 @@ export function echoMotifs(pool, len, rounds, seed) {
 
 // ---- Fortschritt ----------------------------------------------------------
 
-export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle', i9: 'fernrohr', i10: 'glocke', i11: 'krone' };
+export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle', i9: 'fernrohr', i10: 'glocke', i11: 'krone', i12: 'sanduhr', i13: 'trommel', i14: 'spieluhr', i15: 'trompete' };
 
 export function defaultProgress() {
   return {
@@ -149,7 +152,9 @@ export const islandDone = (p, isl) => isl.tasks.length > 0 && isl.tasks.every((t
 export const MASTER_STARS = 2;
 const scored = (t) => t.kind === 'song' || t.kind === 'game' || t.kind === 'echo';
 /** Aufgaben der Insel, die noch unter der Meisterschafts-Schwelle liegen (gespielt oder nicht). */
-export const unmastered = (p, isl) => isl.tasks.filter((t) => scored(t) && (p.tasks[t.id]?.stars || 0) < MASTER_STARS);
+export const unmastered = (p, isl) => isl.tasks.filter((t) => scored(t) && ((p.tasks[t.id]?.stars || 0) < MASTER_STARS || needsTempo(p, isl, t)));
+/** Rhythmusmeer (`island.tempoGate`): ein Stück zählt erst, wenn es auch „Im Takt langsam“ mindestens MASTER_STARS hat. */
+export const needsTempo = (p, isl, t) => !!isl.tempoGate && t.kind === 'song' && !t.noTempo && (p.tasks[t.id]?.tempoBy?.langsam || 0) < MASTER_STARS;
 export const islandMastered = (p, isl) => islandDone(p, isl) && unmastered(p, isl).length === 0;
 
 export function islandOpen(p, idx) {

@@ -730,3 +730,7 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .stage-chip.new { background: #ff7a59; color: #fff; }
 @media (max-width: 760px) { #app .bucht-list .book-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't s' 'b b'; } }
 #app .book-title .stage-chip.new, #app .book-title .book-stages { align-self: flex-start; }
+#app .staff .rest { fill: #1d3b45; }
+#app .staff .rest-line { fill: none; stroke: #1d3b45; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+#app .staff .note .flag { fill: var(--c); stroke: var(--c); stroke-width: 3; }
+#app .staff .note.rest-g.done { opacity: 0.28; }

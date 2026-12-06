@@ -1,7 +1,7 @@
 // Die Inselkette als Daten (DOM-frei): Inseln, Inseltiere, Aufgaben, Stücke, Sätze des Begleiters.
 // Platzhalter in Texten: {B} = Name des Begleiters (die Spielerin wählt ihn, im Code gibt es keinen festen Namen).
 import { parseMelody, parseNote, accOf } from './music.js';
-import { REPERTOIRE } from './repertoire.js';
+import { REPERTOIRE, RHYTHM } from './repertoire.js';
 
 /** Inseltiere: Merkhilfe, Tonname = Anfangsbuchstabe. `where` = Lage im Notensystem, `key` = Taste auf dem Klavier. */
 export const ANIMALS = {
@@ -355,11 +355,85 @@ export const ISLANDS = [
       song('sternschnuppe', 'Sternschnuppe', 'G5 E5 C5 G4 | E4 C4:2 C4 | E4 G4 C5 E5 | G5:4 | F5 D5 H4 G4 | F4 D4 C4:2', { own: true }),
     ],
   },
+  // ---- Rhythmusmeer: ab hier zählt die Zeit. Jedes Stück erst Noten (Wartemodus), dann „Im Takt langsam“ (Pflicht) ----
+  {
+    id: 'i12', name: 'Stille Lagune', img: 'insel-lagune', x: 0, y: 0, tempoGate: true,
+    intro: 'In der Stillen Lagune lernst du, dass auch Stille zur Musik gehört. Hier spielst du jedes Stück auch im Takt.',
+    range: [55, 79],
+    tasks: [
+      {
+        id: 'tour-pause', kind: 'tour', title: 'Pausen',
+        cards: [
+          { title: 'Die Pause', text: 'Eine Pause ist ein Zeichen für Stille. Du spielst nichts, aber du zählst weiter. Die Viertelpause sieht aus wie ein kleiner Blitz und dauert so lange wie eine Viertelnote.', art: 'rests' },
+          { title: 'Weiterzählen!', text: 'Auch in der Stille läuft der Takt weiter: 1, 2, 3, 4. Im Takt-Modus leuchtet die Pause, und du wartest, bis die nächste Note dran ist. Die halbe Pause liegt wie ein Hut auf der Mittellinie.', art: 'rests2' },
+        ],
+      },
+      song('atem', 'Atem holen', 'C4 D4 E4 P | E4 D4 C4 P | C4 E4 G4 P | G4:2 C4 P', { own: true }),
+      song('lauschen', 'Klopfen und lauschen', 'G4 P G4 P | G4 G4 G4 P | E4 P E4 P | C4:2 P:2', { own: true }),
+      song('halbe-stille', 'Halbe Stille', 'C4 D4 E4:2 | P:2 E4 D4 | C4:2 P:2 | G4 F4 E4 D4 | C4:2 P:2', { own: true }),
+      song('echo-pause', 'Ruf in die Lagune', 'C4 E4 G4 P | P:2 G4 P | A4 G4 E4 P | P:2 C4 P | D4 E4 F4 G4 | C4:2 P:2', { own: true }),
+    ],
+  },
+  {
+    id: 'i13', name: 'Kolibriinsel', img: 'insel-kolibri', x: 0, y: 0, tempoGate: true,
+    intro: 'Auf der Kolibriinsel geht es flink zu: Achtelnoten sind doppelt so schnell wie Viertel.',
+    range: [55, 79],
+    tasks: [
+      {
+        id: 'tour-achtel', kind: 'tour', title: 'Achtelnoten',
+        cards: [
+          { title: 'Schnelle Noten', text: 'Eine Achtelnote hat ein Fähnchen am Hals. Zwei Achtel dauern so lange wie eine Viertel. Zähl dazu: 1 und 2 und 3 und 4 und.', art: 'eighths' },
+          { title: 'Lang und schnell gemischt', text: 'Viertel und Achtel wechseln sich ab. Lass dich vom Licht im Takt-Modus führen: Bei Achteln springt es doppelt so schnell weiter.', art: 'eighths2' },
+        ],
+      },
+      song('kolibri', 'Kolibriflügel', 'C4:0.5 C4:0.5 D4 E4:0.5 E4:0.5 F4 | G4:0.5 G4:0.5 G4 G4:2 | G4:0.5 F4:0.5 E4 D4:0.5 E4:0.5 C4 | C4:4', { own: true }),
+      song('trippel', 'Trippelschritte', 'C4 D4:0.5 D4:0.5 E4 F4:0.5 F4:0.5 | G4:2 G4:2 | A4:0.5 G4:0.5 F4:0.5 E4:0.5 D4:0.5 E4:0.5 F4:0.5 D4:0.5 | C4:4', { own: true }),
+      song('lang-schnell', 'Lang und schnell', 'E4:2 D4:0.5 C4:0.5 D4 | E4 E4 E4:2 | D4:0.5 D4:0.5 D4 E4:0.5 G4:0.5 G4 | E4:0.5 D4:0.5 C4 C4:2', { own: true }),
+    ],
+  },
+  {
+    id: 'i14', name: 'Walzerinsel', img: 'insel-walzer', x: 0, y: 0, tempoGate: true,
+    intro: 'Auf der Walzerinsel dreht sich alles im Dreiertakt: eins, zwei, drei. Und manche Lieder fangen schon vor der Eins an.',
+    range: [55, 79],
+    tasks: [
+      {
+        id: 'tour-walzer', kind: 'tour', title: 'Dreiertakt und Auftakt',
+        cards: [
+          { title: 'Eins, zwei, drei', text: 'Im Walzer hat jeder Takt nur drei Schläge. Zähl: eins, zwei, drei – eins, zwei, drei. Die Eins ist ein bisschen betonter. Die punktierte Halbe füllt einen ganzen Dreiertakt.', art: 'waltz' },
+          { title: 'Der Auftakt', text: 'Manche Lieder beginnen vor der Eins, mit einem kurzen Anlauf. Das ist der Auftakt: Die ersten Noten stehen vor dem ersten Taktstrich.', art: 'pickup' },
+        ],
+      },
+      song('wiegewalzer', 'Wiegewalzer', 'C4 E4 G4 | G4:2 E4 | F4 A4 F4 | E4:3 | D4 F4 D4 | C4 E4 G4 | G4 F4 D4 | C4:3', { own: true }),
+      song('karussell', 'Karussell', 'C4:2 E4 | G4:2 E4 | F4:2 D4 | E4:3 | E4:2 G4 | C5:2 G4 | F4 E4 D4 | C4:3', { own: true }),
+      song('anlauf', 'Anlauf', 'G4 | C5:2 G4 | A4:2 G4 | F4:2 E4 | D4:3 | G4:2 G4 | A4:2 H4 | C5:2', { own: true }),
+    ],
+  },
+  {
+    id: 'i15', name: 'Trommelinsel', img: 'insel-trommel', x: 0, y: 0, tempoGate: true,
+    intro: 'Auf der Trommelinsel hüpft der Rhythmus: Der Punkt hinter einer Note macht sie länger, die nächste wird dafür kurz.',
+    range: [55, 79],
+    tasks: [
+      {
+        id: 'tour-punkt', kind: 'tour', title: 'Der Punkt',
+        cards: [
+          { title: 'Punktierte Viertel', text: 'Ein Punkt hinter der Note verlängert sie um die Hälfte. Eine punktierte Viertel dauert eineinhalb Schläge, danach kommt meist eine schnelle Achtel: lang – kurz, wie ein hüpfender Ball.', art: 'dotted' },
+          { title: 'Zählen mit dem Punkt', text: 'Zähl: 1 – und – 2 und. Die punktierte Viertel hält über das erste „und“, die Achtel kommt auf dem zweiten „und“ direkt vor der 2.', art: 'dotted' },
+        ],
+      },
+      song('ball', 'Hüpfender Ball', 'C4:1.5 D4:0.5 E4:1.5 F4:0.5 | G4:2 G4:2 | A4:1.5 G4:0.5 F4:1.5 E4:0.5 | D4:2 C4:2', { own: true }),
+      song('galopp', 'Galopp', 'G4:1.5 G4:0.5 E4 E4 | F4:1.5 F4:0.5 D4:2 | C4:1.5 D4:0.5 E4 F4 | G4:1.5 E4:0.5 C4:2', { own: true }),
+      song('marsch', 'Trommelmarsch', 'C4 C4:1.5 D4:0.5 E4 | E4:1.5 F4:0.5 G4:2 | G4:1.5 F4:0.5 E4:1.5 D4:0.5 | C4:4', { own: true }),
+    ],
+  },
 ];
 
 // Buchten: Zusatzlieder je Insel (aus repertoire.js), keine Pflicht für das Weiterkommen
 for (const isl of ISLANDS) {
   isl.bucht = REPERTOIRE.filter((r) => r.island === isl.id).map((r) => song(r.id, r.title, r.melody, { trad: r.trad, noTempo: r.noTempo, bucht: true, source: r.source }));
+  // Rhythmusmeer: bekannte Lieder im echten Rhythmus, die ersten (kürzesten) als Aufgaben, der Rest in die Bucht
+  const rh = RHYTHM.filter((r) => r.island === isl.id).map((r) => song(r.id, r.title, r.melody, { trad: r.trad, source: r.source, rhythm: true }));
+  isl.tasks.push(...rh.slice(0, 4));
+  isl.bucht.push(...rh.slice(4).map((t) => ({ ...t, bucht: true })));
 }
 export const BUCHT = ISLANDS.flatMap((i) => i.bucht);
 

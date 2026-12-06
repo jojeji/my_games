@@ -324,3 +324,18 @@ Besitzer-Entscheidung: nur Abzeichen, keine Sperre. `record()` merkt sich die Ta
 - **Stand:** 38 Lieder (z. B. Kuckuck, Summ summ summ, Fuchs du hast die Gans gestohlen, Alle Jahre wieder, Twinkle Twinkle, London Bridge, Amazing Grace, O Tannenbaum, Leise rieselt der Schnee, Die Gedanken sind frei, Scarborough Fair); 50 ausgelassen (kein Notensatz im Artikel, Umfang größer als jede Inseltastatur – „Alle Vögel“, „Stille Nacht“, „Frère Jacques“ –, zu lang). Stichproben gegen bekannte Melodien geprüft.
 - **Im Spiel:** `island.bucht` (world.js), `findTask` findet sie, Knopf „Bucht: n Lieder“ auf der Inselseite (öffnet, wenn alle Inselaufgaben gespielt sind), Bildschirm `showBucht`, Liederbuch, Festigen und Takt wie bei Inselstücken, Tagesaufgabe „Lern ein neues Lied aus einer Bucht“. **Keine Pflicht** für das Weiterkommen. Test: Noten gelernt, im Bereich, Notenwerte, B mit ♭.
 - Mehr Lieder: Titel in `LIEDER` (Werkzeug) ergänzen, `node tools/repertoire-inselmelodie.mjs`; ausgelassene mit großem Umfang kommen von selbst dazu, sobald spätere Inseln eine breitere Tastatur haben.
+
+## Rhythmusmeer: Inseln 12–15 (2026-12-06)
+
+Notenschrift: Pausen `P`, `P:2`, `P:0.5`, Achtel `:0.5`, punktierte Viertel `:1.5` (`music.js parseMelody`); Zeichnung in `staff.js` (Viertelpause als Zickzack, halbe Pause liegt auf, ganze hängt, Achtelpause, Fähnchen, Punkt, engere Abstände für Achtel). Wartemodus überspringt Pausen (`createRun`), Takt-Modus zählt sie mit, bewertet sie nicht und macht die Zeitfenster je Note enger, wenn der Nachbarton nah ist (Achtel; doppelt erkannte Anschläge nehmen die nächste gleiche Achtel nicht vorweg).
+
+| Insel | Neu | eigene Stücke | bekannte Lieder im echten Rhythmus (Wikipedia-Notensatz) |
+|---|---|---|---|
+| 12 Stille Lagune | Pausen | Atem holen, Klopfen und lauschen, Halbe Stille, Ruf in die Lagune | – (kein Lied hat nur Pausen als Neues) |
+| 13 Kolibriinsel | Achtel | Kolibriflügel, Trippelschritte, Lang und schnell | Summ summ summ, Grün grün grün, Häschen in der Grube, Lasst uns froh und munter sein (+3 Bucht) |
+| 14 Walzerinsel | 3/4-Takt, Auftakt | Wiegewalzer, Karussell, Anlauf | Kuckuck, Schneeflöckchen, Kommt ein Vogel geflogen, Es tönen die Lieder (+2) |
+| 15 Trommelinsel | punktierte Viertel | Hüpfender Ball, Galopp, Trommelmarsch | Michael Row, Alle Jahre wieder, Row Row Row, Pop Goes the Weasel (+8) |
+
+- **Takt-Pflicht** (`island.tempoGate`, `session.js needsTempo`): ein Stück zählt für die Meisterschaft erst mit ≥ 2 Sternen im Wartemodus UND „Im Takt langsam“ ≥ 2; der Trittstein öffnet nach dem Wartemodus direkt den Takt-Modus. Ohne Zeit ergibt Rhythmus keinen Sinn; die Mikrofon-Verzögerung des Tablets ist weiter ungemessen (siehe Tempo-Abschnitt).
+- Zuordnung der Lieder: `tools/repertoire-inselmelodie.mjs` (Export `RHYTHM`): Lied im echten Rhythmus, wenn alle Werte darstellbar sind (Noten 0,5/1/1,5/2/3/4, Pausen 0,5/1/2/4), nach dem schwersten Neuen: Punktierung → 15, 3/4 oder Auftakt → 14, Achtel → 13, nur Pausen → 12; Tonart mit Noten bis Insel 11, Tastatur G3–G5, möglichst in der C-Lage; die kürzesten vier werden Aufgaben, der Rest Bucht.
+- Bilder: Emoji-Platzhalter (Lagune, Kolibri, Walzer, Trommel; Sanduhr, Trommel, Spieluhr, Trompete).

@@ -36,7 +36,7 @@ test('Jedes Stück nutzt nur Noten, die VORHER eingeführt sind (Reihenfolge der
   for (const isl of ISLANDS) {
     for (const t of isl.tasks) {
       if (t.kind === 'learn') known.add(t.note);
-      const notes = t.kind === 'song' ? t.notes.map((n) => n.midi) : t.kind === 'game' ? t.pool : [];
+      const notes = t.kind === 'song' ? t.notes.filter((n) => !n.rest).map((n) => n.midi) : t.kind === 'game' || t.kind === 'echo' ? t.pool : [];
       for (const m of notes) {
         assert.ok(known.has(m), `${isl.name} / ${t.title}: Note ${m} ist noch nicht eingeführt`);
         assert.ok(m >= isl.range[0] && m <= isl.range[1], `${t.title}: ${m} liegt außerhalb der Tastatur`);
@@ -52,7 +52,9 @@ test('Stücke: eindeutige ids, Notenwerte darstellbar, Herkunft angegeben', () =
     ids.add(t.id);
     if (t.kind !== 'song') continue;
     assert.ok(t.own || t.trad, `${t.title}: eigenes Stück oder gemeinfreie Herkunft angeben`);
-    for (const n of t.notes) assert.ok([1, 2, 3, 4].includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
+    const ok = isl.tempoGate ? [0.5, 1, 1.5, 2, 3, 4] : [1, 2, 3, 4]; // Achtel und punktierte Viertel erst im Rhythmusmeer
+    for (const n of t.notes) assert.ok(ok.includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
+    if (!isl.tempoGate) assert.ok(t.notes.every((n) => !n.rest), `${t.title}: Pausen erst im Rhythmusmeer`);
     assert.ok(t.notes.length >= 6);
   }
   assert.ok(findTask('haenschen'));
@@ -198,12 +200,34 @@ test('Bucht-Lieder: nur Noten, die nach ihrer Insel gelernt sind, im Tastenberei
       ids.add(t.id);
       assert.ok(t.trad && t.source, t.title);
       for (const n of t.notes) {
+        if (n.rest) continue;
         assert.ok(known.has(n.midi), `${isl.name} / ${t.title}: ${n.midi} noch nicht gelernt`);
         assert.ok(n.midi >= isl.range[0] && n.midi <= isl.range[1], `${t.title}: außerhalb der Tastatur`);
-        assert.ok([1, 2, 3, 4].includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
+        if (n.rest) continue;
+        assert.ok((isl.tempoGate ? [0.5, 1, 1.5, 2, 3, 4] : [1, 2, 3, 4]).includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
       }
       if (t.notes.some((n) => n.midi % 12 === 10)) assert.ok(t.notes.filter((n) => n.midi % 12 === 10).every((n) => n.acc === 'b'), t.title);
     }
   }
   assert.equal(findTask(BUCHT[0].id).task, BUCHT[0]);
+});
+
+test('Rhythmusmeer: Takte sind voll, Pausen und Achtel lesbar, Takt-Pflicht', async () => {
+  const { unmastered, defaultProgress } = await import('../games/inselmelodie/session.js');
+  for (const isl of ISLANDS.filter((i) => i.tempoGate)) {
+    for (const t of isl.tasks.filter((x) => x.kind === 'song' && x.own)) {
+      // eigene Stücke: jeder Takt (außer Auftakt/Schluss) hat die volle Länge
+      const bars = [];
+      let sum = 0;
+      for (const n of t.notes) { sum += n.beats; if (n.bar) { bars.push(sum); sum = 0; } }
+      const full = Math.max(...bars);
+      assert.ok(bars.slice(1, -1).every((b) => Math.abs(b - full) < 1e-9), `${t.title}: Takte ${bars.join(',')}`);
+    }
+  }
+  const p = defaultProgress();
+  const isl = ISLANDS.find((i) => i.id === 'i12');
+  for (const t of isl.tasks) p.tasks[t.id] = { stars: 3, plays: 1 };
+  assert.ok(unmastered(p, isl).length > 0, 'ohne Takt nicht gemeistert');
+  for (const t of isl.tasks) if (t.kind === 'song') p.tasks[t.id].tempoBy = { langsam: 2 };
+  assert.equal(unmastered(p, isl).length, 0);
 });

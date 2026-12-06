@@ -15,6 +15,8 @@ let fadeId = 0;
 
 /** Stufe der untersten Linie relativ zu C4 = 0: Violinschlüssel E4 (2), Bassschlüssel G2 (-10). */
 const BASE = { t: 2, b: -10 };
+/** Platz je Note nach ihrem Wert (Achtel enger, lange Noten weiter) */
+const stepW = (beats) => GAP + Math.max(-GAP * 0.3, (beats - 1) * BEAT_EXTRA);
 
 const el = (tag, attrs = {}, parent) => {
   const e = document.createElementNS(NS, tag);
@@ -45,7 +47,7 @@ export const clefFor = (lay, midi) => (lay.kind === 'grand' ? (midi >= MITTEL_C 
  * @param {{notes:{midi:number,beats:number,bar?:boolean}[], help:{colors,names,fingers}, single?:boolean, reveal?:number, fish?:boolean}} opt
  */
 export function createStaff(host, opt) {
-  const lay = staffLayout(opt.notes.map((n) => n.midi), opt.layout);
+  const lay = staffLayout(opt.notes.filter((n) => !n.rest).map((n) => n.midi), opt.layout);
   const H = lay.H;
   const yOf = (step, c) => lay.bottoms[c] - (step - BASE[c]) * (S / 2);
   const clefs = Object.keys(lay.bottoms);
@@ -98,10 +100,10 @@ export function createStaff(host, opt) {
     xs.push(x);
     const g = drawNote(n, x, { ...opt.help, bubbles: !!opt.reveal, fish: !!opt.fish });
     if (n.bar && !opt.single && i < opt.notes.length - 1) {
-      const bx = x + (GAP + (n.beats - 1) * BEAT_EXTRA) / 2 + 6;
+      const bx = x + stepW(n.beats) / 2 + 6;
       el('line', { class: 'bar', x1: bx, x2: bx, y1: topY, y2: botY }, track);
     }
-    x += GAP + (n.beats - 1) * BEAT_EXTRA;
+    x += stepW(n.beats);
     return g;
   });
   if (!opt.single && opt.notes.length) {
@@ -116,7 +118,23 @@ export function createStaff(host, opt) {
     for (let k = 10; k <= d; k += 2) el('line', { class: 'ledger', x1: cx - 32, x2: cx + 32, y1: yOf(BASE[c] + k, c), y2: yOf(BASE[c] + k, c) }, g);
   }
 
+  function drawRest(n, nx) {
+    const g = el('g', { class: 'note rest-g' }, track);
+    const c = lay.kind === 'bass' ? 'b' : 't';
+    const y = yOf(BASE[c] + 4, c); // Mittellinie
+    const hw = el('g', { class: 'hw' }, g);
+    if (n.beats >= 4) el('rect', { class: 'rest', x: nx - 18, y: yOf(BASE[c] + 6, c), width: 36, height: 15 }, hw); // ganze Pause hängt
+    else if (n.beats >= 2) el('rect', { class: 'rest', x: nx - 18, y: y - 15, width: 36, height: 15 }, hw); // halbe Pause liegt
+    else if (n.beats >= 1) el('path', { class: 'rest-line', d: `M${nx - 6},${y - 40} l14,19 l-12,14 l14,19 c-16,-7 -22,6 -9,17` }, hw);
+    else {
+      el('circle', { class: 'rest', cx: nx - 7, cy: y - 12, r: 7 }, hw);
+      el('path', { class: 'rest-line', d: `M${nx - 9},${y - 9} q10,6 20,-8 l-14,40` }, hw);
+    }
+    return g;
+  }
+
   function drawNote(n, nx, help) {
+    if (n.rest) return drawRest(n, nx);
     const g = el('g', { class: 'note' }, track);
     const { step, sharp, flat } = staffStep(n.midi, n.acc);
     const c = clefFor(lay, n.midi);
@@ -127,7 +145,7 @@ export function createStaff(host, opt) {
     // Hülle für Animationen (Hüpfen, Wackeln): die Schrägstellung des Kopfes bleibt am Kopf selbst
     const hw = el('g', { class: 'hw' }, g);
     el('ellipse', { class: hollow ? 'head hollow' : 'head', cx: nx, cy, rx: 21, ry: 15, transform: `rotate(-20 ${nx} ${cy})` }, hw);
-    if (n.beats === 3) el('circle', { class: 'dot', cx: nx + 32, cy: cy - ((step - BASE[c]) % 2 === 0 ? 9 : 0), r: 5 }, g);
+    if (n.beats === 3 || n.beats === 1.5) el('circle', { class: 'dot', cx: nx + 32, cy: cy - ((step - BASE[c]) % 2 === 0 ? 9 : 0), r: 5 }, g);
     if (help.fish) {
       // Notenfisch: Schwanzflosse rechts (schwimmt nach links), Auge; der Hals fällt weg (für die Tonhöhe egal)
       el('path', { class: 'tail', d: `M${nx + 17},${cy} L${nx + 38},${cy - 13} L${nx + 34},${cy} L${nx + 38},${cy + 13} Z` }, hw);
@@ -136,6 +154,10 @@ export function createStaff(host, opt) {
       const up = step - BASE[c] < 4;
       const sx = up ? nx + 19 : nx - 19;
       el('line', { class: 'stem', x1: sx, x2: sx, y1: cy + (up ? -4 : 4), y2: up ? cy - 118 : cy + 118 }, g);
+      if (n.beats < 1) { // Achtel: Fähnchen
+        const ty = up ? cy - 118 : cy + 118;
+        el('path', { class: 'flag', d: up ? `M${sx},${ty} q4,26 30,44 q-6,-20 -30,-22` : `M${sx},${ty} q4,-26 30,-44 q-6,20 -30,22` }, g);
+      }
     }
     if (sharp) el('text', { x: nx - 52, y: cy + 12, class: 'sharp' }, g).textContent = '♯';
     if (flat) el('text', { x: nx - 50, y: cy + 10, class: 'sharp' }, g).textContent = '♭';

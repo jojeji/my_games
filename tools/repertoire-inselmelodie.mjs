@@ -138,6 +138,19 @@ const KNOWN = [];
   }
 }
 
+/** Rhythmusmeer: alle Noten bis Insel 11 bekannt, Tastatur G3–G5, möglichst in der C-Lage */
+function fitRhythm(midis) {
+  const known = KNOWN[ISLANDS.findIndex((i) => i.id === 'i11')];
+  let best = null;
+  for (let t = -14; t <= 14; t++) {
+    const ms = midis.map((m) => m + t);
+    if (!ms.every((m) => known.has(m) && m >= 55 && m <= 79)) continue;
+    const score = ms.filter((m) => POSITIONS.C4.includes(m)).length / ms.length - Math.abs(t) * 0.002;
+    if (!best || score > best.score) best = { t, score };
+  }
+  return best ? best.t : null;
+}
+
 /** Früheste Insel + Transposition, in der alle Töne gelernt sind und auf der Tastatur der Insel liegen. */
 function fit(midis) {
   let best = null;
@@ -165,6 +178,7 @@ function token(midi) {
 }
 
 const out = [];
+const rhythm = [];
 const log = [];
 const seen = new Set();
 for (const [wiki, title, name, trad, opt = {}] of LIEDER) {
@@ -204,6 +218,28 @@ for (const [wiki, title, name, trad, opt = {}] of LIEDER) {
   while (toks[toks.length - 1] === '|') toks.pop();
   const id = 'r-' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   out.push({ id, title: name, trad, island: ISLANDS[f.k].id, melody: toks.join(' '), noTempo: !exact, source: `${wiki}.wikipedia.org: ${title}`, notes: notes.length, shift: f.t });
+  // Rhythmusmeer: dasselbe Lied im echten Rhythmus (mit Pausen, Achteln, Punktierung), wenn die Notenwerte darstellbar sind
+  const OK_NOTE = [0.5, 1, 1.5, 2, 3, 4];
+  const OK_REST = [0.5, 1, 2, 4];
+  if (!exact && mel.every((n) => (n.rest ? OK_REST : OK_NOTE).includes(n.dur))) {
+    const g = fitRhythm(notes.map((n) => n.midi));
+    if (g !== null) {
+      const feat = { rest: mel.some((n) => n.rest), eighth: mel.some((n) => n.dur === 0.5), dotted: mel.some((n) => n.dur === 1.5), waltz: bar === 3, pickup: partialOf(scores[0]) > 0 };
+      const isl = feat.dotted ? 'i15' : feat.waltz || feat.pickup ? 'i14' : feat.eighth ? 'i13' : feat.rest ? 'i12' : null;
+      if (isl) {
+        let p2 = -partialOf(scores[0]);
+        const rt = [];
+        for (const n of mel) {
+          p2 += n.dur;
+          rt.push(n.rest ? 'P' + (n.dur !== 1 ? ':' + n.dur : '') : token(n.midi + g) + (n.dur !== 1 ? ':' + n.dur : ''));
+          if (Math.abs(p2 / bar - Math.round(p2 / bar)) < 1e-6 && p2 > 0) rt.push('|');
+        }
+        while (rt[rt.length - 1] === '|' || rt[rt.length - 1]?.startsWith('P')) rt.pop();
+        rhythm.push({ id: id.replace(/^r-/, 'rh-'), title: name, trad, island: isl, melody: rt.join(' '), source: `${wiki}.wikipedia.org: ${title}`, notes: notes.length, feat: Object.keys(feat).filter((k) => feat[k]) });
+        log.push(`  ♪ im Rhythmus -> ${isl} (${Object.keys(feat).filter((k) => feat[k]).join(', ')})`);
+      }
+    }
+  }
   log.push(`+ ${name} -> ${ISLANDS[f.k].name} (${notes.length} Töne, ${f.t >= 0 ? '+' : ''}${f.t} Halbtöne${exact ? ', Rhythmus exakt' : ''})`);
 }
 
@@ -220,6 +256,8 @@ const js = `// ERZEUGT von tools/repertoire-inselmelodie.mjs – nicht von Hand 
 // Gemeinfreie Melodien; Tonhöhen und Dauern aus dem Notensatz der genannten Wikipedia-Artikel (dort CC BY-SA),
 // in die Tonart der jeweiligen Insel verschoben, Dauern für den Wartemodus auf ganze Viertel gerundet (noTempo, wenn ungenau).
 export const REPERTOIRE = ${JSON.stringify(out.map(({ notes, shift, ...r }) => r), null, 1)};
+// Im echten Rhythmus (Pausen 'P', Achtel ':0.5', punktierte Viertel ':1.5') für das Rhythmusmeer, nach dem, was rhythmisch neu ist
+export const RHYTHM = ${JSON.stringify(rhythm.sort((a, b) => a.island.localeCompare(b.island) || a.notes - b.notes).map(({ notes, ...r }) => r), null, 1)};
 `;
 writeFileSync(new URL('../games/inselmelodie/repertoire.js', import.meta.url), js);
 console.log(log.join('\n'));

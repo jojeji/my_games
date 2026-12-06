@@ -82,7 +82,7 @@ export function createAudio() {
     let t = 0.15;
     const timers = [];
     notes.forEach((n, i) => {
-      bell(n.midi, t, Math.max(0.6, n.beats * beat * 1.3), 0.3);
+      if (!n.rest) bell(n.midi, t, Math.max(0.6, n.beats * beat * 1.3), 0.3);
       if (onNote) timers.push(setTimeout(() => onNote(i), t * 1000));
       t += n.beats * beat;
     });

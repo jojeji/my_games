@@ -41,6 +41,9 @@ export function parseMelody(str) {
       if (out.length) out[out.length - 1].bar = true;
       continue;
     }
+    // Pause: 'P' (Viertel), 'P:2', 'P:0.5' …
+    const rp = /^P(?::([\d.]+))?$/.exec(tok);
+    if (rp) { out.push({ midi: null, rest: true, beats: rp[1] ? +rp[1] : 1, bar: false }); continue; }
     // 'F4^1' / 'C5:4^5': Fingernummer ausdrücklich (Daumenuntersatz, Lagenwechsel im Stück)
     const [nd, fg] = tok.split('^');
     const [n, d] = nd.split(':');
@@ -87,4 +90,6 @@ export function fingerOf(midi, pos = 'C4') {
 export const handOf = (midi) => (midi < 60 ? 'L' : 'R');
 
 /** Notenwert-Name für Erklärungen. */
-export const valueName = (beats) => ({ 1: 'Viertel', 2: 'Halbe', 3: 'punktierte Halbe', 4: 'Ganze' })[beats] || 'Note';
+export const valueName = (beats) => ({ 0.5: 'Achtel', 1: 'Viertel', 1.5: 'punktierte Viertel', 2: 'Halbe', 3: 'punktierte Halbe', 4: 'Ganze' })[beats] || 'Note';
+/** Töne eines Stücks ohne Pausen */
+export const sounding = (notes) => notes.filter((n) => !n.rest);
