@@ -89,14 +89,15 @@ test('Leise gespielt und mit Raumrauschen: Tonleiter wird trotzdem erkannt', () 
 
 test('Rechenzeit je Fenster bleibt klein (Tablet hat ~10x weniger Leistung)', () => {
   const sig = render([{ midi: 60, at: 0, dur: 1 }], { seconds: 1 });
-  // bester von 6 Durchgängen: misst den Rechenaufwand, nicht die Last der parallel laufenden Tests (CI)
+  // bester von 10 Durchgängen: misst den Rechenaufwand, nicht die Last der parallel laufenden Tests (CI; mit 6 Durchgängen
+  // und 2 ms schlug es dort trotzdem gelegentlich fehl). Hier gemessen ~1,1 ms; die Grenze fängt Rückschritte um ein Vielfaches.
   let ms = Infinity;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 10; k++) {
     const t0 = performance.now();
     for (let i = 0; i < 40; i++) detectPitch(sig.subarray(4800, 4800 + 2048), SR);
     ms = Math.min(ms, (performance.now() - t0) / 40);
   }
-  assert.ok(ms < 2, `${ms.toFixed(2)} ms je Fenster`);
+  assert.ok(ms < 3, `${ms.toFixed(2)} ms je Fenster`);
 });
 
 // ---- Störfestigkeit gegen Sprache im Raum (Rückmeldung vom echten Klavier: Gerede ergab falsche Töne) ----
