@@ -96,9 +96,10 @@ Vocabulary: `games/psst/GLOSSARY.md`; decision: `docs/adr/0002-*`. The single-ph
   `host-hello {hostKey}` makes a socket the host (same key takes over again), `peer-join/peer-leave` go to the host, `welcome {id,hosted,hostPresent}` is the first frame, `host-gone`, `error {code}`;
   16 KB / 20 sockets limits; client ids come from `?cid=` (reconnects keep their id). Deployed by Workers Builds on push to `main` -> keep changes backward compatible.
   Test it for real with `npm i wrangler` in a scratch dir and `wrangler dev -c workers/psst-room/wrangler.toml --local --port 8787` (client: `localStorage['psst:server']='ws://localhost:8787'`; Origin `http://localhost:8765` is allowed).
-- **Client** (DOM-free, Node-testable with `tests/helpers/memory-room.mjs`, which runs the real `routing.js`): `net.js` (WebSocket, backoff reconnect, ping/pong clock offset, falls back to the plain broadcast relay when no `welcome` arrives: client-side `to` filter, no hostKey on the wire),
+- **Client** (DOM-free, Node-testable with `tests/helpers/memory-room.mjs`, which runs the real `routing.js`; the generic modules live in `engine/party/` since Pi mal Daumen): `net.js` (WebSocket, backoff reconnect, ping/pong clock offset, falls back to the plain broadcast relay when no `welcome` arrives: client-side `to` filter, no hostKey on the wire),
   `host.js` (host session: lobby, game via unchanged `logic.js`, intent -> logic mapping with role checks, pushes per-role views, persists `psst:mp-host`, resume after reload), `views.js` (`roleOf`, `buildView`: the ONLY place deciding who sees the Karte),
-  `client.js` (guest + `createLocalSession` for the host's own screen), UI: `mp-ui.js` (start/join/lobby/host menu), `mp-views.js` (game screens per role + Anzeige), `mp.css`, `qr.js` + `vendor/qrcode.js` (MIT).
+  `client.js` (guest + `createLocalSession` for the host's own screen), UI: `mp-ui.js` (start/join/lobby/host menu), `mp-views.js` (game screens per role + Anzeige), `mp.css`; generic in `engine/party/`: `net.js`, `client.js`, `qr.js` + `vendor/qrcode.js` (MIT), `widgets.js`, `audio.js`, `confetti.js`.
+- **Game id on join:** `join` carries `game` (`GAME_ID` in each `host.js`); a host rejects another game's guest with `wrong-game`, a join without `game` (old Psst! client) is still accepted by Psst!.
 - **Spielform** `settings.form` = 'teams' (default; old saves without the field) | 'ffa' (Jeder gegen jeden, >=3 players): in `logic.js` every player is a scoring unit (a "team" of one), `turnInfo` has `raters/raterNames`; Wächter = player `1 + (Runde mod (n-1))` places after the Erklärer;
   `richtig(guesser)` scores Erklärer +1 and the named Rater +1 (auto with one Rater), `korrigiere(i,result,guesser)`, `zugAussetzen()`/`tauscheErklaerer(unit)` for absent players. Teams need >=2 players each (`host.check()` -> `suggestFfa`, one-phone `setupProblem()`). Tests: `tests/psst-ffa.test.mjs`, `tests/psst-mp-ffa.test.mjs`.
 - Rules: never put a card into a view of Rater/Zuschauer/Anzeige (`tests/psst-mp-game.test.mjs` checks views and wire frames); intents that depend on the screen carry `ref` (card id / buzz number) so the first valid tap wins;
@@ -236,3 +237,14 @@ Sechstes Spiel, **Klavier-Übungsspiel** für ein ~10-jähriges Mädchen: Androi
 - **Rhythmusmeer** (Inseln 12–15, Doku „Rhythmusmeer“): Pausen `P`, Achtel `:0.5`, punktierte Viertel `:1.5`; `createRun` überspringt Pausen, `createTempoRun` mit Fenstern je Note; `island.tempoGate` + `needsTempo` = Takt-Pflicht; Lieder im echten Rhythmus aus `repertoire.js RHYTHM`.
 - **Zwei-Töne-Probe** (`chord.js`, Doku „Probe: zwei Töne gleichzeitig“): `checkChord(buf, sr, midis, {offsetCents})` prüft bekannte Töne über eigene Teiltöne vs. Nachbartasten (Oktaven = `ambiguous`), `mic.grab()` = 8192-Fenster, Bildschirm `showChordProbe` in den Einstellungen; noch nicht im Spiel verwendet.
 - Regeln: nur gemeinfreie/frei lizenzierte Melodien in eigener Fassung; kein Ton aus dem Tablet, während der Verfolger zuhört; keine Daten an Server; Begleiter (Papagei) hat keinen festen Namen im Code; Bilder: `games/inselmelodie/img/*.webp` (KI-Bilder des Besitzers, Dateiliste und Prompt in `docs/inselmelodie-bilder.md`).
+
+
+
+## Pi mal Daumen (games/pimaldaumen, Spec + Umsetzung: docs/pimaldaumen.md, Begriffe: GLOSSARY.md)
+Party-Schätzspiel, jeder am eigenen Handy über denselben Spielraum-Worker wie Psst! (`engine/party/`), optional eine Anzeige. Kein `engine/kit`.
+- `logic.js` (pure Zustandsmaschine `hinweis -> geheim -> diskussion (coop) | nachjustieren (ffa) -> aufloesung`, Wertung, Reihenfolge, Paarwahl), `tune.js` (Zonen, Uhren), `data/pole.js` (Pol-Paare),
+  `views.js` (`buildView` = die EINZIGE Stelle, die über Sichtbarkeit entscheidet: Ziel nur für den Hinweisgeber bis zur Auflösung, fremde Geheimtipps erst ab der Punktwolke, nachjustierte Tipps erst bei der Auflösung),
+  `host.js` (`GAME_ID = 'pimaldaumen'`, Intents mit Rollenprüfung und `ref`), `scale.js` (Linie/Feld-SVG), `play-view.js`, `ui.js`, `help.js` (Anleitung), `store.js` (Schlüssel `pimaldaumen:*`).
+- Tests: `tests/pimaldaumen-logic.test.mjs`, `tests/pimaldaumen-mp.test.mjs` (Geheimhaltung in allen Frames). Neue Intents nur mit Rollenprüfung + Test.
+- Hub-Status `beta` (spielbar mit Abzeichen „Testversion“) bis nach dem ersten echten Spielabend.
+

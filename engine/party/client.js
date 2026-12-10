@@ -1,5 +1,5 @@
-// Psst! multiplayer: a guest device (Spieler or Anzeige). Joins the host's room, keeps the latest VIEW pushed by the host and sends intents.
-// DOM-free. `createLocalSession(host)` gives the host's own screen the same interface.
+// Party games (Psst!, Pi mal Daumen): a guest device (Spieler or Anzeige). Joins the host's room, keeps the latest VIEW pushed by the host and sends intents.
+// `join` carries the game id (`game`), so a host can turn away a guest of another game that uses the same room server. DOM-free. `createLocalSession(host)` gives the host's own screen the same interface.
 import { remainingMs } from './net.js';
 
 const err = (code) => Object.assign(new Error(code), { code });
@@ -78,7 +78,7 @@ export function createClient({ net, now = () => Date.now(), retryMs = 1500, prob
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
-    /** Ask the host about the room (teams, running?). Rejects with code not-found | no-host | full. */
+    /** Ask the host about the room (game id, running?, game specific fields). Rejects with code not-found | no-host | full. */
     probe({ timeout = 6000 } = {}) {
       return new Promise((resolve, reject) => {
         const t0 = now();
@@ -101,9 +101,10 @@ export function createClient({ net, now = () => Date.now(), retryMs = 1500, prob
         attempt();
       });
     },
-    /** @param {{name?:string, team?:number|'random'|null, kind?:'player'|'display'}} args */
+    /** @param {{name?:string, team?:number|'random'|null, kind?:'player'|'display', game?:string}} args */
     join(args) {
       joinArgs = { name: args.name || '', team: args.team ?? null, kind: args.kind === 'display' ? 'display' : 'player' };
+      if (args.game) joinArgs.game = String(args.game);
       st.stage = 'joining';
       st.reason = null;
       sendJoin();

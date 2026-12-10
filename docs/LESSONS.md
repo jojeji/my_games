@@ -131,6 +131,13 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Tests: `client.act()` meldet nur „gesendet“**, nicht „angenommen“. Rollenprüfungen deshalb über `host.intentFrom(id, …)` (liefert false) plus Zustandsvergleich über den Draht. Ein Gerät dauerhaft offline: `net.close()`; `room.drop()` verbindet sich von selbst wieder.
 - **Sticky-Fußleiste mit Verlauf**: Ein Hinweistext in der halbtransparenten Zone liegt auf der Liste dahinter und ist unlesbar (Playwright-Screenshot der Lobby). Fußleisten mit Hinweis/Fehler bekommen einen deckenden Hintergrund.
 
+## Nachtrag: Pi mal Daumen (zweites Online-Partyspiel)
+- Zwei Spiele auf demselben Raum-Worker brauchen eine **Spielkennung im `join`**, sonst landet ein Gast mit dem Code eines anderen Spiels in einer Lobby, die er nicht versteht. Alte Clients ohne Kennung weiter annehmen (Worker deployt von `main`).
+- Gemeinsame Teile erst herausziehen, wenn der zweite Nutzer existiert: Transport, Gast, QR, Widgets, Töne passten 1:1; Host und Ansichten sind spielspezifisch geblieben.
+- Live-Regler (einer zieht, alle sehen zu): kleines `{t:'pos'}`-Frame an alle, volle Ansicht gedrosselt hinterher. Sonst flackert der Regler beim Ziehenden, weil ältere volle Ansichten seine Position überschreiben (während des Ziehens eingehende Positionen ignorieren).
+- Feld (zwei Achsen) auf 360×740: das quadratische SVG muss nach der Höhe begrenzt werden (`max-width: min(520px, 100dvh - 470px)`), sonst verschwinden die x-Pole unter der Aktionsleiste.
+- Mengentexte immer mit Singular prüfen („1 Punkt“): fällt erst im Durchlauf mit wenigen Spielern auf.
+
 ## Nachtrag: Replikator Paket 0 (Messungen mit `tools/runlength-replikator.mjs`, `tools/simulate.mjs --offline`)
 - **Laufdauer Replikator ist gesund, die Hypothese „Softcap drückt zu Mikro-Läufen“ stimmte nicht.** Der Materie-Ertrag wächst mit hohem Polynomgrad in der Laufzeit (~t^6–9, 8 Stufen),
   Blaupausen pro Sekunde steigen deshalb bis mindestens 20 min Laufdauer; 15–60-s-Läufe liegen bei < 1 % des Optimums. Weil die Blaupausen zusätzlich in die Produktion zurückfließen,

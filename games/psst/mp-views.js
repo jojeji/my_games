@@ -5,8 +5,8 @@
 // `session` = { view, act(t, extra), remaining() -> ms, connection(), isHost, host? } (client.js)
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
-import { sheet } from './widgets.js';
-import { confetti } from './confetti.js';
+import { sheet } from '../../engine/party/widgets.js';
+import { confetti } from '../../engine/party/confetti.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕' };

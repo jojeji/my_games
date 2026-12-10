@@ -1,13 +1,13 @@
 // Psst! multiplayer: screens around the room (start, join, lobby, host menu) and the glue between ui.js, host.js / client.js and mp-views.js.
 // Screens (A.screen): mp-start, mp-packs (rendered by ui.js), mp-join, mp-room (lobby / game / errors).
 import { h } from '../../engine/ui/dom.js';
-import { createNet, createWebSocketTransport, ROOM_SERVER, makeCode, makeClientId, cleanCode, CODE_RE } from './net.js';
-import { createClient, createLocalSession } from './client.js';
-import { createHostSession, MAX_NAME } from './host.js';
+import { createNet, createWebSocketTransport, ROOM_SERVER, makeCode, makeClientId, cleanCode, CODE_RE } from '../../engine/party/net.js';
+import { createClient, createLocalSession } from '../../engine/party/client.js';
+import { createHostSession, MAX_NAME, GAME_ID } from './host.js';
 import { FFA_MIN } from './logic.js';
 import { createMpViews, viewSignature } from './mp-views.js';
-import { qrSvg } from './qr.js';
-import { topbar, field, switchRow, section, sheet, segmented } from './widgets.js';
+import { qrSvg } from '../../engine/party/qr.js';
+import { topbar, field, switchRow, section, sheet, segmented } from '../../engine/party/widgets.js';
 import { TEAM_COLORS } from './store.js';
 
 const RESUME_MAX_AGE = 3 * 3600 * 1000;
@@ -24,6 +24,7 @@ const JOIN_ERRORS = {
   'no-host': ['Gastgeber nicht erreichbar', 'Der Raum existiert, aber der Gastgeber ist gerade nicht verbunden. Er muss das Spiel offen lassen.'],
   full: ['Der Raum ist voll', 'Es können höchstens 20 Geräte mitspielen.'],
   offline: ['Keine Verbindung', 'Du bist offline oder der Server ist nicht erreichbar.'],
+  'wrong-game': ['Anderes Spiel', 'Dieser Raum gehört zu einem anderen Spiel (z. B. Pi mal Daumen). Öffne den Link oder QR-Code des Gastgebers direkt.'],
 };
 const REJECTED = {
   running: ['Das Spiel läuft schon', 'Neue Spieler können nur vor dem Start beitreten. Warst du schon dabei? Dann tippe auf deinen Namen.'],
@@ -31,6 +32,7 @@ const REJECTED = {
   name: ['Name fehlt', 'Bitte gib einen Namen ein.'],
   kicked: ['Du wurdest entfernt', 'Der Gastgeber hat dich aus dem Raum genommen.'],
   closed: ['Der Raum ist geschlossen', 'Der Gastgeber hat das Spiel beendet.'],
+  'wrong-game': ['Anderes Spiel', 'Dieser Raum gehört zu einem anderen Spiel. Öffne den Link oder QR-Code des Gastgebers direkt.'],
 };
 
 const randomKey = () => {
@@ -253,6 +255,12 @@ export function createMultiplayer(A) {
     client.probe().then(
       (info) => {
         if (M.client !== client) return;
+        if (info.game && info.game !== GAME_ID) {
+          M.join.stage = 'error';
+          M.join.error = 'wrong-game';
+          if (A.screen === 'mp-join') A.render();
+          return;
+        }
         M.join.stage = 'info';
         M.join.info = info;
         if (kind === 'display') return doJoin({ kind: 'display' });
@@ -275,7 +283,7 @@ export function createMultiplayer(A) {
       ss.set('psst:mp-guest', JSON.stringify({ code: M.code, name: args.name, team: args.team ?? null, kind: 'player' }));
     } else ss.set('psst:mp-guest', JSON.stringify({ code: M.code, kind: 'display' }));
     M.session = M.client;
-    M.client.join(args);
+    M.client.join({ ...args, game: GAME_ID });
     A.go('mp-room');
   }
 

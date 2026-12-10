@@ -1,4 +1,4 @@
-// Psst! multiplayer transport: WebSocket to the Cloudflare room (workers/psst-room) with auto-reconnect, heartbeat and clock estimation.
+// Party-game multiplayer transport (shared by Psst! and Pi mal Daumen): WebSocket to the Cloudflare room (workers/psst-room) with auto-reconnect, heartbeat and clock estimation.
 // DOM-free apart from optional browser events, so Node tests can drive it with an in-memory transport (tests/helpers/memory-room.mjs).
 //
 // Envelope: { to?: "<clientId>" | "host" | "all", t: "<type>", ...payload }; the room adds `from`.

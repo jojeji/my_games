@@ -5,7 +5,7 @@
 // Messages host -> devices (always with `to` = one concrete client id, so the Karte never goes to a device that may not see it):
 //   view {epoch, seq, view}      the device's current screen model (views.js)
 //   info {teams, running, rejoin, full}   answer to `info`
-//   rejected {reason}            full | running | name | kicked
+//   rejected {reason}            full | running | name | kicked | wrong-game
 //   pong / host-hello / room-closed
 // Messages devices -> host: join {name, team, kind}, info, leave, resync, ping, and the game intents
 //   bereit, richtig, ueberspringen, buzzer, buzzer-bestaetigen, einspruch-weiter, einspruch-neu, pause, fortsetzen,
@@ -18,6 +18,7 @@ import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MA
 import { buildView, roleOf, idOfName, weiterWho, isFfa } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
+export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games share the room server; a join without `game` is an older Psst! client
 export const MAX_NAME = 16;
 const OFFLINE_MS = 12000; // no sign of life (ping) from a device for this long -> shown as offline
 const ERKLAERER_GRACE_MS = 8000; // the Erklärer's device is gone for this long -> the Zug is paused
@@ -146,6 +147,7 @@ export function createHostSession(deps) {
 
   function infoFor() {
     return {
+      game: GAME_ID,
       teams: S.teams.map((t, i) => ({ name: t.name, color: t.color, n: playersOf(i).length })),
       running: S.phase === 'game',
       form: S.settings.form === 'ffa' ? 'ffa' : 'teams',
@@ -156,6 +158,7 @@ export function createHostSession(deps) {
   }
 
   function onJoin(from, msg) {
+    if (msg.game !== undefined && msg.game !== GAME_ID) return reject(from, 'wrong-game');
     const kind = msg.kind === 'display' ? 'display' : 'player';
     let P = S.players[from];
     if (!P) {

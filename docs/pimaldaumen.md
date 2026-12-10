@@ -1,6 +1,6 @@
-# Gefühlt – Skala-Raten für die Runde (Spezifikation)
+# Pi mal Daumen – Skala-Raten für die Runde (Spezifikation)
 
-Arbeitstitel **Gefühlt** („Wie heiß ist eine Sauna? Gefühlt 95.“), id `gefuehlt`, Ordner `games/gefuehlt/`. Name ist offen (siehe Offene Fragen).
+Name **Pi mal Daumen** (Arbeitstitel war „Gefühlt“), id `pimaldaumen`, Ordner `games/pimaldaumen/`. Paket 0 + 1 sind umgesetzt, siehe „Umsetzung“ am Ende.
 Viertes Spiel, zweites Partyspiel nach Psst!. Vorher `docs/LESSONS.md` lesen, besonders die Abschnitte zu Psst! Mehrspieler.
 
 ## Idee in drei Sätzen
@@ -19,7 +19,7 @@ der für sie genau dort liegt. Alle anderen tippen erst geheim, sehen dann die T
 - Nachrichten bis 16 KB: hier unkritisch (Tipps sind Zahlen).
 
 ## Begriffe
-Beim Umsetzen als `games/gefuehlt/GLOSSARY.md` anlegen (Muster `games/psst/GLOSSARY.md`), im Code und UI nur diese Wörter.
+Beim Umsetzen als `games/pimaldaumen/GLOSSARY.md` anlegen (Muster `games/psst/GLOSSARY.md`), im Code und UI nur diese Wörter.
 
 | Begriff | Bedeutung | Nicht verwenden |
 |---|---|---|
@@ -112,7 +112,7 @@ der Nicht-Aktiven, und die naheliegende Team-Mechanik (Gegner wetten auf eine Ri
 
 ## Lobby, Beitritt, Ausfälle (von Psst! übernehmen)
 - Raum erstellen → QR-Code + 5-stelliger Raumcode → Name eingeben → Spieler oder Anzeige. Host spielt selbst mit.
-- **Spielkennung beim Beitritt:** Gemeinsamer Worker heißt gemeinsamer Raumcode-Raum. `join` trägt `game: 'gefuehlt'`, der Host antwortet bei fremder
+- **Spielkennung beim Beitritt:** Gemeinsamer Worker heißt gemeinsamer Raumcode-Raum. `join` trägt `game: 'pimaldaumen'`, der Host antwortet bei fremder
   Kennung mit `error {code:'wrong-game'}` und der Gast sieht „Dieser Raum ist ein Psst!-Spiel“. Psst! bekommt dieselbe Prüfung (`game` fehlt = Psst!, abwärtskompatibel).
   Der Worker bleibt unverändert.
 - Nachzügler treten zwischen zwei Zügen bei und kommen ans Ende der Reihenfolge. Wer geht, fällt aus der Reihenfolge.
@@ -129,7 +129,7 @@ der Nicht-Aktiven, und die naheliegende Team-Mechanik (Gegner wetten auf eine Ri
 ## Inhalt: Pol-Paare
 Das Spiel steht und fällt mit der Qualität der Paare (siehe LESSONS „Kartendaten“: Werkzeug schlägt vor, ein Mensch entscheidet).
 
-**Format** (`games/gefuehlt/data/pole.js`):
+**Format** (`games/pimaldaumen/data/pole.js`):
 `{ id, links, rechts, dim, feld, tags }`, z. B. `{ id:'temp', links:'kalt', rechts:'heiß', dim:'temperatur', feld:true, tags:['alle'] }`.
 - `dim`: die Dimension (Temperatur, Wert, Gefahr …). Zwei Paare mit gleicher `dim` nie im selben Feld und nie in zwei Zügen direkt hintereinander.
 - `feld`: eignet sich als Achse im Feld (eindeutig, kurz, wenig Interpretation).
@@ -195,11 +195,11 @@ Der Psst!-Mehrspieler ist teils allgemein, teils spielspezifisch (geprüft im Co
 - **allgemein**, nach `engine/party/` verschieben: `net.js` (Transport, Reconnect, Uhr-Offset, Raumcode), `client.js` (Gast, `createLocalSession`),
   `qr.js` + `vendor/qrcode.js`, `tests/helpers/memory-room.mjs` bleibt und nutzt das echte `routing.js`. Psst! importiert von dort; alte Pfade nicht als Duplikat behalten.
 - **spielspezifisch**, bleibt bei Psst!: `host.js` (Lobby + Spiel vermischt, 675 Zeilen), `views.js`, `mp-views.js`, `mp-ui.js`.
-- **Bewusst noch keine allgemeine Host-Bibliothek.** Erst den Host von Gefühlt schreiben, dann gemeinsam Benutztes (Spielerliste, Beitritt per Name,
+- **Bewusst noch keine allgemeine Host-Bibliothek.** Erst den Host von Pi mal Daumen schreiben, dann gemeinsam Benutztes (Spielerliste, Beitritt per Name,
   Wiederverbinden, Speichern `*:mp-host`, `host-hello`-Sperre beim Laden) herausziehen. Mit zwei echten Nutzern wird die Grenze richtig, mit einem geraten.
 - Abnahme Paket 0: alle Psst!-Tests grün, Psst! E2E mit `wrangler dev --local` einmal durchgespielt, `node tools/update-precache.mjs`.
 
-### Dateien `games/gefuehlt/`
+### Dateien `games/pimaldaumen/`
 `tune.js` (Zonen, Uhren, Rundenzahl), `data/pole.js`, `logic.js` (DOM-frei: Zustandsmaschine `lobby → zug{hinweis, geheim, wolke, diskussion|nachjustieren, aufloesung} → ende`,
 Wertung, Reihenfolge, Seed-RNG), `views.js` (`roleOf`, `buildView`), `host.js`, `mp-ui.js` (Start/Beitritt/Lobby, aus Psst! abgeleitet), `play-view.js`
 (Skala/Feld als SVG, Regler, Punktwolke, Auflösungs-Animation), `index.html`, `main.js`, `style.css`, `manifest.webmanifest`, `icons/`, `GLOSSARY.md`.
@@ -211,15 +211,15 @@ Kein `engine/kit` (kein Inkrementalspiel), nur `engine/ui/dom.js`, `toast.js`, `
 Live-Regler: der Host verteilt die Sprecher-Position als kleines Frame `{t:'pos', v}` an alle, nicht als volle Ansicht.
 
 ### Speichern
-Host-Zustand `gefuehlt:mp-host` (Fortsetzen nach Reload), Rekorde und zuletzt gespielte Paare in `gefuehlt:local`. Kein `def.version`/Migration nötig, solange es
+Host-Zustand `pimaldaumen:mp-host` (Fortsetzen nach Reload), Rekorde und zuletzt gespielte Paare in `pimaldaumen:local`. Kein `def.version`/Migration nötig, solange es
 nur diese zwei Schlüssel gibt; bei Formatänderung trotzdem eine Versionsnummer im Objekt führen.
 
 ## Tests (Deploy-Sperre wie bei Psst!)
-- `tests/gefuehlt-logic.test.mjs`: Zonen (Grenzwerte inkl. Feld), Standhaft-Bonus, Hinweisgeber-Schnitt, Reihenfolge (jeder genau einmal pro Runde, n = 3..12),
+- `tests/pimaldaumen-logic.test.mjs`: Zonen (Grenzwerte inkl. Feld), Standhaft-Bonus, Hinweisgeber-Schnitt, Reihenfolge (jeder genau einmal pro Runde, n = 3..12),
   Sprecher-Wechsel, Paare (kein gleiches `dim` im Feld oder direkt hintereinander, keine Wiederholung im Spiel), Nachzügler/Abgang, „Zug ungültig“.
-- `tests/gefuehlt-mp.test.mjs` (mit `memory-room`): kompletter Zug mit 4 Geräten + Anzeige, **Ziel und fremde Geheimtipps in keiner Ansicht und keinem Frame** vor der jeweiligen Phase,
+- `tests/pimaldaumen-mp.test.mjs` (mit `memory-room`): kompletter Zug mit 4 Geräten + Anzeige, **Ziel und fremde Geheimtipps in keiner Ansicht und keinem Frame** vor der jeweiligen Phase,
   Rollenprüfung jeder Nachricht (`host.intentFrom` liefert false), veraltete `ref`, Host-Reload mitten im Zug, `wrong-game` beim Psst!-Beitritt.
-- `tests/gefuehlt-pole.test.mjs`: Format, eindeutige IDs, Länge der Pole, Mindestmengen je Tag und `feld`, keine doppelten Paare (auch vertauscht).
+- `tests/pimaldaumen-pole.test.mjs`: Format, eindeutige IDs, Länge der Pole, Mindestmengen je Tag und `feld`, keine doppelten Paare (auch vertauscht).
 - Playwright bei 390×844 **und** 360×740: Hinweisgeber, Rater, Sprecher, Anzeige, Auflösung, Feld. Screenshots selbst ansehen.
 
 ## Pakete
@@ -240,8 +240,19 @@ Notizbogen für den ersten Abend (Ergebnisse als Nachtrag in LESSONS.md):
 Mit einem Handy entfällt der Geheimtipp (alle sehen dasselbe Display), also genau das eigene Element. Übrig bliebe der Genre-Standard.
 Wenn er später gewünscht ist (Hütte ohne Netz): Hinweisgeber schaut, gibt das Handy weiter, Gruppe stellt einen Regler ein; ~1 Tag Aufwand, eigener Einstieg.
 
-## Offene Fragen an den Besitzer
-1. **Name:** „Gefühlt“ oder anders (Vorschläge: „Pi mal Daumen“, „Zwischen den Polen“)?
-2. **Spielform Standard:** Gemeinsam (empfohlen, weniger Konkurrenz am Familientisch) oder Jeder gegen jeden?
-3. **Hinweis tippen:** optional (empfohlen, damit der Rückblick die Hinweise zeigt) oder gar nicht?
-4. **Tags `party` / `ueber-uns`** in Paket 1 oder nur familientauglich starten?
+## Entscheidungen des Besitzers
+1. Name: **Pi mal Daumen**.
+2. Standard-Spielform **Gemeinsam**, „Jeder gegen jeden“ wählbar.
+3. Hinweis **optional eintippen** (Schalter in der Lobby, Standard an).
+4. Party-Paare und „Über uns“: Entscheidung an Claude übergeben -> beide in Paket 1, als Schalter in der Lobby, Standard **aus**.
+
+## Umsetzung (Paket 0 + 1)
+- **Paket 0:** `engine/party/` = `net.js`, `client.js`, `qr.js` + `vendor/`, `widgets.js`, `audio.js`, `confetti.js` (aus Psst! verschoben, Psst! importiert von dort).
+  `join` trägt `game`; ein Host mit anderer Kennung lehnt mit `wrong-game` ab, ein Beitritt ohne Kennung (alter Psst!-Client) wird von Psst! weiter angenommen.
+- **Dateien:** `tune.js`, `data/pole.js` (156 Paare, Tags `alle`/`party`/`uns`, `feld`-Eignung), `logic.js`, `views.js`, `host.js`, `store.js`, `scale.js` (Linie/Feld als SVG),
+  `play-view.js`, `ui.js` (Start, Beitritt, Lobby, Menü), `help.js` (**Anleitung**, Knopf „So geht’s“ auf dem Startbildschirm und im Menü), `main.js`, `style.css`, `GLOSSARY.md`.
+- **Abweichungen von oben:** Die Wolke ist keine eigene Phase: Gemeinsam = `geheim -> diskussion` (Wolke sichtbar), Jeder gegen jeden = `geheim -> nachjustieren`.
+  Nachzügler raten sofort mit und geben ab der nächsten Runde Hinweise. Der Sprecher-Regler läuft als `{t:'pos'}`-Frame, die volle Ansicht folgt gedrosselt (350 ms).
+- **Hub:** Status `beta` (neu in `hub.js`: spielbar mit Abzeichen „Testversion“), bis ein echter Spielabend gelaufen ist; danach `playable`.
+- **Tests:** `tests/pimaldaumen-logic.test.mjs`, `tests/pimaldaumen-mp.test.mjs` (ganzer Zug über das echte `routing.js`, Geheimhaltung in allen Frames, Rollen, `wrong-game`,
+  Nachzügler, Host-Reload, Größe der Ansicht < 14 KB bei 18 Spielern). Browser-Durchlauf mit 4 Handys + Anzeige (390×844) und Jeder gegen jeden/Gemischt bis zum Ende (360×740) ohne Konsolenfehler.

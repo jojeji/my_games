@@ -46,5 +46,13 @@
     "path": "games/inselmelodie/",
     "icon": "games/inselmelodie/icons/icon-192.png",
     "status": "playable"
+  },
+  {
+    "id": "pimaldaumen",
+    "title": "Pi mal Daumen",
+    "description": "Das Schätzspiel für die Runde: Eine Person kennt das Ziel auf der Skala und sagt einen Begriff, alle anderen schätzen geheim und streiten dann. Jeder spielt am eigenen Handy.",
+    "path": "games/pimaldaumen/",
+    "icon": "games/pimaldaumen/icons/icon-192.png",
+    "status": "beta"
   }
 ]

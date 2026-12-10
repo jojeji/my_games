@@ -2,7 +2,7 @@
 import { registerServiceWorker } from '../../engine/pwa.js';
 import { createStore } from './store.js';
 import { createPackStore } from './packs.js';
-import { createFeedback, createWakeLock } from './audio.js';
+import { createFeedback, createWakeLock } from '../../engine/party/audio.js';
 import { mountPsst } from './ui.js';
 
 const store = createStore();

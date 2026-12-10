@@ -1,4 +1,4 @@
-// Sounds (WebAudio, no audio files), vibration and Screen Wake Lock. Everything fails silently.
+// Party games: sounds (WebAudio, no audio files), vibration and Screen Wake Lock. Everything fails silently.
 export function createFeedback(getSettings) {
   let ctx = null;
   const audio = () => {
@@ -68,6 +68,20 @@ export function createFeedback(getSettings) {
       tone(440, 0.5, { type: 'square', gain: 0.14, delay: 0.4 });
       vib([300, 100, 300, 100, 500]);
     },
+    /** Pi mal Daumen: du gibst den Hinweis. */
+    yourTurn: () => {
+      tone(523, 0.12, { type: 'triangle' });
+      tone(784, 0.2, { type: 'triangle', delay: 0.12 });
+      vib([40, 60, 40]);
+    },
+    /** Pi mal Daumen: Geheimtipp beginnt. */
+    go: () => {
+      tone(700, 0.08, { type: 'triangle', gain: 0.12 });
+      vib(15);
+    },
+    /** Pi mal Daumen: Punktwolke erscheint. */
+    reveal: () => tone(440, 0.25, { type: 'sine', gain: 0.14, slideTo: 880 }),
+    miss: () => tone(330, 0.3, { type: 'triangle', gain: 0.12, slideTo: 220 }),
     win: () => {
       [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, { type: 'triangle', delay: i * 0.13 }));
       vib([60, 40, 60]);

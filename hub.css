@@ -11,3 +11,4 @@
 .game-actions .btn { flex: 1; text-decoration: none; }
 .game-card .badge { align-self: center; }
 .game-card.soon { opacity: 0.6; }
+.game-card h2 .badge { margin-left: 8px; vertical-align: middle; font-size: 11px; }

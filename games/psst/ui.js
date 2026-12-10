@@ -4,7 +4,7 @@ import { h } from '../../engine/ui/dom.js';
 import { createToaster } from '../../engine/ui/toast.js';
 import { createDeck, createGame, restoreGame, REPORT_REASONS, UNIT_COLORS, FFA_MIN, FFA_MAX } from './logic.js';
 import { TEAM_COLORS } from './store.js';
-import { topbar, segmented, field, switchRow, stepper, section, sheet } from './widgets.js';
+import { topbar, segmented, field, switchRow, stepper, section, sheet } from '../../engine/party/widgets.js';
 import { createZugView } from './zug-view.js';
 import { createMultiplayer } from './mp-ui.js';
 

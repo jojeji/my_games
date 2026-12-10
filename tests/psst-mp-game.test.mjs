@@ -1,9 +1,9 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startedGame, makeHost, makeGuest, closeAll, createMemoryRoom, until, sleep, WORDS } from './helpers/mp-harness.mjs';
-import { createNet } from '../games/psst/net.js';
+import { createNet } from '../engine/party/net.js';
 import { createHostSession } from '../games/psst/host.js';
-import { createClient } from '../games/psst/client.js';
+import { createClient } from '../engine/party/client.js';
 import { createDeck, mulberry32 } from '../games/psst/logic.js';
 
 after(closeAll);

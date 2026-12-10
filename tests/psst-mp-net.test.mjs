@@ -1,6 +1,6 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createNet, estimateOffset, remainingMs, makeCode, cleanCode, CODE_RE, CODE_ALPHABET } from '../games/psst/net.js';
+import { createNet, estimateOffset, remainingMs, makeCode, cleanCode, CODE_RE, CODE_ALPHABET } from '../engine/party/net.js';
 import { createMemoryRoom, until, sleep } from './helpers/memory-room.mjs';
 import { FAST } from './helpers/mp-harness.mjs';
 

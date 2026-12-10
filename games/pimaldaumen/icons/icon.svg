@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#4f7cff"/><stop offset="1" stop-color="#ff7a45"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="#f6f3ea"/>
+  <rect x="64" y="300" width="384" height="56" rx="28" fill="url(#g)"/>
+  <g stroke="#1d1b2f" stroke-width="8" stroke-linecap="round">
+    <line x1="96" y1="384" x2="96" y2="404"/><line x1="176" y1="384" x2="176" y2="404"/><line x1="256" y1="384" x2="256" y2="420"/><line x1="336" y1="384" x2="336" y2="404"/><line x1="416" y1="384" x2="416" y2="404"/>
+  </g>
+  <line x1="330" y1="190" x2="330" y2="296" stroke="#1d1b2f" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="330" cy="150" r="70" fill="#f4b400" stroke="#1d1b2f" stroke-width="14"/>
+  <text x="330" y="182" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="700" fill="#1d1b2f">π</text>
+</svg>

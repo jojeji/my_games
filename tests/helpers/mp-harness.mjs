@@ -1,6 +1,6 @@
 // Test harness: a host session and several guest clients talking through an in-memory room.
-import { createNet } from '../../games/psst/net.js';
-import { createClient } from '../../games/psst/client.js';
+import { createNet } from '../../engine/party/net.js';
+import { createClient } from '../../engine/party/client.js';
 import { createHostSession } from '../../games/psst/host.js';
 import { createDeck, mulberry32 } from '../../games/psst/logic.js';
 import { createMemoryRoom, until, sleep } from './memory-room.mjs';

@@ -1,5 +1,5 @@
-// Small UI building blocks (DOM helpers on top of engine/ui/dom.js).
-import { h } from '../../engine/ui/dom.js';
+// Party games: small UI building blocks (top bar, segmented choice, switch, stepper, sheet). Styles live in each game's CSS (same class names).
+import { h } from '../ui/dom.js';
 
 export const icon = (name) =>
   ({

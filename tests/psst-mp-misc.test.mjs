@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { qrMatrix, qrSvg } from '../games/psst/qr.js';
+import { qrMatrix, qrSvg } from '../engine/party/qr.js';
 import { roomUrl } from '../games/psst/mp-ui.js';
 import { createStore } from '../games/psst/store.js';
 
@@ -24,7 +24,7 @@ test('QR code: the join link encodes to the module matrix that was verified by d
 });
 
 test('the vendored QR encoder keeps its MIT license file', () => {
-  const lic = readFileSync(new URL('../games/psst/vendor/LICENSE', import.meta.url), 'utf8');
+  const lic = readFileSync(new URL('../engine/party/vendor/LICENSE', import.meta.url), 'utf8');
   assert.match(lic, /MIT/);
   assert.match(lic, /Kazuhiko Arase/);
 });
@@ -49,9 +49,31 @@ test('store keeps the multiplayer host snapshot and name apart from the one-phon
 });
 
 test('multiplayer sources use relative paths only and no CDN', () => {
-  for (const f of ['net.js', 'client.js', 'host.js', 'views.js', 'mp-ui.js', 'mp-views.js', 'qr.js', 'mp.css', 'index.html']) {
+  for (const f of ['../../engine/party/net.js', '../../engine/party/client.js', '../../engine/party/qr.js', 'host.js', 'views.js', 'mp-ui.js', 'mp-views.js', 'mp.css', 'index.html']) {
     const t = readFileSync(new URL('../games/psst/' + f, import.meta.url), 'utf8');
     assert.ok(!/(?:src|href)="\//.test(t), f);
     assert.ok(!/cdn\.|unpkg|jsdelivr/.test(t), f + ' loads from a CDN');
   }
+});
+
+test('a guest of another party game is turned away, an old Psst! client without game id is not', async () => {
+  const { createMemoryRoom, until } = await import('./helpers/memory-room.mjs');
+  const { makeHost, makeGuest, closeAll } = await import('./helpers/mp-harness.mjs');
+  const room = createMemoryRoom();
+  const H = makeHost(room);
+  H.host.addSelf('Hanna', 0);
+  await until(() => H.net.status === 'online', 1000, 'host online');
+  const a = makeGuest(room, 'guestother001');
+  const b = makeGuest(room, 'guestoldpsst1');
+  await until(() => a.net.status === 'online' && b.net.status === 'online', 1000, 'guests online');
+  const info = await a.client.probe();
+  assert.equal(info.game, 'psst');
+  a.client.join({ name: 'Fremd', game: 'pimaldaumen' });
+  b.client.join({ name: 'Alt', team: 1 });
+  await until(() => a.client.st.stage === 'rejected', 1500, 'rejected');
+  assert.equal(a.client.st.reason, 'wrong-game');
+  await until(() => b.client.view, 1500, 'old client joined');
+  assert.ok(Object.values(H.host.S.players).some((p) => p.name === 'Alt'));
+  assert.ok(!Object.values(H.host.S.players).some((p) => p.name === 'Fremd'));
+  closeAll();
 });

@@ -1,8 +1,8 @@
 // Psst! game screens: handover (bereit), Zug (läuft/pausiert), Zeit um, Zusammenfassung, Punktetafel, Ende.
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints, zugDeltas } from './logic.js';
-import { sheet } from './widgets.js';
-import { confetti } from './confetti.js';
+import { sheet } from '../../engine/party/widgets.js';
+import { confetti } from '../../engine/party/confetti.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕' };
