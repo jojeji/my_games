@@ -149,10 +149,22 @@ warme kräftige Farben, transparenter Hintergrund, 1024×1024, Motiv zentriert m
 
 Dateinamen: `41-insel-lagune`, `42-insel-kolibri`, `43-insel-walzer`, `44-insel-trommel`, `45-sanduhr`, `46-trommel`, `47-spieluhr`, `48-trompete`.
 
-## Stand 2026-12-06: 25 Platzhalter offen
+## Stand 2026-12-06: 25 Platzhalter offen (überholt, siehe unten)
 
 Noch nicht geliefert: 24–48 (Übersicht echt vs. Platzhalter: `docs/inselmelodie-platzhalter.png`). Achtung bei den Platzhaltern:
 die Emoji-Feder ist braun (soll weiß-blau sein), die Biene nicht lila, der Fisch gelb statt türkis; die echten Bilder sollen die
 Notenfarben tragen (B = lila, Fis = türkis). Am einfachsten alle vier Blöcke (24–26, 27–34, 35–40, 41–48) nacheinander im
 ursprünglichen Chat; ist der weg: neuer Chat, Stil-Block vom Anfang + 2–3 vorhandene Bilder (Papagei, Palmeninsel, Truhe) als
 Vorlage hochladen und „im exakt gleichen Stil wie diese Bilder“ dazuschreiben.
+
+## Stand 2026-12-22: 15 von 25 Bildern ersetzt (mit Gemini)
+
+Erzeugt mit Gemini (Bilder erstellen) in einem Chat, mit 8 vorhandenen Motiven als Stilvorlage. Fertig: 24-37 und 42
+(`insel-bruecke`, `kristall`, `kompass`, `insel-wolken`, `insel-blumen`, `insel-riff`, `tier-b-biene`, `tier-fis-fisch`, `feder`,
+`honig`, `perle`, `insel-sterne`, `insel-echo`, `insel-sprung`, `insel-kolibri`). Die Biene trägt Lila (B), der Fisch ist türkis (Fis).
+**Offen (noch Emoji-Platzhalter):** 38 `fernrohr`, 39 `glocke`, 40 `krone`, 41 `insel-lagune`, 43 `insel-walzer`,
+44 `insel-trommel`, 45 `sanduhr`, 46 `trommel`, 47 `spieluhr`, 48 `trompete`.
+
+**Rezept:** Gemini auf einfarbig reines Magenta (#FF00FF) malen lassen, „KEINE dunklen Umrisslinien“ bei jedem
+Bild wiederholen (sonst schleichen sie sich ein), im Motiv kein Magenta. `python3 tools/cutout-inselmelodie.py bild.png ...`
+(braucht numpy, Pillow, scipy) stellt frei, zentriert mit 6 % Rand und schreibt 512er WebP (Qualität 86) nach `/tmp/out`.
