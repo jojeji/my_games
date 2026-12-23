@@ -33,6 +33,10 @@ workflow). Add new findings there when you learn something from sims, saves or p
   `STIMMEN.md` (Stimmen-Bibel), `def.version = 2` mit Migration 1 -> 2 (`chronicle.read/shown`, `hooks.onLoad` -> `Game.storyBackfill()`). `node tools/story-replikator.mjs [--idle]` = Transkript + Lücken; Tests in `tests/replikator-story.test.mjs` (inkl. echtem v1-Spielstand).
   `mountStandardApp` bekommt die Chronik über `options.chronicle = { cast, figures(g), lineText?, defaultWho? }` (Tab Chronik mit Ungelesen-Punkt statt Erfolge-Tab, Erfolge wandern nach „Mehr“, Modals + Blasen); `avatar()` zeichnet `emblem` (SVG-Innenmarkup) statt Foto.
 
+## Replikator (Neufassung, Dezember 2026)
+**`games/replikator` ist ein neues Spiel** (Spec + Messungen: `docs/replikator.md`, zuerst lesen), ohne `engine/kit`, eigene Logik in `logic.js`, Zahlen in `tune.js`, Speicher-ID `replikator2`, Sim `tools/sim-replikator.mjs`, Tests `tests/replikator.test.mjs` + `tests/sim-replikator-neu.test.mjs`.
+Grundregel: abwesend laufen nur Fabrik und Tanks, nie ein Kauf, Reset oder eine Freischaltung. **Alle übrigen Abschnitte dieser Datei über Replikator (Akt II, Karte, Mutationen, `tools/simulate.mjs` ...) meinen die alte Fassung in `games/replikator-klassik`** (nicht im Hub/Precache, Spielstand `replikator` bleibt).
+
 ## Def schema (engine/kit)
 `currencies[{id,name,short?,layer,start}]`, `chains[{id,currency,layer,bundle,bundleMult,tiers[{name,desc,baseCost,costMult,unlock?}]}]` (tier n produces tier n-1,
 cost per purchase = base * costMult^(1/bundle)^owned), `layers[{id,name,plural,verb,layer,currency,basis,formula{threshold,exp,softcap?},mult?,unlockWhen?,blurb}]`

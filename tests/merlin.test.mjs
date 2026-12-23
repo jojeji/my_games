@@ -254,7 +254,7 @@ test('autos: old Merlin save keeps unlocked autos as they were (no re-announce),
 });
 
 test('autos: Replikator keeps its defaults (on, no flag change)', async () => {
-  const { createReplikator } = await import('../games/replikator/logic.js');
+  const { createReplikator } = await import('../games/replikator-klassik/logic.js');
   const g = createReplikator();
   assert.ok(!g.def.autosStartOff);
   assert.ok(g.def.autos.filter((a) => a.kind !== 'prestige' && !['auto_map', 'auto_genom', 'auto_befehl'].includes(a.id)).every((a) => g.state.auto[a.id].on === true));

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSim, loadSaveFile } from '../tools/simulate.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 
 const FIXTURE = new URL('./fixtures/replikator-end-v1.json', import.meta.url).pathname;
 const every = 8 * 3600;

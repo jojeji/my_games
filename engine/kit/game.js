@@ -1,7 +1,7 @@
 // Generic, DOM-free game model driven by a declarative definition ("def").
 // Subsystems: currencies, tiered generators, upgrades/research, prestige layers,
 // milestones, challenges, achievements, story, autobuyers.
-// A game provides data plus a few hook functions (see games/replikator/def.js).
+// A game provides data plus a few hook functions (see games/replikator-klassik/def.js).
 import { D, ZERO, ONE, Decimal } from '../decimal.js';
 import { mergeDefaults } from '../save.js';
 import { createState } from './state.js';

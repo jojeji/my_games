@@ -9,11 +9,11 @@
 //
 //   node tools/mutations-replikator.mjs [--hours 3.5] [--seeds 1,2] [--starts fixture,fresh] [--only id,id] [--dt 2] [--offline]
 import { pathToFileURL } from 'node:url';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { parse, stringify } from '../engine/save.js';
 import { D } from '../engine/decimal.js';
-import { TUNE as T } from '../games/replikator/tune.js';
-import * as M from '../games/replikator/mutations.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
+import * as M from '../games/replikator-klassik/mutations.js';
 import { runSim, loadSaveFile } from './simulate.mjs';
 
 const FIXTURE = new URL('../tests/fixtures/replikator-end-v1.json', import.meta.url).pathname;

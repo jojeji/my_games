@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSim, loadSaveFile } from '../tools/simulate.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
-import { MUTATIONS } from '../games/replikator/mutations.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
+import { MUTATIONS } from '../games/replikator-klassik/mutations.js';
 
 const stop = (n) => (g) => g.state.rep2.map.claimed >= n;
 const alone = {}; // with everything on, as played

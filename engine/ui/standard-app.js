@@ -31,7 +31,7 @@ import { formatNumber as fmt, formatCompact, setNotation } from '../format.js';
  *     (segmented switch on top, one layer view at a time; needs at least two visible layer tabs)
  *   chronicle? { cast, figures(g), lineText?(g,line), defaultWho?, castInfo?(g, who) -> { role?, bio? } (overrides for the character card as the story goes on) }  - Chronik for games with def.chronicle: a Chronik tab with unread dot
  *     (it replaces the Erfolge tab, which moves into "Mehr"), story modals for def.story entries with `modal`, chat bubbles for the rest.
- *     cast = { id: { name, role?, color?, side?, bio?, emblem?, img?, sm? } } (see games/replikator/characters.js), figures = ids of the characters met so far.
+ *     cast = { id: { name, role?, color?, side?, bio?, emblem?, img?, sm? } } (see games/replikator-klassik/characters.js), figures = ids of the characters met so far.
  *     Without it the story stays what it was: one toast per entry and a log list in "Mehr".
  */
 export function mountStandardApp({ root, runtime, options, offline }) {

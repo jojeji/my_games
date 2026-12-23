@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { measureLayer, takeAct2Snapshots } from '../tools/runlength-replikator.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 
 const fixture = takeAct2Snapshots('fixture', [0, 10]);
 const fresh = takeAct2Snapshots('fresh', [5]);

@@ -5,9 +5,9 @@
 // casts = how often it was cast, min/cast = minutes of the 10-sector time saved per cast.
 //   node tools/commands-replikator.mjs [--hours 3.5] [--seeds 1,2] [--starts fixture,fresh] [--dt 2] [--offline]
 import { pathToFileURL } from 'node:url';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { D } from '../engine/decimal.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { runSim } from './simulate.mjs';
 import { startSnapshot } from './mutations-replikator.mjs';
 import { parse, stringify } from '../engine/save.js';

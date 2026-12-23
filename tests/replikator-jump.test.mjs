@@ -2,16 +2,16 @@
 // later galaxies, the migration 5 -> 6. Pacing is in sim-replikator-jump.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { act2Game } from './helpers/replikator-act2.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { D } from '../engine/decimal.js';
 import { parse, stringify } from '../engine/save.js';
-import { jumpReady, galaxyCheck, galChoose, galPick, drawOffers } from '../games/replikator/jump.js';
-import { GAL_ORDER, galTrip, galType, galRule, archiveDone, archiveCount, collisionFactor, galBonusText, galRuleLines, migrateToJump } from '../games/replikator/galaxy.js';
-import { jumpPlay, buySeedPlan, globalParts } from '../games/replikator/def.js';
-import { mutSlots } from '../games/replikator/mutations.js';
-import { claim, arrive, claimable, canClaim, mapCells } from '../games/replikator/map.js';
+import { jumpReady, galaxyCheck, galChoose, galPick, drawOffers } from '../games/replikator-klassik/jump.js';
+import { GAL_ORDER, galTrip, galType, galRule, archiveDone, archiveCount, collisionFactor, galBonusText, galRuleLines, migrateToJump } from '../games/replikator-klassik/galaxy.js';
+import { jumpPlay, buySeedPlan, globalParts } from '../games/replikator-klassik/def.js';
+import { mutSlots } from '../games/replikator-klassik/mutations.js';
+import { claim, arrive, claimable, canClaim, mapCells } from '../games/replikator-klassik/map.js';
 import { advance } from '../engine/core.js';
 
 const FIXTURE = new URL('./fixtures/replikator-end-v1.json', import.meta.url).pathname;

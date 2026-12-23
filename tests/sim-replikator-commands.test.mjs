@@ -11,7 +11,7 @@ import { measureAno } from '../tools/anomalies-replikator.mjs';
 import { startSnapshot } from '../tools/mutations-replikator.mjs';
 import { measureLayer } from '../tools/runlength-replikator.mjs';
 import { parse, stringify } from '../engine/save.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 
 const FIXTURE = new URL('./fixtures/replikator-end-v1.json', import.meta.url).pathname;
 const stop = (n) => (g) => g.state.rep2.map.claimed >= n;

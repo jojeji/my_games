@@ -6,8 +6,8 @@
 // 10-sector time saved (Gezeitenwelle, Zeitriss), decades of Sys / QK.
 //   node tools/anomalies-replikator.mjs [--hours 3.5] [--seeds 1,2] [--starts fixture,fresh] [--dt 2]
 import { pathToFileURL } from 'node:url';
-import { createReplikator } from '../games/replikator/logic.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { runSim } from './simulate.mjs';
 import { startSnapshot } from './mutations-replikator.mjs';
 import { parse, stringify } from '../engine/save.js';

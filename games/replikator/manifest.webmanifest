@@ -1,7 +1,7 @@
 {
   "name": "Replikator",
   "short_name": "Replikator",
-  "description": "Selbstreplizierende Sonden erobern die Galaxie – ein Idle-Spiel mit drei Prestige-Ebenen.",
+  "description": "Baue eine Flotte, rüste sie um und brich durch die Barrieren. Ein Idle-Spiel, in dem der Plan zählt.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

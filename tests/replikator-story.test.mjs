@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createReplikator } from '../games/replikator/logic.js';
-import { CAST, isMet, metCast, portrait, P, W } from '../games/replikator/characters.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
+import { CAST, isMet, metCast, portrait, P, W } from '../games/replikator-klassik/characters.js';
 import { createRuntime, advance } from '../engine/core.js';
 import { createStorage } from '../engine/save.js';
 import { runSim } from '../tools/simulate.mjs';
@@ -70,7 +70,7 @@ test('story data: unique ids, chapters and speakers exist, the eight old ids sta
 });
 
 test('names only via characters.js; no Bobiverse terms; house style rules for the texts', () => {
-  const src = readFileSync(new URL('../games/replikator/story.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../games/replikator-klassik/story.js', import.meta.url), 'utf8');
   for (const c of Object.values(CAST)) assert.ok(!src.includes(c.name), 'hard-coded name ' + c.name);
   const g = createReplikator();
   const texts = allText(g).join('\n');
@@ -296,9 +296,9 @@ test('setups are paid off: the register, the Original, the signal, the fragments
 });
 
 test('both endings are reachable, each has its own epilogue and an achievement; the third (both) needs the other ending too', async () => {
-  const { endChoose } = await import('../games/replikator/ending.js');
+  const { endChoose } = await import('../games/replikator-klassik/ending.js');
   const { act2Game } = await import('./helpers/replikator-act2.mjs');
-  const { GAL_ORDER } = await import('../games/replikator/galaxy.js');
+  const { GAL_ORDER } = await import('../games/replikator-klassik/galaxy.js');
   for (const [first, second] of [['merge', 'split'], ['split', 'merge']]) {
     const g = act2Game(1);
     GAL_ORDER.forEach((t) => (g.state.rep2.archive[t] = 1));

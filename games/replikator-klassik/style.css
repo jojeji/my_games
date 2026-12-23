@@ -1,0 +1,149 @@
+/* Replikator theme: deep space, cyan/violet accents. Overrides engine.css variables only. */
+:root {
+  --bg: #080c14;
+  --bg2: #0f1a2e;
+  --surface: #131b2a;
+  --surface2: #1b2639;
+  --accent: #38d6f2;
+  --accent-ink: #03222b;
+  --accent2: #9b8cff;
+}
+
+/* ---------- Akt II: Galaxie tab (map-view.js) ---------- */
+.gal-head { display: flex; flex-direction: column; gap: 2px; }
+.gal-head p { margin: 0; }
+.gal-stat { font-weight: 700; }
+.gal-wrap { width: 100%; }
+.gal-map { display: block; width: 100%; height: auto; max-height: 62vh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.gal-cell { cursor: pointer; outline: none; color: var(--c); }
+.gal-hex { fill: var(--c); fill-opacity: 0.2; stroke: var(--c); stroke-opacity: 0.55; stroke-width: 1.6; transition: fill-opacity 0.2s; }
+.gal-cell.own .gal-hex { fill-opacity: 0.5; stroke-opacity: 1; stroke-width: 2.6; }
+.gal-cell.fog .gal-hex { fill: #1a2234; fill-opacity: 1; stroke: #34415c; stroke-opacity: 1; stroke-width: 1.2; }
+.gal-cell.fog { color: #6f7d99; }
+.gal-cell.echo .gal-hex { fill-opacity: 0.38; stroke-opacity: 1; stroke-width: 2.2; stroke-dasharray: 5 4; }
+.gal-cell.near .gal-hex { stroke-opacity: 0.9; stroke-width: 2.2; stroke-dasharray: 3 3; }
+.gal-cell.can .gal-hex { fill-opacity: 0.34; stroke: var(--accent); stroke-opacity: 1; stroke-width: 3; animation: gal-pulse 1.8s ease-in-out infinite; }
+.gal-cell:focus-visible .gal-hex { stroke: #fff; stroke-width: 3; }
+@keyframes gal-pulse { 50% { stroke-opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .gal-cell.can .gal-hex { animation: none; } }
+.gal-glyph { pointer-events: none; }
+.gal-q { pointer-events: none; fill: #7d8aa3; font-size: 26px; font-weight: 700; }
+.gal-tag { pointer-events: none; fill: var(--c); font-size: 15px; font-weight: 800; letter-spacing: 1px; }
+.gal-hint { margin: 0; }
+.gal-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; }
+.gal-leg { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--c); padding: 3px 8px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border)); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
+.gal-bonus { display: flex; flex-direction: column; gap: 10px; }
+.gal-bonus p { margin: 0; }
+.gal-bonus-row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.gal-bonus-ico { color: var(--c); flex: none; display: inline-flex; }
+.gal-bonus-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.gal-bonus-val { color: var(--c); font-size: 16px; }
+.sector-card { display: flex; flex-direction: column; gap: 6px; }
+.sector-card p { margin: 0; }
+.sector-head { display: flex; align-items: center; gap: 12px; }
+.sector-ico { display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border)); font-size: 26px; }
+.sector-name { font-size: 18px; color: var(--c); }
+.sector-card .mult-list li { flex-wrap: wrap; }
+.sector-card .mult-list li b { text-align: right; font-weight: 600; }
+.sector-why { color: var(--muted); }
+
+.gal-cell.trip .gal-hex { fill-opacity: 0.3; stroke: var(--accent); stroke-opacity: 1; stroke-width: 2.6; stroke-dasharray: 6 4; }
+.gal-ring { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; pointer-events: none; }
+.gal-cell.trip .gal-tag { fill: var(--accent); font-size: 14px; letter-spacing: 0; }
+.gal-trip { font-weight: 700; color: var(--accent); }
+.auto-wait { display: block; margin-top: 6px; }
+
+/* ---------- Akt II: Genom tab (genome-view.js) ---------- */
+.gen-head { display: flex; flex-direction: column; gap: 4px; }
+.gen-head p { margin: 0; }
+.gen-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gen-stat { font-weight: 700; }
+.mut-dots { display: inline-flex; gap: 6px; flex: none; }
+.mut-dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent2); background: transparent; }
+.mut-dots i.on { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+.mut-offer { display: flex; flex-direction: column; gap: 10px; }
+.mut-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.mut-card { display: flex; flex-direction: column; gap: 5px; text-align: left; font: inherit; color: var(--text); padding: 10px 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border)); border-left-width: 5px; background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.mut-card.mut-pick, .mut-card.mut-row { gap: 6px; }
+button.mut-card { cursor: pointer; width: 100%; min-height: 44px; -webkit-tap-highlight-color: transparent; }
+button.mut-card:active { background: color-mix(in srgb, var(--c) 18%, var(--surface)); }
+.mut-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.mut-name { font-size: 16px; }
+.mut-rar { font-size: 11px; font-weight: 700; letter-spacing: 0.3px; color: var(--c); text-transform: uppercase; }
+.mut-line { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.mut-sign { flex: none; width: 14px; font-weight: 800; text-align: center; }
+.mut-good { color: var(--good); }
+.mut-bad { color: var(--bad); }
+.mut-empty, .mut-locked { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 76px; padding: 10px 12px; border-radius: var(--radius); border: 1px dashed var(--border); color: var(--muted); }
+.mut-locked { opacity: 0.75; font-size: 13px; }
+.mut-sub { font-size: 13px; color: var(--muted); }
+.mut-replace { max-height: 62vh; overflow-y: auto; }
+.mut-report { margin: 8px 0 0; font-style: italic; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 380px) { .mut-slots { grid-template-columns: 1fr; } }
+
+/* Paket 4: Sondenbefehle und Anomalien (commands-view.js) */
+.cmd-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cmd-bar .spell-btn { min-height: 56px; }
+.cmd-rate { margin: 0; }
+.ano-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-left: 5px solid var(--accent2); background: color-mix(in srgb, var(--accent2) 9%, var(--surface)); }
+.ano-card.running { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--surface)); }
+.ano-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ano-name { font-size: 16px; }
+.ano-chip { font-size: 11px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; color: var(--accent2); }
+.ano-card.running .ano-chip { color: var(--good); }
+.ano-card p { margin: 0; overflow-wrap: anywhere; }
+.ano-desc { font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+.ano-line { font-size: 14px; line-height: 1.3; }
+.ano-hint { font-size: 12.5px; }
+.ano-risk { color: var(--bad); }
+.ano-left { font-size: 16px; font-weight: 700; }
+.ano-why { color: var(--muted); }
+.ano-wrap { gap: 6px; }
+.ano-last { margin: 0; }
+
+/* ---- Paket 5: Galaxiensprung ---- */
+.gal-jump { margin: 0; color: var(--accent); }
+.gal-card { border-color: color-mix(in srgb, var(--c) 55%, var(--border)); }
+.gal-card-name { color: var(--c); font-size: 17px; }
+.gal-rules { margin: 2px 0 0; padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.gal-choose { display: flex; flex-direction: column; gap: 10px; }
+.gal-choose > p { margin: 0; }
+.gal-choice { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border)); background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.gal-choice p { margin: 0; }
+.gal-choice-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gal-choice-name { color: var(--c); font-size: 18px; }
+.gal-choice-bonus { color: var(--text); }
+.jump-intro { border-color: color-mix(in srgb, var(--c) 55%, var(--border)); display: flex; flex-direction: column; gap: 6px; }
+.jump-intro p { margin: 0; }
+.jump-gal { color: var(--c); font-size: 17px; }
+.jump-seeds { font-weight: 700; }
+.jump-check { list-style: none; margin: 2px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.jump-check li { display: flex; gap: 8px; align-items: baseline; color: var(--muted); }
+.jump-check li[hidden] { display: none; }
+.jump-check li.ok { color: var(--text); }
+.jc-mark { flex: none; width: 1.2em; font-weight: 800; color: #ff7a7a; text-align: center; }
+.jump-check li.ok .jc-mark { color: #5ef2c0; }
+.arch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.arch-row { display: flex; align-items: center; gap: 10px; min-height: 44px; opacity: 0.62; }
+.arch-row.done { opacity: 1; }
+.arch-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--c); background: transparent; }
+.arch-row.done .arch-dot { background: var(--c); }
+.arch-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.arch-state { flex: none; font-size: 12px; color: var(--muted); }
+.arch-row.done .arch-state { color: var(--c); font-weight: 700; }
+
+/* Ende von Akt II (ending-view.js) */
+.end-choose { display: flex; flex-direction: column; gap: 10px; }
+.end-choose > p { margin: 0; }
+.end-ask { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 55%, var(--border)); background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.end-ask .avatar { flex: none; }
+.end-ask-name { color: var(--c); font-size: 13px; }
+.end-ask-text { margin: 2px 0 0; font-style: italic; }
+.end-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 60%, var(--border)); background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.end-card p { margin: 0; }
+.end-name { color: var(--c); font-size: 17px; }
+.end-short { font-weight: 700; }
+.end-confirm { display: flex; flex-direction: column; gap: 8px; }
+.end-confirm p { margin: 0; }
+.end-row.done .arch-state { color: var(--c); }

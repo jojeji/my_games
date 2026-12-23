@@ -8,9 +8,9 @@
 import { pathToFileURL } from 'node:url';
 import { advance } from '../engine/core.js';
 import { runSim, loadSaveFile } from './simulate.mjs';
-import { lineText } from '../games/replikator/characters.js';
-import { CAST } from '../games/replikator/characters.js';
-import { endCount } from '../games/replikator/ending.js';
+import { lineText } from '../games/replikator-klassik/characters.js';
+import { CAST } from '../games/replikator-klassik/characters.js';
+import { endCount } from '../games/replikator-klassik/ending.js';
 
 const hms = (s) => {
   const h = Math.floor(s / 3600);

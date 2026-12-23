@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { createRuntime, advance } from '../engine/core.js';
 import { createStorage } from '../engine/save.js';
 import { D } from '../engine/decimal.js';
