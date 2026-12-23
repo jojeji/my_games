@@ -1,4 +1,5 @@
-# Magenta -> Alpha (Farb-Entmischung), Zuschnitt, 512er WebP
+# Magenta -> Alpha (Farb-Entmischung), Zuschnitt, 512er WebP nach /tmp/out, Kontrollbogen /tmp/w/sheet.png
+#   python3 tools/cutout-inselmelodie.py bild.png ...   (braucht numpy, Pillow, scipy)
 import sys,glob,os
 import numpy as np
 from PIL import Image
@@ -10,6 +11,8 @@ def cut(p):
     # Hintergrund: fast exakte Hintergrundfarbe (auch eingeschlossene Flaechen ab 12 px)
     near=d<26; lab,n=nd.label(near); sz=np.bincount(lab.ravel()); ok=sz>=12; ok[0]=False
     core=ok[lab]
+    # winzige eingeschlossene Luecken: klar magentafarben, egal wie klein
+    core|=((np.minimum(a[...,0],a[...,2])-a[...,1])/(min(bg[0],bg[2])-bg[1])>.55)&(d<110)
     # Randzone: bis 5 px (weiche Schimmer weiter) neben dem Hintergrund
     dist,idx=nd.distance_transform_edt(~core,return_indices=True)
     # Magentaanteil: wie weit liegt G unter min(R,B), relativ zum Hintergrund
@@ -36,7 +39,7 @@ def fit(im):
     ch=[Image.fromarray(p[...,k]).resize((512,512),Image.LANCZOS) for k in range(4)]
     q=np.dstack([np.asarray(k) for k in ch]); A=np.clip(q[...,3:],0,255); q[...,:3]=np.where(A>0,q[...,:3]*255/np.maximum(A,1),0)
     return Image.fromarray(np.dstack([np.clip(q[...,:3],0,255),A]).astype(np.uint8),'RGBA')
-os.makedirs('/tmp/out',exist_ok=True)
+os.makedirs('/tmp/out',exist_ok=True); os.makedirs('/tmp/w',exist_ok=True)
 fs=sys.argv[1:] or sorted(glob.glob('/tmp/raw/*.png')); L=[]
 for p in fs:
     n=os.path.basename(p)[:-4]; im=fit(cut(p)); im.save(f'/tmp/out/{n}.webp',quality=86,method=6); L.append((n,im)); print(n,os.path.getsize(f'/tmp/out/{n}.webp'))

@@ -157,13 +157,13 @@ Notenfarben tragen (B = lila, Fis = türkis). Am einfachsten alle vier Blöcke (
 ursprünglichen Chat; ist der weg: neuer Chat, Stil-Block vom Anfang + 2–3 vorhandene Bilder (Papagei, Palmeninsel, Truhe) als
 Vorlage hochladen und „im exakt gleichen Stil wie diese Bilder“ dazuschreiben.
 
-## Stand 2026-12-22: 15 von 25 Bildern ersetzt (mit Gemini)
+## Stand 2026-12-23: alle 25 Bilder geliefert (mit Gemini)
 
-Erzeugt mit Gemini (Bilder erstellen) in einem Chat, mit 8 vorhandenen Motiven als Stilvorlage. Fertig: 24-37 und 42
-(`insel-bruecke`, `kristall`, `kompass`, `insel-wolken`, `insel-blumen`, `insel-riff`, `tier-b-biene`, `tier-fis-fisch`, `feder`,
-`honig`, `perle`, `insel-sterne`, `insel-echo`, `insel-sprung`, `insel-kolibri`). Die Biene trägt Lila (B), der Fisch ist türkis (Fis).
-**Offen (noch Emoji-Platzhalter):** 38 `fernrohr`, 39 `glocke`, 40 `krone`, 41 `insel-lagune`, 43 `insel-walzer`,
-44 `insel-trommel`, 45 `sanduhr`, 46 `trommel`, 47 `spieluhr`, 48 `trompete`.
+Erzeugt mit Gemini (Bilder erstellen) in einem Chat, mit 8 vorhandenen Motiven als Stilvorlage: 24-48 ersetzen alle
+Platzhalter (512 px WebP, Qualität 86). Die Biene trägt Lila (B), der Fisch ist türkis (Fis), die Feder weiß-blau.
+Frosch (`insel-sprung`) und Kolibri (`insel-kolibri`) tragen auf Wunsch des Besitzers eigene Merkmale (Frisur, T-Shirt bzw.
+Halbzopf, Muschelkette); keine erkennbaren Fotogesichter verwenden, das Repo ist öffentlich.
+`docs/inselmelodie-platzhalter.png` zeigt den alten Stand.
 
 **Rezept:** Gemini auf einfarbig reines Magenta (#FF00FF) malen lassen, „KEINE dunklen Umrisslinien“ bei jedem
 Bild wiederholen (sonst schleichen sie sich ein), im Motiv kein Magenta. `python3 tools/cutout-inselmelodie.py bild.png ...`

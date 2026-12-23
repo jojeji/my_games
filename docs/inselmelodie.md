@@ -180,7 +180,7 @@ Nach „fühlt sich schon gut an, gerne so weiter“ (Besitzer): die nächsten z
   „Hänschen klein mit Echo“, „Ode an die Freude (zwei Hände)“: die Melodie wandert zwischen den Händen, nie beide zugleich.
 - **Karte**: 6 Inseln (`mapgeo.js`, `L` 3450); Sammelstücke Höhlenkristall und Kompass; Abschlussfeier nach der Brückeninsel
   (`p.finale` = Anzahl Inseln bei der letzten Feier: kommen Inseln dazu, gibt es am neuen Ende wieder eine Feier).
-- **Bilder**: Platzhalter für Brückeninsel, Kristall, Kompass (Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung“).
+- **Bilder**: Brückeninsel, Kristall, Kompass (seit 2026-12-23 echt, Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung“).
 - Spieltest (Sonnet-Agent, beide Inseln komplett): Musik, Notenlage, Fingersätze und Tierkarten korrekt. Eingearbeitet: Abschluss-
   feier in 3×2 (sechs Sammelstücke), Rundgang „sieben weiße Tasten“ statt „acht“ und Legendenfarben, neue Karte „Das Mittel-C wohnt
   dazwischen“ (`layout: 'grand'` erzwingt das Klaviersystem), Finger der linken Hand unter der Bass-Zeile, kürzere Notenspiel-Titel,
@@ -245,7 +245,7 @@ Weiter einstimmig, Wartemodus. Jede Insel hat eine eigene **Handlage** der recht
 - Bekannte Lieder in neuer Tonart sind Absicht: Sie kennt die Melodie, neu ist nur die schwarze Taste.
 - Vorzeichen stehen an jeder Note (keine Tonart-Vorzeichnung): einfacher zu lesen; die Vorzeichnung kommt später.
 - Notenfarben Fis türkis (Fisch), B lila (Biene). Schwarze Zieltasten leuchten in der Notenfarbe.
-- Bilder: Platzhalter, Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung 2“.
+- Bilder: seit 2026-12-23 echt, Prompt in `docs/inselmelodie-bilder.md` „Nachlieferung 2“.
 - Tests: `tests/inselmelodie-world.test.mjs` (Lagen, Vorzeichen, Reihenfolge der Noten). Browser: Inseln 6–8 durchgeklickt (1280×800, 390×844), Layout-Prüfung fünf Größen ohne Befund.
 
 ## Tagesaufgaben (2026-11-28)
@@ -293,7 +293,7 @@ Rückmeldung: die Schwester war nach etwa einer Woche am Ende von Insel 8. Neue 
 | 11 Sprungfelsen | Schritt und Sprung lesen (Terz, Quinte, Oktave), großes Notenspiel C4–G5 | Froschhüpfer, Quintenhüpfer, Oktavrakete, Sternschnuppe (eigene) |
 
 - Melodien aus dem Gedächtnis gesetzt und am Notenbild geprüft, nicht an einer Quelle; „When the Saints“ und „Bruder Jakob“ beim Anhören in der App gegenprüfen.
-- Sammelstücke Sternenfernrohr, Echoglocke, Felsenkrone; Bilder sind Emoji-Platzhalter (Prompt: `docs/inselmelodie-bilder.md` „Nachlieferung 3“).
+- Sammelstücke Sternenfernrohr, Echoglocke, Felsenkrone; Bilder seit 2026-12-23 echt (Prompt: `docs/inselmelodie-bilder.md` „Nachlieferung 3“).
 - Tests: `tests/inselmelodie-world.test.mjs` (Fingersatz-Syntax, Echo-Motive). Browser: Karte mit Freischaltung, Tour, Leiter, Echo-Runde bis zum Ergebnis; Layout-Prüfung fünf Größen ohne Befund.
 
 ## Meisterschaft, Stufen, Statistik (2026-12-05)
@@ -338,7 +338,7 @@ Notenschrift: Pausen `P`, `P:2`, `P:0.5`, Achtel `:0.5`, punktierte Viertel `:1.
 
 - **Takt-Pflicht** (`island.tempoGate`, `session.js needsTempo`): ein Stück zählt für die Meisterschaft erst mit ≥ 2 Sternen im Wartemodus UND „Im Takt langsam“ ≥ 2; der Trittstein öffnet nach dem Wartemodus direkt den Takt-Modus. Ohne Zeit ergibt Rhythmus keinen Sinn; die Mikrofon-Verzögerung des Tablets ist weiter ungemessen (siehe Tempo-Abschnitt).
 - Zuordnung der Lieder: `tools/repertoire-inselmelodie.mjs` (Export `RHYTHM`): Lied im echten Rhythmus, wenn alle Werte darstellbar sind (Noten 0,5/1/1,5/2/3/4, Pausen 0,5/1/2/4), nach dem schwersten Neuen: Punktierung → 15, 3/4 oder Auftakt → 14, Achtel → 13, nur Pausen → 12; Tonart mit Noten bis Insel 11, Tastatur G3–G5, möglichst in der C-Lage; die kürzesten vier werden Aufgaben, der Rest Bucht.
-- Bilder: Emoji-Platzhalter (Lagune, Kolibri, Walzer, Trommel; Sanduhr, Trommel, Spieluhr, Trompete).
+- Bilder: seit 2026-12-23 echt (Lagune, Kolibri, Walzer, Trommel; Sanduhr, Trommel, Spieluhr, Trompete).
 
 ## Probe: zwei Töne gleichzeitig (2026-12-06)
 
