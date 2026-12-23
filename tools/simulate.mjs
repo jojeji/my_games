@@ -25,11 +25,11 @@ import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { advance } from '../engine/core.js';
 import { createSaveStore } from '../engine/save.js';
-import { createReplikator } from '../games/replikator/logic.js';
-import { chPower, buyRepUpgrades, mapAutoClaim, singularityHeld, mutAutoGenom, chooseAnomaly, jumpPlay, buySeedPlan } from '../games/replikator/def.js';
-import { MUT_BY_ID, RARITY } from '../games/replikator/mutations.js';
-import { endPlay, endAvailable } from '../games/replikator/ending.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
+import { chPower, buyRepUpgrades, mapAutoClaim, singularityHeld, mutAutoGenom, chooseAnomaly, jumpPlay, buySeedPlan } from '../games/replikator-klassik/def.js';
+import { MUT_BY_ID, RARITY } from '../games/replikator-klassik/mutations.js';
+import { endPlay, endAvailable } from '../games/replikator-klassik/ending.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { formatNumber as f, formatDuration } from '../engine/format.js';
 
 const RESEARCH_ORDER = ['kern', 'b_ernte', 'c_auto', 'a_dichte', 'b_kosten', 'a_fluss', 'd_pruef', 'a_schmiede', 'c_schnell', 'c_zeit', 'z_horizont'];

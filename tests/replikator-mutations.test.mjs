@@ -1,20 +1,20 @@
-// Replikator Akt II, Paket 3: Mutationen (games/replikator/mutations.js). Offers charge by play time, genome slots, replacing, effects,
+// Replikator Akt II, Paket 3: Mutationen (games/replikator-klassik/mutations.js). Offers charge by play time, genome slots, replacing, effects,
 // migration 3 -> 4 with the real end-of-v1 save, Auto-Genom = the sim's choice, and the story thread.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createReplikator } from '../games/replikator/logic.js';
-import { globalParts, mutChoose, mutAutoGenom, mutObjective } from '../games/replikator/def.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
+import { globalParts, mutChoose, mutAutoGenom, mutObjective } from '../games/replikator-klassik/def.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { advance, createRuntime } from '../engine/core.js';
 import { createStorage, parse, stringify } from '../engine/save.js';
 import { D } from '../engine/decimal.js';
-import { generateMap, claim, arrive, claimable, canClaim } from '../games/replikator/map.js';
+import { generateMap, claim, arrive, claimable, canClaim } from '../games/replikator-klassik/map.js';
 import {
   MUTATIONS, MUT_BY_ID, RARITY, drawCards, mutState, mutSlots, mutUnlocked, mutTick, mutTake, mutDiscard, mutNextIn, mutInterval, mutGain, mutCostDiv,
   mutBundle, mutMapCost, mutTrip, mutOfferRate, mutOptions, mutGainParts, mutAdj, mutCmdRate,
-} from '../games/replikator/mutations.js';
-import { claimCost, tripSecs, typeMult, sectorMult } from '../games/replikator/map.js';
+} from '../games/replikator-klassik/mutations.js';
+import { claimCost, tripSecs, typeMult, sectorMult } from '../games/replikator-klassik/map.js';
 import { loadSaveFile } from '../tools/simulate.mjs';
 
 const FIXTURE = new URL('./fixtures/replikator-end-v1.json', import.meta.url).pathname;

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runSim, loadSaveFile, SIM_SEED } from '../tools/simulate.mjs';
-import { GAL_ORDER } from '../games/replikator/galaxy.js';
+import { GAL_ORDER } from '../games/replikator-klassik/galaxy.js';
 
 const FIXTURE = new URL('./fixtures/replikator-end-v1.json', import.meta.url).pathname;
 const H = 3600;

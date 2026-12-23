@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { announceAutoUnlocks } from '../engine/ui/auto-hints.js';
 import { createBus, createRuntime } from '../engine/core.js';
 import { createStorage } from '../engine/save.js';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 
 const wait = () => new Promise((r) => setTimeout(r, 5));
 const setup = (offline) => {

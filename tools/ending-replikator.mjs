@@ -7,7 +7,7 @@
 // Rows: none / merge / split / both. `Gal n` = hours from the start of galaxy n to the jump; `Summe` = hours until galaxy `--galaxies` is left; `vs. ohne` = share of the "none" time.
 import { pathToFileURL } from 'node:url';
 import { runSim, loadSaveFile } from './simulate.mjs';
-import { endCount } from '../games/replikator/ending.js';
+import { endCount } from '../games/replikator-klassik/ending.js';
 
 const VARIANTS = [['ohne', []], ['merge', ['merge']], ['split', ['split']], ['beide', ['merge', 'split']]];
 

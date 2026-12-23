@@ -1,16 +1,16 @@
-// Replikator Akt II, Paket 4: Sondenbefehle (games/replikator/commands.js), their auto, Pulsar charging, the mutation Sonnenhunger
+// Replikator Akt II, Paket 4: Sondenbefehle (games/replikator-klassik/commands.js), their auto, Pulsar charging, the mutation Sonnenhunger
 // and the sector bonuses of the map after the softcap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { act2Game, startTrip } from './helpers/replikator-act2.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { D } from '../engine/decimal.js';
 import { advance } from '../engine/core.js';
-import { claim, arrive, claimable, canClaim, tripOf, isVisible, mapCells, gainMult, mapGain, ownedOfType } from '../games/replikator/map.js';
-import { cmdRate, cmdUnlocked, cmdTick, cmdGain, pulsarRate, sonnenwindAmount, scanCut, COMMANDS } from '../games/replikator/commands.js';
-import { MUTATIONS, mutCmdRate, mutExtra } from '../games/replikator/mutations.js';
-import { mapObjective, repObjective, postGain } from '../games/replikator/def.js';
+import { claim, arrive, claimable, canClaim, tripOf, isVisible, mapCells, gainMult, mapGain, ownedOfType } from '../games/replikator-klassik/map.js';
+import { cmdRate, cmdUnlocked, cmdTick, cmdGain, pulsarRate, sonnenwindAmount, scanCut, COMMANDS } from '../games/replikator-klassik/commands.js';
+import { MUTATIONS, mutCmdRate, mutExtra } from '../games/replikator-klassik/mutations.js';
+import { mapObjective, repObjective, postGain } from '../games/replikator-klassik/def.js';
 
 const ripe = (g) => {
   for (const l of ['replication', 'expansion', 'singularity']) g.state.layers[l].runTime = 1e5;

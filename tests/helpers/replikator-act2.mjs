@@ -1,6 +1,6 @@
 // Shared setup for the Replikator Akt II tests (commands, anomalies): a game that is in Akt II with a seeded map, without the sim.
-import { createReplikator } from '../../games/replikator/logic.js';
-import { generateMap, claim, arrive, claimable, canClaim } from '../../games/replikator/map.js';
+import { createReplikator } from '../../games/replikator-klassik/logic.js';
+import { generateMap, claim, arrive, claimable, canClaim } from '../../games/replikator-klassik/map.js';
 import assert from 'node:assert/strict';
 
 /** Akt II game with `n` sectors claimed (arrived at once), rich in Sternsysteme. `types`: force the type of every claimable cell. */

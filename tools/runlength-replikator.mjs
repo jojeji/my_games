@@ -8,7 +8,7 @@
 //    prestige currency gained per second (up to the last completed run, over the same time window for every L),
 // 3. prints gain/s relative to the best length and the optimum per phase.
 import { pathToFileURL } from 'node:url';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { parse, stringify } from '../engine/save.js';
 import { runSim, loadSaveFile } from './simulate.mjs';
 

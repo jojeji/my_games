@@ -1,19 +1,19 @@
-// Replikator Akt II, Paket 4: Anomalien (games/replikator/anomalies.js). Sources, determinism, waiting, the six types with their effects and rewards,
+// Replikator Akt II, Paket 4: Anomalien (games/replikator-klassik/anomalies.js). Sources, determinism, waiting, the six types with their effects and rewards,
 // the sim's decision, the story entries, migration 4 -> 5 with the real save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createReplikator } from '../games/replikator/logic.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
 import { act2Game, startTrip } from './helpers/replikator-act2.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { D } from '../engine/decimal.js';
 import { advance, createRuntime } from '../engine/core.js';
 import { createStorage, parse, stringify } from '../engine/save.js';
-import { claim, arrive, claimable, canClaim, tripOf, echoStart, mapCells, echoSighted } from '../games/replikator/map.js';
-import { ANOMALIES, ANO_BY_ID, anoPending, anoRunning, anoStart, anoCanStart, anoChoose, anoWorth, anoGain, anoGainParts, anoTripSpeed, anoTierMult, FRAGMENTS, migrateToAno, anoSeedFrom } from '../games/replikator/anomalies.js';
-import { mutUnlocked, mutDiscard, RARITY_ORDER, MUT_BY_ID } from '../games/replikator/mutations.js';
-import { postGain } from '../games/replikator/def.js';
-import { STORY } from '../games/replikator/story.js';
+import { claim, arrive, claimable, canClaim, tripOf, echoStart, mapCells, echoSighted } from '../games/replikator-klassik/map.js';
+import { ANOMALIES, ANO_BY_ID, anoPending, anoRunning, anoStart, anoCanStart, anoChoose, anoWorth, anoGain, anoGainParts, anoTripSpeed, anoTierMult, FRAGMENTS, migrateToAno, anoSeedFrom } from '../games/replikator-klassik/anomalies.js';
+import { mutUnlocked, mutDiscard, RARITY_ORDER, MUT_BY_ID } from '../games/replikator-klassik/mutations.js';
+import { postGain } from '../games/replikator-klassik/def.js';
+import { STORY } from '../games/replikator-klassik/story.js';
 
 const FIXTURE_TEXT = readFileSync(new URL('./fixtures/replikator-end-v1.json', import.meta.url), 'utf8');
 const mem = () => {

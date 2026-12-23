@@ -168,7 +168,7 @@ export function buildSettingsPanel(ctx) {
   for (const l of g.def.layers || []) {
     confirms.append(toggleRow(`${l.name}: vorher fragen`, () => s().confirm[l.id], (v) => (s().confirm[l.id] = v)));
   }
-  el.append(confirms);
+  if ((g.def.layers || []).length) el.append(confirms);
 
   const data = h('div', { class: 'stack' }, h('h3', { class: 'section-title', text: 'Spielstand' }));
   const storageNote = h('p', { class: 'muted warn', hidden: true, text: 'Hinweis: Der Browser-Speicher ist nicht verfügbar (privater Modus?). Fortschritt geht beim Schließen verloren – exportiere regelmäßig!' });

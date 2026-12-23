@@ -1,11 +1,11 @@
-// Replikator Akt II, Paket 2: Galaxiekarte (games/replikator/map.js). Generation, fog, adjacency, cost, the Echo's occupation rule,
+// Replikator Akt II, Paket 2: Galaxiekarte (games/replikator-klassik/map.js). Generation, fog, adjacency, cost, the Echo's occupation rule,
 // Akt II entry, migration 2 -> 3 with the real end-of-v1 save, Auto-Erkundung and the map story entries.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createReplikator } from '../games/replikator/logic.js';
-import { globalParts, mapAutoClaim, repObjective, mapObjective } from '../games/replikator/def.js';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { createReplikator } from '../games/replikator-klassik/logic.js';
+import { globalParts, mapAutoClaim, repObjective, mapObjective } from '../games/replikator-klassik/def.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 import { D } from '../engine/decimal.js';
 import { advance, createRuntime } from '../engine/core.js';
 import { createStorage, parse, stringify } from '../engine/save.js';
@@ -13,7 +13,7 @@ import { rngRoll, rngInt } from '../engine/kit/rng.js';
 import {
   generateMap, hexDisc, hexDist, neighbors, isVisible, canClaim, claim, claimCost, claimable, costLog, claimedCount, occupiedCount, freeCount,
   echoChoice, echoSighted, arrive, tripOf, tripSecs, holdSingularity, gainMult, typeMult, sectorMult, sameNeighbors, act2Check, bonusRows, bestClaim, SECTOR, RUIN_VARIANTS,
-} from '../games/replikator/map.js';
+} from '../games/replikator-klassik/map.js';
 
 const FIXTURE_TEXT = readFileSync(new URL('./fixtures/replikator-end-v1.json', import.meta.url), 'utf8');
 const FIXTURE_T = JSON.parse(FIXTURE_TEXT).t;
@@ -498,7 +498,7 @@ test('Auto-Erkundung: starts off, unlocks with 6 claimed sectors, claims the bes
   // the sim's player calls the very same function
   const sim = readFileSync(new URL('../tools/simulate.mjs', import.meta.url), 'utf8');
   assert.match(sim, /mapAutoClaim\(g\)/);
-  assert.match(sim, /import \{[^}]*mapAutoClaim[^}]*\} from '\.\.\/games\/replikator\/def\.js'/);
+  assert.match(sim, /import \{[^}]*mapAutoClaim[^}]*\} from '\.\.\/games\/replikator-klassik\/def\.js'/);
 });
 
 test('the best sector is the one with the largest rise of the objective (same-type neighbours beat a lone sector)', () => {

@@ -2,16 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { act2Game } from './helpers/replikator-act2.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
-import { GAL_ORDER } from '../games/replikator/galaxy.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
+import { GAL_ORDER } from '../games/replikator-klassik/galaxy.js';
 import {
   endAvailable, endPending, endChoose, endOptions, endSecond, endJumpsLeft, endHas, endCount, endTrip, endGain, endPlay, endState, migrateToEnd,
-} from '../games/replikator/ending.js';
-import { claim, arrive, claimable, canClaim, mapCells, tripSecs, claimCost, paidCount, claimedCount, applyEnding, echoSighted, occupiedCount } from '../games/replikator/map.js';
-import { generateMap } from '../games/replikator/map.js';
-import { galChoose } from '../games/replikator/jump.js';
-import { jumpReady } from '../games/replikator/jump.js';
-import { postGain } from '../games/replikator/def.js';
+} from '../games/replikator-klassik/ending.js';
+import { claim, arrive, claimable, canClaim, mapCells, tripSecs, claimCost, paidCount, claimedCount, applyEnding, echoSighted, occupiedCount } from '../games/replikator-klassik/map.js';
+import { generateMap } from '../games/replikator-klassik/map.js';
+import { galChoose } from '../games/replikator-klassik/jump.js';
+import { jumpReady } from '../games/replikator-klassik/jump.js';
+import { postGain } from '../games/replikator-klassik/def.js';
 import { advance } from '../engine/core.js';
 
 const finishArchive = (g, n = GAL_ORDER.length) => GAL_ORDER.slice(0, n).forEach((t, k) => (g.state.rep2.archive[t] = 100 + k));
@@ -229,7 +229,7 @@ test('save: version 7, the migration 6 -> 7 changes nothing but the number; the 
 });
 
 /* ---------------- Echo-Resonanz ---------------- */
-import { MUT_BY_ID, mutTick, mutGainParts, mutTrip, ECHO_SPEAKS, echoSpoke, mutAddOffer } from '../games/replikator/mutations.js';
+import { MUT_BY_ID, mutTick, mutGainParts, mutTrip, ECHO_SPEAKS, echoSpoke, mutAddOffer } from '../games/replikator-klassik/mutations.js';
 
 test('Echo-Resonanz: a rare mutation that is only offered after the Echo has spoken; gains of Blaupausen and Sternsysteme up, trips slower', () => {
   const m = MUT_BY_ID.echoresonanz;

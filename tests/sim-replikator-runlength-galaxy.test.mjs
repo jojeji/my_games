@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { measureLayer, takeGalaxySnapshots } from '../tools/runlength-replikator.mjs';
-import { TUNE as T } from '../games/replikator/tune.js';
+import { TUNE as T } from '../games/replikator-klassik/tune.js';
 
 const snaps = takeGalaxySnapshots('fresh', [0, 5]);
 const pct = (r, L) => (r.rows.find((x) => x.L === L).rate / r.best.rate) * 100;
