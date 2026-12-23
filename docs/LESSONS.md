@@ -407,3 +407,8 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Eine Offline-Grenze allein macht kein Spiel spannender.** Alte Fassung: 2 h statt 24 h verschob das Ende nur von Tag 3 auf Tag 4. Entscheidend ist, *was* offline passiert: nur Material, keine Käufe, Resets oder Freischaltungen. Lineare Produktion gegen exponentielle Preise begrenzt den Nachtsprung von selbst (Spiel ohne Nächte: nur 15 % länger).
 - **Prüfen, ob Entscheidungen zählen:** denselben Bot einmal mit und einmal ohne Umbau laufen lassen. Merlin und Myzel lagen bei 1,0, die Neufassung bei 2,5.
 - **Barrieren einzeln einstellen** (Bisektion auf einen Zieltag), Sektoren geometrisch zwischen alter und neuer Barriere verteilen: so folgt auf jeden Durchbruch ein Sprint und dann die Wand. Teilerfolge an der Wand (Risse) senkten die längste Folge ohne Neues von 7 auf 2 Besuche.
+
+## Nachtrag: Hinter der Kimm (Probeversion, gemessen mit `tools/sim-kimm.mjs`)
+- **Einen wahllosen Bot neben den planenden stellen, bevor die Oberfläche entsteht.** In der ersten Fassung erreichten beide gleich viel (32 gegen 33 Plätze), weil am Ende jeder Stern besetzt war. Erst Knappheit (jede weitere Sonde teurer, mehr Sterne als Sonden) machte die Route zur Entscheidung (34 gegen 7).
+- **Ereignisfragen einzeln messen** (`--asks`: alle Kopien entscheiden gleich). Fünf von sieben Fragen änderten das Ergebnis um weniger als 1 von 40, obwohl ihre Beschreibung dramatisch klingt.
+- Verzögerte Nachrichten sauber trennen: Wahrheit (`sys`) und Wissensstand (`known`, Schnappschuss reist mit der Meldung). So kann die Oberfläche nichts verraten.

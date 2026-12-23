@@ -54,5 +54,13 @@
     "path": "games/pimaldaumen/",
     "icon": "games/pimaldaumen/icons/icon-192.png",
     "status": "beta"
+  },
+  {
+    "id": "kimm",
+    "title": "Hinter der Kimm",
+    "description": "Aufbau und Erkundung zwischen den Sternen: Schicke eigenwillige Kopien von dir los und baue eine Kette aus Leuchtfeuern. Jede Nachricht braucht Jahre, also entscheiden sie auch ohne dich.",
+    "path": "games/kimm/",
+    "icon": "games/kimm/icons/icon.svg",
+    "status": "beta"
   }
 ]
