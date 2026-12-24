@@ -10,12 +10,14 @@
 // Messages devices -> host: join {name, team, kind}, info, leave, resync, ping, and the game intents
 //   bereit, richtig, ueberspringen, buzzer, buzzer-bestaetigen, einspruch-weiter, einspruch-neu, pause, fortsetzen,
 //   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only).
+// Geteilte Handys (settings.shared, only in Teams): a device stands for its team, so a team needs just one. `hier-erklaeren {ref: name of the current
+//   Erklärer device}` lets another device of the explaining team take the Zug before it starts.
 // Jeder gegen jeden: `richtig` carries `guesser` (name of the Rater who guessed it; optional with exactly one Rater) and `korrektur` may name
 // the guesser too; both are only accepted from the Erklärer (or the Gastgeber as safety net) and only for a Rater of the running Zug.
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
 // (buzzer-bestaetigen, einspruch-*). The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
-import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX } from './logic.js';
-import { buildView, roleOf, idOfName, weiterWho, isFfa } from './views.js';
+import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings } from './logic.js';
+import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
 export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games share the room server; a join without `game` is an older Psst! client
@@ -151,6 +153,7 @@ export function createHostSession(deps) {
       teams: S.teams.map((t, i) => ({ name: t.name, color: t.color, n: playersOf(i).length })),
       running: S.phase === 'game',
       form: S.settings.form === 'ffa' ? 'ffa' : 'teams',
+      shared: isSharedSettings(S.settings),
       rejoin: S.phase === 'game' ? Object.values(S.players).filter((p) => p.kind === 'player' && !p.isHost).sort((a, b) => Number(a.connected) - Number(b.connected)).map((p) => p.name) : [],
       full: Object.keys(S.players).length >= MAX_DEVICES,
       hostName: (S.players[hostId] || {}).name || '',
@@ -167,7 +170,8 @@ export function createHostSession(deps) {
       if (kind === 'display') {
         P = addPlayer(from, 'Anzeige', 'display');
       } else {
-        const name = cleanName(msg.name);
+        // Geteilte Handys: the name only tells the devices apart, so it is optional
+        const name = cleanName(msg.name) || (S.phase === 'lobby' && isSharedSettings(S.settings) ? `Nr. ${S.order.filter((id) => S.players[id].kind === 'player').length + 1}` : '');
         if (!name) return reject(from, 'name');
         if (S.phase === 'game') {
           // after a lost session (reload, new tab, cleared storage) a player gets his seat back by name
@@ -268,6 +272,9 @@ export function createHostSession(deps) {
           if (!(role === 'erklaerer' || (isHost && erklaererGone))) return false;
           g.bereit();
           return true;
+        case 'hier-erklaeren':
+          if (role !== 'rater' || !isShared(g) || g.phase !== 'bereit' || m.ref !== g.turnInfo().erklaerer) return false;
+          return swapErklaerer(P.name);
         case 'richtig':
         case 'ueberspringen': {
           if (role !== 'erklaerer' || !z || !z.current || m.ref !== z.current.id) return false;
@@ -413,6 +420,7 @@ export function createHostSession(deps) {
    * Can the game start? errors block, warnings only inform.
    * Teams: at least 2 teams and EVERY used team needs 2 players (an Erklärer and at least one Rater). Players without a team are spread over the
    * smallest teams on start, so they count as available. `suggestFfa` = the team rule fails but Jeder gegen jeden (3+ players) would work.
+   * Geteilte Handys: one device per team is enough; `suggestShared` = the team rule fails only because devices stand for persons.
    * Jeder gegen jeden: at least 3 players (Erklärer, Wächter, Rater).
    */
   function check() {
@@ -420,12 +428,14 @@ export function createHostSession(deps) {
     const warnings = [];
     const players = S.order.map((id) => S.players[id]).filter((p) => p && p.kind === 'player');
     let suggestFfa = false;
+    let suggestShared = false;
+    const shared = isSharedSettings(S.settings);
     const packError = () => !S.packIds.length && errors.push('Wähle mindestens ein Kartenpaket.');
     if (S.settings.form === 'ffa') {
       if (players.length < FFA_MIN) errors.push(`Jeder gegen jeden braucht mindestens ${FFA_MIN} Spieler (noch ${FFA_MIN - players.length}).`);
       if (players.length > FFA_MAX) errors.push(`Jeder gegen jeden geht mit höchstens ${FFA_MAX} Spielern.`);
       packError();
-      return { ok: errors.length === 0, errors, warnings, suggestFfa };
+      return { ok: errors.length === 0, errors, warnings, suggestFfa, suggestShared };
     }
     const sim = S.teams.map((_, i) => playersOf(i).length);
     const loose = players.filter((p) => p.team === null || p.team === undefined).length;
@@ -433,27 +443,28 @@ export function createHostSession(deps) {
     const filled = sim.filter((n) => n > 0).length;
     const teamErrors = [];
     S.teams.forEach((t, i) => {
-      if (sim[i] === 1) teamErrors.push(`${t.name} braucht noch 1 Spieler.`);
+      if (sim[i] === 1 && !shared) teamErrors.push(`${t.name} braucht noch 1 Spieler.`);
     });
     if (filled < 2) {
       let need = 2 - filled;
       S.teams.forEach((t, i) => {
         if (sim[i] === 0 && need > 0) {
-          teamErrors.push(`${t.name} braucht noch 2 Spieler.`);
+          teamErrors.push(shared ? `${t.name} braucht noch ein Handy.` : `${t.name} braucht noch 2 Spieler.`);
           need--;
         }
       });
     }
     if (teamErrors.length) {
       errors.unshift(...teamErrors);
-      suggestFfa = players.length >= FFA_MIN;
+      suggestFfa = !shared && players.length >= FFA_MIN;
+      suggestShared = !shared && filled >= 2;
     }
     S.teams.forEach((t, i) => {
       if (sim[i] === 0 && filled >= 2) warnings.push(`${t.name} ist leer und wird weggelassen.`);
     });
-    if (loose) warnings.push(`${loose} Spieler ohne Team werden zufällig verteilt.`);
+    if (loose) warnings.push(`${loose} ${shared ? (loose === 1 ? 'Handy' : 'Handys') : 'Spieler'} ohne Team ${shared && loose === 1 ? 'wird' : 'werden'} zufällig verteilt.`);
     packError();
-    return { ok: errors.length === 0, errors, warnings, suggestFfa };
+    return { ok: errors.length === 0, errors, warnings, suggestFfa, suggestShared };
   }
 
   async function startGame() {
@@ -498,6 +509,18 @@ export function createHostSession(deps) {
     await startGame();
   }
 
+  /** Teams, before the Zug: the player (device) `name` of the active team explains now, the current Erklärer gets the other slot in the rotation. */
+  function swapErklaerer(name) {
+    const info = S.game.turnInfo();
+    const list = S.game.state.teams[info.team].players;
+    const idx = (info.round - 1) % list.length;
+    const j = list.indexOf(name);
+    if (j < 0 || j === idx) return false;
+    [list[idx], list[j]] = [list[j], list[idx]];
+    changed();
+    return true;
+  }
+
   /** The Erklärer's device is gone: swap in the next connected player of his team for this Zug. */
   function substitute() {
     const g = S.game;
@@ -525,10 +548,7 @@ export function createHostSession(deps) {
       const j = (i + k) % list.length;
       const p = S.players[idOfName(S, list[j])];
       if (p && p.connected) {
-        const idx = ((info.round - 1) % list.length);
-        [list[idx], list[j]] = [list[j], list[idx]];
-        changed();
-        return true;
+        return swapErklaerer(list[j]);
       }
     }
     return false;

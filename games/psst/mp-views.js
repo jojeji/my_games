@@ -55,6 +55,8 @@ export function createMpViews(ctx) {
   const fb = () => ctx.feedback;
   const tcStyle = (v, i) => ({ '--tc': (v.teams[i] || v.teams[0]).color });
   const teamName = (v, i) => (v.teams[i] || {}).name || '';
+  /** Who plays the Erklärer of team `i`: his name, with Geteilte Handys the team (the device does not know who holds it). */
+  const speaker = (v, name, i) => (v.shared ? teamName(v, i) : name);
 
   /* ---------- building blocks ---------- */
 
@@ -139,59 +141,85 @@ export function createMpViews(ctx) {
     }
   }
 
-  /* ---------- handover ("Du bist dran – Bereit?") ---------- */
+  /* ---------- handover: every device shows its own role for the coming Zug ---------- */
+
+  const ROLE_ICON = { erklaerer: '\u{1F4AC}', rater: '\u{1F914}', waechter: '\u{1F6A8}', zuschauer: '\u{1F440}' };
+  const ROLE_TITLE = { erklaerer: 'Du erklärst!', rater: 'Du rätst!', waechter: 'Du bist Wächter!', zuschauer: 'Du schaust zu' };
+  const ROLE_TITLE_SHARED = { erklaerer: 'Dieses Handy erklärt!', rater: 'Ihr ratet!', waechter: 'Ihr seid Wächter!', zuschauer: 'Ihr schaut zu' };
+
+  function handoverHint(v, who) {
+    const secs = v.settings.turnSecs;
+    if (v.shared) {
+      return {
+        erklaerer: `Einer von euch nimmt dieses Handy und erklärt, die anderen aus ${who} raten. Wechselt euch ab. Der Zug dauert ${secs} Sekunden, die Karte bleibt bis „Bereit“ verdeckt.`,
+        waechter: `Gleich seht ihr die Karte. Drückt den Buzzer, wenn bei ${who} ein Tabuwort fällt. Niemand aus dem ratenden Team darf mitlesen.`,
+        zuschauer: 'In diesem Zug hat dieses Handy keine Aufgabe.',
+        rater: `Die Karte erscheint auf dem Handy „${v.turn.erklaerer}“. Wer erklärt, nimmt dieses, alle anderen raten.`,
+      }[v.role];
+    }
+    return {
+      erklaerer: `Zug: ${secs} Sekunden. Die Karte bleibt verdeckt, bis du „Bereit“ tippst.`,
+      waechter: `Gleich siehst du die Karte. Drück den Buzzer, wenn ${who} ein Tabuwort sagt.`,
+      zuschauer: `${who} erklärt. In diesem Zug hast du keine Aufgabe.`,
+      rater: `${who} erklärt. Du siehst die Karte nicht, hör gut zu.`,
+    }[v.role];
+  }
 
   function handover(v, session) {
     const t = v.turn;
     const team = v.teams[t.team];
-    const first = v.banner.round === 1 && v.teams.every((x) => x.score === 0) && v.turn.team === 0;
     const ffa = v.form === 'ffa';
     const me = v.role === 'erklaerer';
-    const guardName = v.turn.waechter;
-    const roles = [h('p', { class: 'role' }, h('small', { text: 'Erklärer' }), h('b', { text: me ? 'Du' : t.erklaerer }), h('span', { class: 'of', text: `(${team.name})` }))];
+    const who = speaker(v, t.erklaerer, t.team);
     const guards = v.teams.filter((_, i) => i !== t.team).map((x) => x.name).join(' & ');
+    const line = (label, name, of = '') => h('p', { class: 'role' }, h('small', { text: label }), h('b', { text: name }), of ? h('span', { class: 'of', text: `(${of})` }) : null);
+    const roles = [];
     if (ffa) {
-      roles.length = 0;
-      roles.push(
-        h('p', { class: 'role' }, h('small', { text: 'Erklärer' }), h('b', { text: me ? 'Du' : t.erklaerer })),
-        h('p', { class: 'role' }, h('small', { text: 'Wächter' }), h('b', { text: v.role === 'waechter' ? 'Du' : guardName })),
-        h('p', { class: 'role' }, h('small', { text: 'Raten' }), h('b', { text: t.raters.map((n) => (n === v.you.name ? 'Du' : n)).join(', ') })));
-    } else roles.push(h('p', { class: 'role dim' }, h('small', { text: 'Wächter' }), h('b', { text: guardName || `alle von ${guards}` })));
-    const hint = {
-      erklaerer: `Zug: ${v.settings.turnSecs} Sekunden. Die Karte bleibt verdeckt, bis du „Bereit“ tippst.`,
-      waechter: `Du bist Wächter: Gleich siehst du die Karte und drückst den Buzzer, wenn ${t.erklaerer} ein Tabuwort sagt.`,
-      zuschauer: 'Du schaust diesen Zug zu.',
-      rater: `Du rätst mit. ${t.erklaerer} erklärt, du siehst die Karte nicht.`,
-    }[v.role];
+      roles.push(line('Erklärer', me ? 'Du' : t.erklaerer), line('Wächter', v.role === 'waechter' ? 'Du' : t.waechter), line('Raten', t.raters.map((n) => (n === v.you.name ? 'Du' : n)).join(', ')));
+    } else if (v.shared) {
+      roles.push(line('Erklärt', team.name, team.players.length > 1 ? (me ? 'dieses Handy' : `Handy „${t.erklaerer}“`) : ''));
+      roles.push(line('Wächter', t.waechter ? teamName(v, t.guardTeam) : guards, t.waechter && v.teams[t.guardTeam].players.length > 1 ? `Handy „${t.waechter}“` : ''));
+    } else {
+      roles.push(line('Erklärer', me ? 'Du' : t.erklaerer, team.name));
+      roles.push(line('Wächter', t.waechter ? (v.role === 'waechter' ? 'Du' : t.waechter) : `alle von ${guards}`));
+    }
     const extra = [];
     if (session.isHost && v.warn) {
+      const title = v.warn.kind === 'ffa' ? `Nur noch ${v.warn.n} Spieler verbunden – Jeder gegen jeden braucht 3.`
+        : v.shared ? `Kein Handy verbunden: ${v.warn.names.join(', ')}.` : `Zu wenig Spieler verbunden: ${v.warn.names.join(', ')} (jedes Team braucht 2).`;
       extra.push(h('div', { class: 'mp-warn' },
-        h('b', { text: v.warn.kind === 'ffa' ? `Nur noch ${v.warn.n} Spieler verbunden – Jeder gegen jeden braucht 3.` : `Zu wenig Spieler verbunden: ${v.warn.names.join(', ')} (jedes Team braucht 2).` }),
+        h('b', { text: title }),
         v.warn.blocked
           ? h('div', { class: 'stack tight' },
-            h('p', { class: 'hint', text: 'Ohne genug Mitspieler lässt sich dieser Zug nicht spielen. Warte auf die Rückkehr oder setze den Zug aus (es gibt 0 Punkte).' }),
+            h('p', { class: 'hint', text: `Ohne ${v.shared ? 'Handy' : 'genug Mitspieler'} lässt sich dieser Zug nicht spielen. Warte auf die Rückkehr oder setze den Zug aus (es gibt 0 Punkte).` }),
             h('button', { class: 'btn', type: 'button', text: 'Zug aussetzen', onClick: () => session.act('zug-aussetzen') }))
-          : h('p', { class: 'hint', text: 'Dieser Zug ist nicht betroffen. Bevor das Team an der Reihe ist, sollten wieder Spieler zurück sein.' })));
+          : h('p', { class: 'hint', text: v.shared ? 'Dieses Team kann gerade nicht buzzern. Es sollte wieder verbunden sein, bevor es an der Reihe ist.' : 'Dieser Zug ist nicht betroffen. Bevor das Team an der Reihe ist, sollten wieder Spieler zurück sein.' })));
     }
-    if (session.isHost && !me && v.erklaerer && !v.erklaerer.connected) {
+    if (session.isHost && !me && v.erklaerer && !v.erklaerer.connected && !(v.shared && v.warn && v.warn.blocked)) {
       extra.push(h('div', { class: 'mp-warn' },
-        h('b', { text: `${t.erklaerer} ist offline.` }),
+        h('b', { text: v.shared ? `Das Handy „${t.erklaerer}“ ist offline.` : `${t.erklaerer} ist offline.` }),
         h('div', { class: 'stack tight' },
-          h('button', { class: 'btn', type: 'button', text: `Für ${t.erklaerer} starten`, onClick: () => session.act('bereit') }),
-          h('button', { class: 'btn', type: 'button', text: ffa ? 'Anderen Erklärer wählen' : 'Anderen Erklärer aus dem Team wählen', onClick: () => session.host.substitute() }))));
+          v.shared ? null : h('button', { class: 'btn', type: 'button', text: `Für ${t.erklaerer} starten`, onClick: () => session.act('bereit') }),
+          h('button', { class: 'btn', type: 'button', text: v.shared ? 'Anderes Handy des Teams nehmen' : ffa ? 'Anderen Erklärer wählen' : 'Anderen Erklärer aus dem Team wählen', onClick: () => session.host.substitute() }))));
     }
-    return h('main', { class: 'handover', style: tcStyle(v, t.team) },
+    const eyebrow = ffa ? 'Deine Rolle' : `${v.shared ? 'Eure' : 'Deine'} Rolle · ${teamName(v, v.you.team)}`;
+    return h('main', { class: 'handover role-' + v.role, style: tcStyle(v, t.team) },
       h('div', { class: 'mp-topline' }, banner(v), hostMenuBtn(session)),
       h('div', { class: 'ho-main' },
-        h('p', { class: 'eyebrow', text: me ? 'Du bist dran' : first ? 'Los geht’s' : 'Als Nächstes' }),
-        h('h1', { text: me ? (ffa ? 'Du erklärst!' : `${team.name}: Du erklärst!`) : `${t.erklaerer} erklärt gleich …` }),
+        h('div', { class: 'mp-role', role: 'status', style: ffa ? {} : tcStyle(v, v.you.team) },
+          h('span', { class: 'mp-role-icon', 'aria-hidden': 'true', text: ROLE_ICON[v.role] }),
+          h('p', { class: 'eyebrow', text: eyebrow }),
+          h('h1', { text: (v.shared ? ROLE_TITLE_SHARED : ROLE_TITLE)[v.role] })),
+        h('p', { class: 'hint', text: handoverHint(v, who) }),
         h('div', { class: 'roles' }, roles),
-        h('p', { class: 'hint', text: hint }),
+        v.shared && v.role === 'rater'
+          ? once(h('button', { class: 'btn', type: 'button', text: 'Lieber auf diesem Handy erklären' }), () => session.act('hier-erklaeren', { ref: t.erklaerer }))
+          : null,
         ...extra),
       miniScores(v),
       me
         ? once(h('button', { class: 'btn btn-team btn-xxl', type: 'button', text: 'Bereit' }), () => session.act('bereit'))
-        : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Warte auf ${t.erklaerer} …`),
+        : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Warte auf ${who} …`),
     );
   }
 
@@ -207,7 +235,9 @@ export function createMpViews(ctx) {
     const scoreEl = h('b', { text: formatPoints(z.points) });
     live = { secEl, barEl, total: v.timer.totalMs, role };
     const ffa = v.form === 'ffa';
-    const whoText = role === 'erklaerer' ? 'Du erklärst' : `${z.erklaerer} erklärt`;
+    const who = speaker(v, z.erklaerer, z.team);
+    // Geteilte Handys: the chip in front names the explaining team, the line continues it
+    const whoText = v.shared ? { erklaerer: 'Hier wird erklärt', rater: 'Ihr ratet', waechter: 'erklärt · ihr passt auf', zuschauer: 'erklärt · ihr schaut zu' }[role] : role === 'erklaerer' ? 'Du erklärst' : `${z.erklaerer} erklärt`;
     const top = h('header', { class: 'zug-top' },
       ffa ? null : h('span', { class: 'chip-team', text: team.name }),
       h('span', { class: 'who', text: whoText }),
@@ -227,7 +257,7 @@ export function createMpViews(ctx) {
           h('p', { text: `Noch ${Math.ceil(session.remaining() / 1000)} Sekunden.` }),
           role === 'erklaerer' || session.isHost
             ? h('button', { class: 'btn btn-team btn-xl', type: 'button', text: 'Weiter', onClick: () => session.act('fortsetzen') })
-            : h('p', { class: 'hint', text: `${z.erklaerer} macht gleich weiter.` }))));
+            : h('p', { class: 'hint', text: `${who} macht gleich weiter.` }))));
     }
     lastSec = Math.ceil(session.remaining() / 1000);
     updateClock(session);
@@ -283,7 +313,7 @@ export function createMpViews(ctx) {
   function waechterBody(v, session, paused, buzzOpen) {
     const card = v.card;
     const cardEl = h('article', { class: 'card mp-card-watch' + (!card ? ' hidden-card' : '') },
-      h('p', { class: 'mp-eyebrow', text: `${v.zug.erklaerer} erklärt – du passt auf` }),
+      h('p', { class: 'mp-eyebrow', text: v.shared ? `${teamName(v, v.zug.team)} erklärt – ihr passt auf` : `${v.zug.erklaerer} erklärt – du passt auf` }),
       h('h2', { class: 'word', text: card ? card.w : '…' }),
       card ? tabooList(card) : null);
     const ref = card ? card.id : '';
@@ -295,13 +325,20 @@ export function createMpViews(ctx) {
     ];
   }
 
+  function raterLine(v, role) {
+    const z = v.zug;
+    if (v.shared) return role === 'rater' ? 'Euer Team erklärt – ihr ratet' : `${teamName(v, z.team)} erklärt – ihr schaut zu`;
+    if (v.form === 'ffa') return `${z.erklaerer} erklärt – du rätst`;
+    return role === 'rater' ? `Du rätst mit ${z.erklaerer}` : `${z.erklaerer} erklärt – du schaust zu`;
+  }
+
   function raterBody(v, role) {
     const z = v.zug;
     return [
       h('div', { class: 'mp-rater' },
-        h('p', { class: 'mp-eyebrow', text: v.form === 'ffa' ? `${z.erklaerer} erklärt – du ratest` : role === 'rater' ? `Du rätst mit ${z.erklaerer}` : `${z.erklaerer} erklärt – du schaust zu` }),
+        h('p', { class: 'mp-eyebrow', text: raterLine(v, role) }),
         h('p', { class: 'mp-count-big' }, h('small', { text: 'Erraten' }), h('b', { text: String(z.guessed) })),
-        h('p', { class: 'hint', text: role === 'rater' ? 'Die Karte sehen nur Erklärer und Wächter. Hör gut zu!' : 'Du hast in diesem Zug keine Aufgabe.' }),
+        h('p', { class: 'hint', text: role !== 'rater' ? 'In diesem Zug hast du keine Aufgabe.' : v.shared ? `Die Karte steht auf dem Handy „${z.erklaerer}“.` : 'Die Karte sehen nur Erklärer und Wächter. Hör gut zu!' }),
         v.zug.pause === 'buzzer' ? h('p', { class: 'mp-pause-note', text: 'Pause – Buzzer!' }) : null),
     ];
   }
@@ -365,7 +402,7 @@ export function createMpViews(ctx) {
         h('h1', { class: 'zeit', text: 'Zeit um!' }),
         h('p', { class: 'tally' }, h('b', { text: String(z.guessed) }), ' richtig · ', h('b', { text: String(z.skipped) }), ' übersprungen · ', h('b', { text: String(z.buzzed) }), ' Buzzer'),
         h('p', { class: 'hint', text: 'Die Karte, die gerade offen war, zählt nicht.' })),
-      me || session.isHost ? btn : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `${z.erklaerer} sieht sich die Zusammenfassung an …`),
+      me || session.isHost ? btn : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `${speaker(v, z.erklaerer, z.team)} sieht sich die Zusammenfassung an …`),
     );
   }
 
@@ -385,6 +422,7 @@ export function createMpViews(ctx) {
     const z = v.zug;
     const me = v.role === 'erklaerer';
     const editable = me;
+    const who = speaker(v, z.erklaerer, z.team);
     const ffa = v.form === 'ffa';
     const rows = v.words.map((e, i) => {
       const ptxt = e.result === 'uebersprungen' ? (e.free ? 'frei, 0 Punkte' : e.points ? `${formatPoints(e.points)} Punkt` : '0 Punkte') : `${formatPoints(e.points)} Punkt${Math.abs(e.points) === 1 ? '' : 'e'}`;
@@ -405,15 +443,15 @@ export function createMpViews(ctx) {
     return h('main', { class: 'page summary', style: tcStyle(v, z.team) },
       h('header', { class: 'sum-head' },
         h('div', { class: 'mp-topline' }, hostMenuBtn(session)),
-        h('p', { class: 'eyebrow', text: ffa ? `Zusammenfassung · ${z.erklaerer}` : `Zusammenfassung · ${teamName(v, z.team)}${z.erklaerer ? ' (' + z.erklaerer + ')' : ''}` }),
+        h('p', { class: 'eyebrow', text: ffa ? `Zusammenfassung · ${z.erklaerer}` : `Zusammenfassung · ${teamName(v, z.team)}${z.erklaerer && !v.shared ? ' (' + z.erklaerer + ')' : ''}` }),
         h('h1', { class: 'sum-total' }, h('span', { text: formatPoints(z.points) }), h('small', { text: ' Punkte' })),
-        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') : `${z.erklaerer} prüft die Karten und bestätigt.` })),
+        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') : `${who} prüft die Karten und bestätigt.` })),
       h('div', { class: 'scroll' }, rows.length ? h('ul', { class: 'sum-list' }, rows) : h('p', { class: 'note', text: 'In diesem Zug wurde keine Karte gespielt.' })),
       h('footer', { class: 'actionbar' },
         z.missing && (me || session.isHost) ? h('small', { class: 'mp-note err', role: 'alert', text: `Bei ${z.missing === 1 ? 'einer Karte' : z.missing + ' Karten'} fehlt noch, wer erraten hat.` }) : null,
         me || session.isHost
-          ? once(h('button', { class: 'btn btn-team btn-xl', type: 'button', text: me ? 'Bestätigen' : `Für ${z.erklaerer} bestätigen`, disabled: !!z.missing }), () => session.act('bestaetigen'))
-          : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Warte auf ${z.erklaerer} …`)),
+          ? once(h('button', { class: 'btn btn-team btn-xl', type: 'button', text: me ? 'Bestätigen' : `Für ${who} bestätigen`, disabled: !!z.missing }), () => session.act('bestaetigen'))
+          : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Warte auf ${who} …`)),
     );
   }
 
@@ -434,7 +472,7 @@ export function createMpViews(ctx) {
     else if (v.banner.verlaengerung) msg = h('div', { class: 'banner warn', text: 'Gleichstand! Es folgt eine Verlängerungsrunde.' });
     else if (v.banner.lastRound) msg = h('div', { class: 'banner', text: 'Punkteziel erreicht – die Runde wird zu Ende gespielt.' });
     else if (target) msg = h('div', { class: 'banner soft', text: `Ziel: ${target} Punkte` });
-    if (v.last && v.last.aussetzer) msg = h('div', { class: 'banner warn', text: `Der Zug von ${v.last.erklaerer || teamName(v, v.last.team)} wurde ausgesetzt.` });
+    if (v.last && v.last.aussetzer) msg = h('div', { class: 'banner warn', text: `Der Zug von ${(!v.shared && v.last.erklaerer) || teamName(v, v.last.team)} wurde ausgesetzt.` });
     const nextTeam = v.over ? v.last.team : v.next.team;
     return h('main', { class: 'page', style: tcStyle(v, nextTeam) },
       h('header', { class: 'sum-head' },
@@ -445,7 +483,7 @@ export function createMpViews(ctx) {
         v.words && v.words.length ? h('p', { class: 'hint center', text: 'Erraten: ' + v.words.filter((w) => w.result === 'richtig').map((w) => w.w).join(', ') }) : null),
       h('footer', { class: 'actionbar' },
         v.canWeiter
-          ? once(h('button', { class: 'btn btn-team btn-xl', type: 'button', text: v.over ? 'Zum Ergebnis' : `Weiter: ${teamName(v, v.next.team)}${v.next.erklaerer ? ' (' + v.next.erklaerer + ')' : ''}` }), () => session.act('weiter'))
+          ? once(h('button', { class: 'btn btn-team btn-xl', type: 'button', text: v.over ? 'Zum Ergebnis' : `Weiter: ${teamName(v, v.next.team)}${v.next.erklaerer && !v.shared ? ' (' + v.next.erklaerer + ')' : ''}` }), () => session.act('weiter'))
           : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `Gleich geht’s weiter – ${v.weiterNames.slice(-1)[0] || 'der Gastgeber'} tippt auf „Weiter“.`),
         session.isHost && !v.over ? h('button', { class: 'link', type: 'button', text: 'Spiel beenden', onClick: () => ctx.confirm('Das Spiel jetzt beenden? Der aktuelle Punktestand entscheidet.', 'Beenden', () => session.act('beenden')) }) : null),
     );
@@ -504,8 +542,8 @@ export function createMpViews(ctx) {
         left.push(roundLine, h('p', { class: 'tv-small', text: 'Als Nächstes erklärt' }), h('h1', { class: 'tv-team', text: t.erklaerer }),
           h('p', { class: 'tv-small', text: `Wächter: ${t.waechter}` }), h('p', { class: 'tv-small', text: `Raten: ${t.raters.join(', ')}` }));
       } else {
-        left.push(roundLine, h('p', { class: 'tv-small', text: 'Als Nächstes' }), h('h1', { class: 'tv-team', text: teamName(v, t.team) }), h('p', { class: 'tv-who', text: `${t.erklaerer} erklärt gleich …` }),
-          h('p', { class: 'tv-small', text: `Wächter: ${t.waechter || v.teams.filter((_, i) => i !== t.team).map((x) => x.name).join(' & ')}` }));
+        left.push(roundLine, h('p', { class: 'tv-small', text: 'Als Nächstes' }), h('h1', { class: 'tv-team', text: teamName(v, t.team) }), h('p', { class: 'tv-who', text: v.shared ? 'erklärt gleich …' : `${t.erklaerer} erklärt gleich …` }),
+          h('p', { class: 'tv-small', text: `Wächter: ${(v.shared && t.waechter ? teamName(v, t.guardTeam) : t.waechter) || v.teams.filter((_, i) => i !== t.team).map((x) => x.name).join(' & ')}` }));
       }
     } else if (v.phase === 'laeuft' || v.phase === 'pausiert') {
       const secEl = h('div', { class: 'tv-clock', text: String(Math.ceil(session.remaining() / 1000)) });
@@ -513,7 +551,7 @@ export function createMpViews(ctx) {
       live = { secEl, barEl, total: v.timer.totalMs, role: 'anzeige' };
       const buzz = v.phase === 'pausiert' && z.pause === 'buzzer';
       const ffa = v.form === 'ffa';
-      left.push(roundLine, h('h1', { class: 'tv-team', text: ffa ? z.erklaerer : teamName(v, z.team) }), h('p', { class: 'tv-who', text: ffa ? `Wächter: ${t.waechter}` : `${z.erklaerer} erklärt` }),
+      left.push(roundLine, h('h1', { class: 'tv-team', text: ffa ? z.erklaerer : teamName(v, z.team) }), h('p', { class: 'tv-who', text: ffa ? `Wächter: ${t.waechter}` : v.shared ? 'erklärt' : `${z.erklaerer} erklärt` }),
         secEl, h('div', { class: 'bar tv-bar' }, barEl),
         h('p', { class: 'tv-count' }, 'Erraten: ', h('b', { text: String(z.guessed) })));
       if (buzz) left.push(h('div', { class: 'tv-pause buzz', role: 'status' }, h('b', { text: 'Pause – Buzzer!' }), z.buzz.by ? h('span', { text: `${z.buzz.by} hat gebuzzert` }) : null));
@@ -527,7 +565,7 @@ export function createMpViews(ctx) {
     } else if (v.phase === 'zusammenfassung' || v.phase === 'tabelle') {
       const ffa = v.form === 'ffa';
       left.push(roundLine, h('h1', { class: 'tv-team', text: ffa ? z.erklaerer : teamName(v, z.team) }),
-        h('p', { class: 'tv-who' }, ffa ? '' : `${z.erklaerer}: `, h('b', { text: formatPoints(z.points) + ' Punkte' })),
+        h('p', { class: 'tv-who' }, ffa || v.shared ? '' : `${z.erklaerer}: `, h('b', { text: formatPoints(z.points) + ' Punkte' })),
         h('ul', { class: 'tv-words' }, (v.words || []).map((w) => h('li', { class: 'r-' + w.result }, h('span', { class: 'ic', text: RESULT_ICON[w.result] }), w.w + (w.guesser ? ` (${w.guesser})` : '')))));
       if (v.phase === 'tabelle' && v.banner.lastRound) left.push(h('p', { class: 'tv-small', text: 'Punkteziel erreicht – die Runde wird zu Ende gespielt.' }));
     } else if (v.phase === 'ende') {

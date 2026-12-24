@@ -192,7 +192,7 @@ export function mountPsst({ root, store, packs, feedback, wake }) {
           : null,
         h('button', { class: 'btn btn-xl ' + (resumable ? '' : 'btn-primary'), type: 'button', onClick: () => go('teams'), text: 'Spiel mit einem Handy' }),
         h('button', { class: 'btn btn-xl', type: 'button', onClick: () => go('mp-start') },
-          h('span', { text: 'Mehrere Handys (Online)' }), h('small', { text: 'Jeder mit dem eigenen Handy, optional Fernseher' })),
+          h('span', { text: 'Mehrere Handys (Online)' }), h('small', { text: 'Eigene oder geteilte Handys, optional Fernseher' })),
         h('button', { class: 'btn btn-xl', type: 'button', onClick: () => { A.back = 'start'; go('settings'); }, text: 'Einstellungen' }),
       ),
       packs.demo ? h('p', { class: 'note', text: 'Hinweis: Es werden Demo-Karten verwendet.' }) : null,

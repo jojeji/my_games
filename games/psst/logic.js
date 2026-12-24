@@ -27,6 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   target: 30, // Punkteziel
   rounds: 5, // Rundenlimit
   form: 'teams', // Spielform: 'teams' | 'ffa' (Jeder gegen jeden)
+  shared: false, // Geteilte Handys (only Mehrspieler + Teams): a device stands for its team, not for one person
 });
 
 export const FORMS = ['teams', 'ffa'];
@@ -35,6 +36,9 @@ export const FFA_MAX = 20;
 /** Colours handed out to the players in Jeder gegen jeden (cycled). */
 export const UNIT_COLORS = ['#e8452c', '#2563eb', '#12915b', '#8b3fc8', '#b45309', '#db2777', '#0e7490', '#475569'];
 export const isFfaSettings = (settings) => !!settings && settings.form === 'ffa';
+
+/** Geteilte Handys only exist in Teams: the switch is ignored in Jeder gegen jeden, where every player scores for himself. */
+export const isSharedSettings = (settings) => !!settings && !!settings.shared && !isFfaSettings(settings);
 
 export const RESULTS = ['richtig', 'uebersprungen', 'buzzer'];
 

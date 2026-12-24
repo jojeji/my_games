@@ -1,6 +1,6 @@
 # Psst!
 
-Partyspiel für Gruppen im selben Raum, mit einem Handy oder mit einem Handy pro Spieler: Ein Spieler umschreibt einen Begriff, die anderen raten, ohne dass bestimmte Wörter fallen dürfen. Gespielt wird in Teams oder jeder gegen jeden.
+Partyspiel für Gruppen im selben Raum, mit einem Handy, mit einem Handy pro Spieler oder mit Geteilten Handys: Ein Spieler umschreibt einen Begriff, die anderen raten, ohne dass bestimmte Wörter fallen dürfen. Gespielt wird in Teams oder jeder gegen jeden.
 
 ## Karten
 
@@ -75,6 +75,10 @@ _Avoid_: PIN, Spielcode
 
 **Lobby**:
 Der Wartebereich eines Raums vor dem Spielstart, in dem die Spieler ihr Team wählen (in Teams) und der Gastgeber Spielform und Regeln einstellt.
+
+**Geteilte Handys**:
+Einstellung der Lobby (nur in Teams) für weniger Handys als Personen. Ein Handy gehört zu einem Team statt zu einer Person, jedes Team braucht mindestens eins. Vor jedem Zug zeigt jedes Handy seine Rolle; hat ein Team mehrere Handys, wechselt das Handy mit der Karte reihum, und ein anderes Handy des Teams kann den Zug vor dem Start übernehmen. Wer aus dem Team erklärt, macht das Team unter sich aus.
+_Avoid_: Team-Handy, Gerätemodus
 
 **Gastgeber**:
 Der Spieler, der den Raum eröffnet. Sein Handy führt das Spiel, er verwaltet Teams und Regeln und spielt wie alle anderen mit.

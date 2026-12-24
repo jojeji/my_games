@@ -136,3 +136,10 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 .tv-scores.huge li { padding: 0.8vh 1.4vh; }
 .tv-scores.huge .tv-name { font-size: 2.6vh; }
 .tv-scores.huge .tv-pts { font-size: 3.2vh; }
+
+/* ---------- role of this device before a Zug ---------- */
+.mp-role { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 14px 18px; border-radius: 22px; background: var(--paper); border: 4px solid var(--tc); }
+.mp-role-icon { font-size: 44px; line-height: 1; }
+.role-erklaerer .mp-role { background: var(--tc); }
+.role-erklaerer .mp-role .eyebrow, .role-erklaerer .mp-role h1 { color: #fff; }
+.role-zuschauer .mp-role { border-style: dashed; }
