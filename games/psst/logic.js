@@ -41,6 +41,8 @@ export const isFfaSettings = (settings) => !!settings && settings.form === 'ffa'
 export const isSharedSettings = (settings) => !!settings && !!settings.shared && !isFfaSettings(settings);
 
 export const RESULTS = ['richtig', 'uebersprungen', 'buzzer'];
+/** The Karte that was on screen when the time ran out: 0 points and no Überspringer until someone scores it in the summary. */
+export const OPEN = 'offen';
 
 /* ---------- RNG ---------- */
 
@@ -127,7 +129,7 @@ export const freeSkipCount = (settings) => (settings.skipFree < 0 ? Infinity : s
 
 /**
  * Score one Zug from its card list.
- * entries: [{result}] in order; quota: free skips available at the start of the Zug.
+ * entries: [{result}] in order ('offen' = the last Karte, not scored); quota: free skips available at the start of the Zug.
  * Returns per-entry {points, free} plus totals. Pure, so corrections in the summary just re-run it.
  */
 export function scoreZug(entries, settings, quota) {
@@ -138,6 +140,7 @@ export function scoreZug(entries, settings, quota) {
       points += 1;
       return { points: 1, free: false };
     }
+    if (e.result === OPEN) return { points: 0, free: true };
     if (e.result === 'buzzer') {
       points -= settings.buzzPenalty;
       return { points: -settings.buzzPenalty, free: false };
@@ -522,7 +525,9 @@ function makeGame(state, { deck, now = () => Date.now(), onChange = null, onEven
       if (timeLeft() > 0) return false;
       stopClock();
       S.zug.timeLeftMs = 0;
-      S.zug.current = null; // the card on screen when the time ran out gives no points
+      // the card on screen when the time ran out gives no points by itself, but the summary lists it (guessed in the last second?)
+      if (S.zug.current) S.zug.cards.push({ card: S.zug.current, result: OPEN, open: true });
+      S.zug.current = null;
       S.phase = 'vorbei';
       emit('zeitum');
       changed();
@@ -535,15 +540,15 @@ function makeGame(state, { deck, now = () => Date.now(), onChange = null, onEven
       changed();
     },
     /**
-     * Correct a card in the summary: set its result to richtig / uebersprungen / buzzer.
+     * Correct a card in the summary: set its result to richtig / uebersprungen / buzzer. Only the last card (`open`) can go back to 'offen'.
      * Jeder gegen jeden: `guesser` (unit index of a Rater) changes who guessed a richtig card; a card that becomes richtig without a known
      * guesser gets the only Rater automatically, otherwise it stays open (summaryScore().missing) until the guesser is named.
      */
     korrigiere(index, result, guesser) {
       must('zusammenfassung');
-      if (!RESULTS.includes(result)) throw new Error('Unbekanntes Ergebnis: ' + result);
       const e = S.zug.cards[index];
       if (!e) throw new Error('Karte nicht gefunden.');
+      if (!RESULTS.includes(result) && !(result === OPEN && e.open)) throw new Error('Unbekanntes Ergebnis: ' + result);
       if (ffa() && result === 'richtig') {
         const raters = S.zug.raters;
         if (guesser !== undefined && guesser !== null) {

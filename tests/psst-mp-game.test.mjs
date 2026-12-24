@@ -141,7 +141,7 @@ test('role views: the Karte reaches Erklärer and Wächter only, never Rater or 
   assert.ok(!JSON.stringify(D.view('TV')).includes('Suchwort'));
   D.act('Hanna', 'zusammenfassung');
   await settle();
-  assert.equal(D.view('TV').words.length, 4);
+  assert.equal(D.view('TV').words.length, 5, 'four played cards and the one that was open when the time ran out');
   assert.equal(D.view('Anna').words.filter((w) => w.result === 'richtig').length, 3);
 });
 

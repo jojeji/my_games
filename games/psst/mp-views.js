@@ -8,8 +8,8 @@ import { formatPoints } from './logic.js';
 import { sheet } from '../../engine/party/widgets.js';
 import { confetti } from '../../engine/party/confetti.js';
 
-const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer' };
-const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕' };
+const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer', offen: 'Zeit war um, noch nicht gewertet' };
+const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕', offen: '…' };
 
 /** Stable text of what is on screen: equal signature = no need to rebuild the DOM. The running clock is not part of it. */
 export function viewSignature(v) {
@@ -401,7 +401,7 @@ export function createMpViews(ctx) {
         h('p', { class: 'eyebrow', text: teamName(v, z.team) }),
         h('h1', { class: 'zeit', text: 'Zeit um!' }),
         h('p', { class: 'tally' }, h('b', { text: String(z.guessed) }), ' richtig · ', h('b', { text: String(z.skipped) }), ' übersprungen · ', h('b', { text: String(z.buzzed) }), ' Buzzer'),
-        h('p', { class: 'hint', text: 'Die Karte, die gerade offen war, zählt nicht.' })),
+        h('p', { class: 'hint', text: 'Das letzte Wort noch rechtzeitig erraten? Das könnt ihr gleich in der Zusammenfassung werten.' })),
       me || session.isHost ? btn : h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), `${speaker(v, z.erklaerer, z.team)} sieht sich die Zusammenfassung an …`),
     );
   }
@@ -432,11 +432,11 @@ export function createMpViews(ctx) {
           editable
             ? h('div', { class: 'tri', role: 'radiogroup', 'aria-label': `Ergebnis für ${e.w}` }, ['richtig', 'uebersprungen', 'buzzer'].map((r) => h('button', {
               type: 'button', role: 'radio', 'aria-checked': String(e.result === r), 'aria-label': RESULT_LABEL[r], class: 'tri-btn t-' + r + (e.result === r ? ' on' : ''), text: RESULT_ICON[r],
-              onClick: () => session.act('korrektur', { index: i, result: r }),
+              onClick: () => session.act('korrektur', { index: i, result: e.open && e.result === r ? 'offen' : r }), // a second tap on the last card takes the score back
             })))
             : h('span', { class: 'tri-static t-' + e.result, 'aria-label': RESULT_LABEL[e.result], text: RESULT_ICON[e.result] })),
         h('div', { class: 'sum-sub' },
-          h('span', { text: `${RESULT_LABEL[e.result]} · ${ptxt}` }),
+          h('span', { text: e.result === 'offen' ? RESULT_LABEL.offen : `${RESULT_LABEL[e.result]} · ${ptxt}` }),
           editable ? h('button', { class: 'mini-link', type: 'button', text: '⚑ melden', 'aria-label': `Karte ${e.w} melden`, onClick: () => ctx.openReport({ id: e.id, w: e.w }) }) : null),
         ffa && e.result === 'richtig' ? guesserRow(v, session, e, i, editable) : null);
     });
@@ -445,7 +445,7 @@ export function createMpViews(ctx) {
         h('div', { class: 'mp-topline' }, hostMenuBtn(session)),
         h('p', { class: 'eyebrow', text: ffa ? `Zusammenfassung · ${z.erklaerer}` : `Zusammenfassung · ${teamName(v, z.team)}${z.erklaerer && !v.shared ? ' (' + z.erklaerer + ')' : ''}` }),
         h('h1', { class: 'sum-total' }, h('span', { text: formatPoints(z.points) }), h('small', { text: ' Punkte' })),
-        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') : `${who} prüft die Karten und bestätigt.` })),
+        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') + (v.words.some((e) => e.result === 'offen') ? ' War das letzte Wort noch rechtzeitig erraten, tippe dort auf ✓.' : '') : `${who} prüft die Karten und bestätigt.` })),
       h('div', { class: 'scroll' }, rows.length ? h('ul', { class: 'sum-list' }, rows) : h('p', { class: 'note', text: 'In diesem Zug wurde keine Karte gespielt.' })),
       h('footer', { class: 'actionbar' },
         z.missing && (me || session.isHost) ? h('small', { class: 'mp-note err', role: 'alert', text: `Bei ${z.missing === 1 ? 'einer Karte' : z.missing + ' Karten'} fehlt noch, wer erraten hat.` }) : null,
