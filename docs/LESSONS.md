@@ -408,3 +408,10 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Eine Offline-Grenze allein macht kein Spiel spannender.** Alte Fassung: 2 h statt 24 h verschob das Ende nur von Tag 3 auf Tag 4. Entscheidend ist, *was* offline passiert: nur Material, keine Käufe, Resets oder Freischaltungen. Lineare Produktion gegen exponentielle Preise begrenzt den Nachtsprung von selbst (Spiel ohne Nächte: nur 15 % länger).
 - **Prüfen, ob Entscheidungen zählen:** denselben Bot einmal mit und einmal ohne Umbau laufen lassen. Merlin und Myzel lagen bei 1,0, die Neufassung bei 2,5.
 - **Barrieren einzeln einstellen** (Bisektion auf einen Zieltag), Sektoren geometrisch zwischen alter und neuer Barriere verteilen: so folgt auf jeden Durchbruch ein Sprint und dann die Wand. Teilerfolge an der Wand (Risse) senkten die längste Folge ohne Neues von 7 auf 2 Besuche.
+
+## Nachtrag: Inselmelodie – beide Hände gleichzeitig (Mikrofon)
+- **Bekannte Töne prüfen statt Tonhöhe suchen:** liegt links ein Ton, ist jede einstimmige Tonhöhensuche unbrauchbar. „Steckt der gesuchte Ton im Klang UND wurde er gerade lauter?“ trennt neuen Anschlag und Nachklang sicher.
+- **Nachklingende Töne dicht neben dem gesuchten** (E3 klingt, F3 gesucht) dürfen seine Teiltöne nicht streichen, sonst bleibt nichts zu prüfen. Der Anstieg reicht als Schutz.
+- **Pausenlos zuhören braucht strengere Schwellen als einmal prüfen:** mit den Werten der Probe hielt es Sprache in 2 min 24-mal für einen Ton, mit 4 Prüfungen in Folge und Verhältnis 3 einmal.
+- **Feste Pegel-Schwellen gehören ans Grundrauschen gebunden:** ein leise aufnehmendes Handy lag mit echten Griffen unter dem festen Tor.
+- **Tonsatz der Technik anpassen:** Paare, die physikalisch nicht trennbar sind (Oktave, Duodezime), nicht komponieren und per Test verbieten.

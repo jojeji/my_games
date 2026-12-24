@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMelody, parseNote, staffStep, fingerOf, noteColor, NOTE_COLORS } from '../games/inselmelodie/music.js';
+import { parseMelody, parseNote, staffStep, fingerOf, tonesOf, bassUnder, noteColor, NOTE_COLORS } from '../games/inselmelodie/music.js';
 import { ISLANDS, ANIMALS, findTask, say, SAY } from '../games/inselmelodie/world.js';
 import { createRun, starsFor, noteGameNotes, defaultProgress, record, nextTask, islandOpen, COLLECT } from '../games/inselmelodie/session.js';
 import { existsSync } from 'node:fs';
@@ -36,7 +36,7 @@ test('Jedes Stück nutzt nur Noten, die VORHER eingeführt sind (Reihenfolge der
   for (const isl of ISLANDS) {
     for (const t of isl.tasks) {
       if (t.kind === 'learn') known.add(t.note);
-      const notes = t.kind === 'song' ? t.notes.filter((n) => !n.rest).map((n) => n.midi) : t.kind === 'game' || t.kind === 'echo' ? t.pool : [];
+      const notes = t.kind === 'song' ? t.notes.filter((n) => !n.rest).flatMap(tonesOf) : t.kind === 'game' || t.kind === 'echo' ? t.pool : [];
       for (const m of notes) {
         assert.ok(known.has(m), `${isl.name} / ${t.title}: Note ${m} ist noch nicht eingeführt`);
         assert.ok(m >= isl.range[0] && m <= isl.range[1], `${t.title}: ${m} liegt außerhalb der Tastatur`);
@@ -56,6 +56,7 @@ test('Stücke: eindeutige ids, Notenwerte darstellbar, Herkunft angegeben', () =
     for (const n of t.notes) assert.ok(ok.includes(n.beats), `${t.title}: Notenwert ${n.beats}`);
     if (!isl.tempoGate) assert.ok(t.notes.every((n) => !n.rest), `${t.title}: Pausen erst im Rhythmusmeer`);
     assert.ok(t.notes.length >= 6);
+    assert.ok(t.noTempo || t.notes.every((n) => !n.bass), `${t.title}: beide Hände gleichzeitig gibt es noch nicht im Takt`);
   }
   assert.ok(findTask('haenschen'));
 });

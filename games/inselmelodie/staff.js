@@ -1,7 +1,7 @@
 // Notensystem als SVG: Violinschlüssel, Bassschlüssel oder beide (Klaviersystem), Noten mit Farbe/Name/Fingernummer,
 // Taktstriche, Lauf von rechts nach links. Welche Zeilen gezeichnet werden, ergibt sich aus den Noten:
 // nur ab Mittel-C = Violinschlüssel, nur darunter = Bassschlüssel, beides = zwei Zeilen (rechte Hand oben, linke unten).
-import { staffStep, noteColor, fingerOf } from './music.js';
+import { staffStep, noteColor, fingerOf, tonesOf } from './music.js';
 import { noteName, MITTEL_C } from './notes.js';
 import { spell } from './songcode.js';
 
@@ -35,6 +35,8 @@ const TREBLE =
 export function staffLayout(midis, force) {
   const low = midis.some((m) => m < MITTEL_C);
   const high = midis.some((m) => m >= MITTEL_C);
+  // beide Hände gleichzeitig: Namen und Finger der rechten Hand über, die der linken unter ihrer Zeile
+  if (force === 'duo') return { kind: 'grand', duo: true, H: 640, bottoms: { t: 290, b: 510 }, nameY: 98, nameYL: 574, fingerY: 52, fingerYL: 620 };
   if ((low && high) || force === 'grand') return { kind: 'grand', H: 580, bottoms: { t: 230, b: 446 }, nameY: 566, fingerY: 40, fingerYL: 524 };
   if (low) return { kind: 'bass', H: 400, bottoms: { b: 250 }, nameY: 372, fingerY: 52 };
   return { kind: 'treble', H: 400, bottoms: { t: 250 }, nameY: 372, fingerY: 52 };
@@ -47,14 +49,15 @@ export const clefFor = (lay, midi) => (lay.kind === 'grand' ? (midi >= MITTEL_C 
  * @param {{notes:{midi:number,beats:number,bar?:boolean}[], help:{colors,names,fingers}, single?:boolean, reveal?:number, fish?:boolean}} opt
  */
 export function createStaff(host, opt) {
-  const lay = staffLayout(opt.notes.filter((n) => !n.rest).map((n) => n.midi), opt.layout);
+  const lay = staffLayout(opt.notes.filter((n) => !n.rest).flatMap(tonesOf), opt.notes.some((n) => n.bass) ? 'duo' : opt.layout);
   const H = lay.H;
   const yOf = (step, c) => lay.bottoms[c] - (step - BASE[c]) * (S / 2);
+  const nameYOf = (midi) => (midi < MITTEL_C && lay.nameYL) || lay.nameY;
   const clefs = Object.keys(lay.bottoms);
   const topY = Math.min(...clefs.map((c) => lay.bottoms[c] - 4 * S));
   const botY = Math.max(...clefs.map((c) => lay.bottoms[c]));
 
-  const svg = el('svg', { class: `staff staff-${lay.kind}` + (opt.reveal ? ' swimming' : ''), viewBox: `0 0 1600 ${H}`, preserveAspectRatio: 'xMinYMid meet', role: 'img', 'aria-label': 'Notenzeile' });
+  const svg = el('svg', { class: `staff staff-${lay.kind}` + (lay.duo ? ' staff-duo' : '') + (opt.reveal ? ' swimming' : ''), viewBox: `0 0 1600 ${H}`, preserveAspectRatio: 'xMinYMid meet', role: 'img', 'aria-label': 'Notenzeile' });
   host.append(svg);
   // Breite des Ausschnitts folgt der Form des Platzes (Höhe fest)
   const fit = () => {
@@ -135,7 +138,14 @@ export function createStaff(host, opt) {
 
   function drawNote(n, nx, help) {
     if (n.rest) return drawRest(n, nx);
-    const g = el('g', { class: 'note' }, track);
+    const note = el('g', { class: 'note' }, track);
+    drawTone(n, nx, help, note);
+    if (n.bass) drawTone(n.bass, nx, help, note);
+    return note;
+  }
+
+  function drawTone(n, nx, help, note) {
+    const g = el('g', { class: 'tone', 'data-midi': n.midi }, note);
     const { step, sharp, flat } = staffStep(n.midi, n.acc);
     const c = clefFor(lay, n.midi);
     const cy = yOf(step, c);
@@ -161,7 +171,7 @@ export function createStaff(host, opt) {
     }
     if (sharp) el('text', { x: nx - 52, y: cy + 12, class: 'sharp' }, g).textContent = '♯';
     if (flat) el('text', { x: nx - 50, y: cy + 10, class: 'sharp' }, g).textContent = '♭';
-    if (help.names) el('text', { x: nx, y: lay.nameY, class: 'name' }, g).textContent = n.acc ? spell(n) : noteName(n.midi);
+    if (help.names) el('text', { x: nx, y: nameYOf(n.midi), class: 'name' }, g).textContent = n.acc ? spell(n) : noteName(n.midi);
     if (help.bubbles) for (const [dx, dy, r] of [[30, -14, 6], [42, -38, 4], [34, -60, 3]]) el('circle', { class: 'bub', cx: nx + dx, cy: cy + dy, r }, g);
     const fg = n.finger ?? fingerOf(n.midi, opt.pos);
     if (help.fingers && fg) {
@@ -169,7 +179,6 @@ export function createStaff(host, opt) {
       const t = el('text', { x: nx, y: n.midi < MITTEL_C && lay.fingerYL ? lay.fingerYL : lay.fingerY, class: 'finger' + (n.midi < MITTEL_C ? ' left' : '') }, g);
       t.textContent = fg;
     }
-    return g;
   }
 
   function setIndex(i, instant = false) {
@@ -203,8 +212,13 @@ export function createStaff(host, opt) {
     ledgers(step, c, NOW_X + 46, g);
     el('ellipse', { cx: NOW_X + 46, cy, rx: 20, ry: 15, transform: `rotate(-20 ${NOW_X + 46} ${cy})` }, g);
     if (sharp) el('text', { x: NOW_X + 6, y: cy + 12, class: 'sharp' }, g).textContent = '♯';
-    el('text', { x: NOW_X + 46, y: lay.nameY - 4, class: 'ghost-name' }, g).textContent = noteName(midi);
+    el('text', { x: NOW_X + 46, y: nameYOf(midi) - 4, class: 'ghost-name' }, g).textContent = noteName(midi);
     setTimeout(() => g.remove(), 1400);
+  }
+
+  /** Beide Hände: der Ton `midi` der Note i ist schon gespielt, der andere fehlt noch (null = zurücksetzen). */
+  function got(i, midis) {
+    groups[i]?.querySelectorAll('.tone').forEach((t) => t.classList.toggle('got', !!midis?.includes(+t.dataset.midi)));
   }
 
   function pop(i) {
@@ -228,5 +242,5 @@ export function createStaff(host, opt) {
     void svg.getBoundingClientRect();
     svg.classList.add('shake');
   }
-  return { svg, layout: lay, setIndex, ghost, clearGhost: () => ghosts.replaceChildren(), pop, groups, head, wave, shake, destroy: () => ro?.disconnect() };
+  return { svg, layout: lay, setIndex, got, ghost, clearGhost: () => ghosts.replaceChildren(), pop, groups, head, wave, shake, destroy: () => ro?.disconnect() };
 }

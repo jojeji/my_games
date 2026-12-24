@@ -13,7 +13,7 @@ import { createKeyboard } from './keyboard.js';
 import { createMap } from './map-view.js';
 import { initFx, burst, buzz, floatText, flyTo, kick, wait, setHaptics } from './fx.js';
 import { noteName, sciName, calibrate, MITTEL_C } from './notes.js';
-import { noteColor, parseNote, POSITIONS, parseMelody } from './music.js';
+import { noteColor, parseNote, POSITIONS, parseMelody, tonesOf, bassUnder } from './music.js';
 import { noteSeen, sureness, weightOf, weakest, addTime, lastDays, addTaskTime, statsReport } from './stats.js';
 import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './songcode.js';
 import { createTempoRun, TEMPO } from './tempo.js';
@@ -34,8 +34,8 @@ function wrongLine(m, want) {
   }
   return null;
 }
-const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle', fernrohr: 'Sternenfernrohr', glocke: 'Echoglocke', krone: 'Felsenkrone', sanduhr: 'Sanduhr', trommel: 'Kolibritrommel', spieluhr: 'Spieluhr', trompete: 'Trompete' };
-const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine', fernrohr: 'ein', glocke: 'eine', krone: 'eine', sanduhr: 'eine', trommel: 'eine', spieluhr: 'eine', trompete: 'eine' };
+const COLLECT_NAMES = { muschel: 'Muschel', seestern: 'Seestern', schneckenhaus: 'Schneckenhaus', truhe: 'Schatztruhe', kristall: 'Höhlenkristall', kompass: 'Kompass', feder: 'Wolkenfeder', honig: 'Honigglas', perle: 'Perle', fernrohr: 'Sternenfernrohr', glocke: 'Echoglocke', krone: 'Felsenkrone', sanduhr: 'Sanduhr', trommel: 'Kolibritrommel', spieluhr: 'Spieluhr', trompete: 'Trompete', harfe: 'Harfe' };
+const ARTIKEL = { muschel: 'eine', seestern: 'einen', schneckenhaus: 'ein', truhe: 'eine', kristall: 'einen', kompass: 'einen', feder: 'eine', honig: 'ein', perle: 'eine', fernrohr: 'ein', glocke: 'eine', krone: 'eine', sanduhr: 'eine', trommel: 'eine', spieluhr: 'eine', trompete: 'eine', harfe: 'eine' };
 
 /** Bild mit Ersatz: fehlt die Datei, bleibt ein farbiger Kreis mit Anfangsbuchstaben. */
 function pic(name, cls = '', alt = '') {
@@ -474,6 +474,10 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       box.append(sh);
       const ex = { rests: 'C4 P E4 P | G4 P C4:2', rests2: 'G4:2 P:2 | E4 E4 P:2', eighths: 'C4:0.5 D4:0.5 E4:0.5 F4:0.5 G4:2', eighths2: 'C4 D4:0.5 E4:0.5 F4 G4:0.5 G4:0.5', waltz: 'C4 E4 G4 | C5:3', pickup: 'G4 | C5:2 G4 | E4:3', dotted: 'C4:1.5 D4:0.5 E4:1.5 F4:0.5 | G4:2' }[kind];
       createStaff(sh, { notes: parseMelody(ex), help: { colors: true, names: true, fingers: false } });
+    } else if (kind === 'together' || kind === 'longbass') {
+      const sh = h('div', { class: 'staff-host tour-staff' });
+      box.append(sh);
+      createStaff(sh, { notes: parseMelody(kind === 'together' ? 'E4:2+C3:2 D4:2+G3:2 | E4:4+C3:4' : 'E4+C3:4 D4 E4 F4 | E4:4+C3:4'), help: { colors: true, names: true, fingers: true } });
     } else if (['scaleup', 'scaledown', 'steps', 'leaps'].includes(kind)) {
       const sh = h('div', { class: 'staff-host tour-staff' });
       box.append(sh);
@@ -717,6 +721,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const isGame = task.kind === 'game';
     const notes = isGame ? noteGameNotes(task.pool, task.count, Date.now() & 0xffffffff, (m) => weightOf(p, m)).map((n) => (n.midi % 12 === 10 ? { ...n, acc: 'b' } : n)) : task.notes; // B mit ♭, nicht als Ais
     const run = createRun(notes, { lenient: isGame });
+    const both = notes.some((n) => n.bass); // beide Hände gleichzeitig: duo.js hört zu statt des Verfolgers
     const help = { ...p.settings.help };
     if (isGame) { help.names = false; help.keys = false; help.fingers = false; } // im Notenspiel wird gelesen, nicht abgelesen
     const isl = task.island || findTask(task.id).island;
@@ -728,26 +733,59 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const streakChip = h('span', { class: 'pill streak', hidden: true });
     const stars = starPill();
     const listenBtn = isGame ? null : h('button', { class: 'btn small', onClick: hear }, icon('ear'), h('span', { class: 'lbl-wide', text: 'Anhören' }));
-    const coach = parrot('neutral', isGame ? sayB('gameStart') : sayB('songStart'), 'col coach');
+    const coach = parrot('neutral', isGame ? sayB('gameStart') : sayB(both ? 'duoStart' : 'songStart'), 'col coach');
+    const skipBtn = h('button', { class: 'btn small skip-note', hidden: true, onClick: skipNote, text: 'Diese Note überspringen' });
     const staffHost = h('div', { class: 'staff-host' });
     const kbHost = h('div', { class: 'kbd-host' });
     setScreen(h('div', { class: 'play' },
       topbar({ title: task.title, right: [streakChip, listenBtn, stars] }),
       voyage,
-      h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach), staffHost),
+      h('div', { class: 'stage' }, h('div', { class: 'coach-col' }, coach, both ? skipBtn : null), staffHost),
       kbHost), 'play-screen');
     if (isGame) staffHost.classList.add('water');
     const staff = createStaff(staffHost, { notes, help, reveal: isGame ? 3 : 0, fish: isGame, pos: task.pos || isl.pos });
     staffHost.classList.add('lay-' + staff.layout.kind);
     let kb = null;
     let missHere = 0;
+    let unheard = 0; // beide Hände: Versuche an dieser Note, bei denen etwas fehlte
     let streak = 0;
     let praise = 0;
+    if (both) {
+      mic.onDuo = onDuo;
+      const prev = cleanup;
+      cleanup = () => { prev?.(); mic.setDuo(null); mic.onDuo = null; };
+    }
     listen(kbHost, isl.range, onNote, { labels: p.settings.help.names && !isGame, taskId: task.id }).then((k) => { kb = k; showTarget(); });
     function showTarget() {
       if (run.want !== lastWant) { lastWant = run.want; targetSince = performance.now(); }
-      kb?.setTarget(help.keys || missHere > 0 ? run.want : null);
+      kb?.setTarget(help.keys || missHere > 0 ? run.wants : null);
       mic.setContext({ want: run.want, lo: isl.range[0], hi: isl.range[1] });
+      if (both) listenBoth();
+    }
+    function listenBoth() {
+      if (run.done) return mic.setDuo(null);
+      const under = bassUnder(notes, run.index);
+      mic.setDuo({ want: tonesOf(notes[run.index]), hold: under === null ? [] : [under], lo: isl.range[0], hi: isl.range[1] });
+    }
+    /** Mikrofon bei beiden Händen: beide Töne eines Griffs kommen zusammen an oder gar nicht. */
+    function onDuo(ev) {
+      if (playing || run.done) return;
+      if (ev.type === 'hit') { ev.midis.forEach(onNote); return; }
+      unheard++;
+      skipBtn.hidden = unheard < 3;
+      if (ev.type === 'wrong') { onNote(ev.midi); return; } // zählt als Fehlgriff und zeigt den falschen Ton
+      if (ev.type === 'part') {
+        // der erste halbe Griff ist frei: beide Hände zusammen zu treffen ist hier gerade die Übung
+        if (unheard > 1) { run.fail(); missHere++; streak = 0; streakChip.hidden = true; }
+        ev.have.forEach((m) => kb?.flash(m, 'good'));
+        coach.say(sayB('duoPart', { H: noteLabel(ev.have[0]), N: noteLabel(ev.missing[0]) }), 'zeigt');
+      } else if (unheard > 1) coach.say(sayB('duoNone'), 'staunt');
+      showTarget();
+    }
+    function skipNote() {
+      run.fail();
+      missHere++;
+      run.wants.forEach(onNote);
     }
     function setVoyage() {
       const f = run.index / notes.length;
@@ -765,7 +803,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       if (listenLbl) listenLbl.textContent = 'Anhören';
       staff.setIndex(run.index);
       showTarget();
-      coach.say(sayB('songStart'), 'neutral');
+      coach.say(sayB(both ? 'duoStart' : 'songStart'), 'neutral');
       if (p.settings.input === 'mic') mic.mute(400);
     }
     function hear() {
@@ -774,16 +812,27 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       listenBtn.classList.add('on');
       if (listenLbl) listenLbl.textContent = 'Stopp';
       if (p.settings.input === 'mic') mic.mute(1e9);
-      const dur = audio.playMelody(notes, { onNote: (i) => { staff.setIndex(i); staff.pop(i); kb?.setTarget(notes[i].midi); } });
+      const dur = audio.playMelody(notes, { onNote: (i) => { staff.setIndex(i); staff.pop(i); kb?.setTarget(tonesOf(notes[i])); } });
       hearTimer = setTimeout(stopHear, dur * 1000 + 300);
     }
     function onNote(m) {
       if (playing) { stopHear(); return; } // eine Taste beendet nur das Vorspielen, sie wird nicht gewertet
       if (run.done) return;
       const r = run.input(m);
+      if (r.result === 'part') { // eine Hand stimmt, die andere fehlt noch
+        staff.got(r.index, [m]);
+        kb?.flash(m, 'good');
+        if (!both || p.settings.input !== 'mic') showTarget();
+        return;
+      }
       if (r.result === 'hit') {
-        noteSeen(p, m, { firstTry: missHere === 0, ms: performance.now() - targetSince });
-        daily({ t: 'hit', midi: m });
+        staff.got(r.index, null);
+        unheard = 0;
+        skipBtn.hidden = true;
+        for (const x of tonesOf(notes[r.index])) {
+          noteSeen(p, x, { firstTry: missHere === 0, ms: performance.now() - targetSince });
+          daily({ t: 'hit', midi: x });
+        }
         const head = staff.head(r.index);
         staff.clearGhost();
         burst(head, noteColor(m), 12, 70);

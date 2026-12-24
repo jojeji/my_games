@@ -1,7 +1,7 @@
 // Geometrie der Abenteuerkarte (DOM-frei): ein geschwungener Seeweg durch alle Inseln.
 // Weltkoordinaten (u, v): u = entlang der Reise 0..L, v = quer dazu 0..B. Quer liegt u waagrecht, hochkant senkrecht.
 
-export const L = 9450;
+export const L = 10130;
 export const B = 1000;
 
 /** Wegpunkte des Seewegs. `island` markiert den Anlegepunkt einer Insel. */
@@ -53,6 +53,9 @@ export const WAYPOINTS = [
   { u: 8930, v: 870 },
   { u: 9080, v: 470 },
   { u: 9300, v: 300, island: 'i15' },
+  { u: 9530, v: 140 },
+  { u: 9680, v: 520 },
+  { u: 9900, v: 700, island: 'i16' },
 ];
 
 /** Kleiner Schmuck auf dem Meer (Wellen, Felsen, Möwen), in Weltkoordinaten. */
@@ -73,6 +76,7 @@ export const DECO = [
   { k: 'wave', u: 7800, v: 160 }, { k: 'gull', u: 8000, v: 760 }, { k: 'rock', u: 8220, v: 620 },
   { k: 'wave', u: 8400, v: 860 }, { k: 'gull', u: 8600, v: 240 }, { k: 'rock', u: 8820, v: 380 },
   { k: 'wave', u: 9000, v: 160 }, { k: 'gull', u: 9200, v: 760 }, { k: 'rock', u: 9400, v: 560 },
+  { k: 'wave', u: 9600, v: 860 }, { k: 'gull', u: 9800, v: 240 }, { k: 'rock', u: 10000, v: 380 },
 ];
 
 /** Catmull-Rom durch die Wegpunkte, fein abgetastet. */

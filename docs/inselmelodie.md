@@ -353,3 +353,25 @@ Ziel: vor dem Planen von „beide Hände gleichzeitig“ am echten Klavier messe
 - **Probe des Besitzers mit der alten Prüfung (2026-12-24, `v: 1`):** von 8 Schritten 6 geschafft, nur 1 beim ersten Versuch; tiefes C + E in 4 Versuchen nie, tiefes G + E gar nicht geprüft. Dabei gefunden: (1) ein Anschlag in der Pause nach dem letzten Versuch zählte noch zum alten Schritt und übersprang den nächsten (behoben, `busy` bis zum Schrittwechsel); (2) tiefe Töne waren strukturell schwach: ein Halbton ist bei C3 7,8 Hz breit, das Fenster trennt nur ~12 Hz, der Ton leckte in seinen eigenen Vergleich. Jetzt Vergleich im Ganztonabstand, wo der Halbton im Hann-Hauptzipfel liegt (`CHORD.lobe`): tiefes C in der Aufnahme 4 -> 14, tiefes G 7 -> 18, falsche Griffe unverändert 3 von 66; (3) fremde Töne täuschten einen tieferen Ton vor (G liefert den 3. und 6. Teilton des C): zusätzlich muss die Hälfte der eigenen Teiltöne für sich herausragen (Median), falsche Griffe jetzt 1 von 66 (C+G als C+E) bei weiter 9 von 9 richtigen.
 - **Nachklang im normalen Spiel (nur gemessen, nicht geändert, künstliche Töne):** Gleich laute Töne mit bis 0,5 s Nachklang: 0 falsche Meldungen. Klingt ein lauter Ton weiter (Taste gehalten, Pedal) und der nächste ist deutlich leiser, wird der leise überhört. Ansatz: die gesuchte Note zusätzlich mit `checkChord` prüfen.
 - **Offen:** Probe mit der neuen Prüfung auf dem Tablet, leises Spiel.
+
+## Zwillingsinsel: beide Hände gleichzeitig (Insel 16)
+
+Anlass: Probe am echten Klavier (Abschnitt „Probe: zwei Töne gleichzeitig“) war gut genug; der Besitzer wählte diese Idee als Nächstes.
+
+- **Inhalt:** Rundgang (übereinander = zusammen, links klingt lange, erst hinlegen dann drücken), sechs Stücke: Zwei Otter, Wellenwiege,
+  Hänschen klein, Alle meine Entchen, Ode an die Freude, Ottertanz. Rechts C4–A4, links ein Ton C3–G3 (Ganze, dann Halbe). Sammelstück Harfe.
+- **Schreibweise:** `'E4+C3:4'` = rechts E, zugleich links ein langes C (`note.bass`). `tonesOf(n)`, `bassUnder(notes, i)`. Alles andere
+  liest weiter `midi` (Melodie).
+- **Keine Oktaven und Duodezimen im selben Griff** (`related`, Test): C3+C4, C3+G4, G3+G4 kann das Mikrofon nicht unterscheiden. Darum
+  steht unter C4 und G4 meist E3 (Umkehrung). Dreiklänge links gibt es deshalb noch nicht. Ein Melodieton ÜBER einem
+  liegenden Bass darf jeder sein: dort zählt der Anstieg.
+- **Noch nicht im Takt-Modus** (`noTempo`).
+- **Zuhören (`duo.js`, `DUO`):** in diesen Stücken ersetzt `createDuo` den Verfolger (`mic.setDuo`). Alle 50 ms prüft es nur die nächsten
+  Töne: im Klang enthalten (`checkChord`, `ringing` = was noch nachklingt) UND gerade lauter geworden (`toneLevel`), viermal in Folge; beide
+  Hände bis 0,7 s versetzt. Sonst 0,9 s nach dem Anschlag `part` (nur eine Hand), `wrong` (deutliche falsche Taste, zweimal bestätigt) oder `none`.
+- **Nachsicht:** der erste halbe Griff an einer Stelle kostet nichts, ab dem zweiten zählt die Note als Fehlgriff. Nach drei erfolglosen
+  Versuchen erscheint „Diese Note überspringen“: niemand bleibt hängen, weil das Mikrofon einen Ton nicht hört.
+- **Gemessen:** Aufnahme am echten Klavier (Handy, privat): 9 von 9 Griffen, 0 von 56 Griffen mit einer falschen Taste angenommen. Künstliche
+  Stücke mit liegendem Bass: 0 falsche Tasten; überhört bei 0,7 s je Note 0 von 120, bei 0,55 s 2 von 120,
+  bei 0,45 s 7 von 120. Künstliche Sprache, je 2 min: 0 Griffe, 1 Einzelton, 0 falsche Tasten.
+  **Nicht am Tablet geprüft**; dessen Mikrofon entscheidet.

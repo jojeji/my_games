@@ -1,6 +1,7 @@
 // Mikrofon-Eingabe: dieselbe Erkennung wie die Probe (pitch.js + tracker.js), meldet Anschläge als MIDI-Nummern.
 import { detectPitch, rms } from './pitch.js';
 import { createTracker } from './tracker.js';
+import { createDuo, DUO } from './duo.js';
 
 export function createMic() {
   let ctx = null;
@@ -17,11 +18,26 @@ export function createMic() {
   let onFrame = null;
   let mutedUntil = 0;
   let context = null;
+  const duo = createDuo(); // beide Hände gleichzeitig (duo.js); hört nur zu, wenn setDuo() aktiv ist
+  let duoOn = false;
+  let duoAt = 0;
+  let onDuo = null;
 
   function loop() {
     if (!stream || !ctx) return; // gestoppt (auch mitten in einem Durchlauf, z. B. am Ende eines Stücks)
     analyser.getFloatTimeDomainData(buf);
     const t = performance.now();
+    if (duoOn) { // die bekannten Töne prüfen statt einer Tonhöhe verfolgen
+      if (t > mutedUntil && t - duoAt >= DUO.every) {
+        duoAt = t;
+        const b = new Float32Array(longAn.fftSize);
+        longAn.getFloatTimeDomainData(b);
+        const ev = duo.push({ t, buf: b, sr: ctx.sampleRate });
+        if (ev) onDuo?.(ev);
+      }
+      if (stream) raf = requestAnimationFrame(loop);
+      return;
+    }
     const p = detectPitch(buf, ctx.sampleRate, { nsdf });
     const f = { t, rms: rms(buf), freq: p.freq, clarity: p.clarity };
     const ev = tracker.push(f);
@@ -36,6 +52,7 @@ export function createMic() {
     async start(offsetCents = 0) {
       tracker = createTracker({ offsetCents, noteOffsets, ...tol });
       tracker.setContext(context);
+      duo.setOffset(offsetCents);
       if (stream) return null;
       try {
         stream = await navigator.mediaDevices.getUserMedia({
@@ -76,11 +93,15 @@ export function createMic() {
     mute(ms) { mutedUntil = performance.now() + ms; },
     set onNote(fn) { onNote = fn; },
     set onFrame(fn) { onFrame = fn; },
-    setOffset(c) { tracker.setOffset(c); },
+    setOffset(c) { tracker.setOffset(c); duo.setOffset(c); },
     /** Verfolger-Optionen für die Toleranz (TOLERANCE in tracker.js); gilt ab dem nächsten start() */
     setTolerance(t) { tol = t || {}; },
     /** Klavier-Check: gemessene Abweichung je Taste {midi: Cent} relativ zur Grundstimmung */
     setNoteOffsets(m) { noteOffsets = m && Object.keys(m).length ? m : null; tracker.setNoteOffsets(noteOffsets); },
+    /** Beide Hände gleichzeitig: {want:[midi…], hold:[midi…], lo, hi} oder null (= wieder der normale Verfolger). */
+    setDuo(s) { duoOn = !!s; duo.set(s); },
+    /** Ereignisse von duo.js: hit | part | wrong | none */
+    set onDuo(fn) { onDuo = fn; },
     /** Spielkontext für die Störfestigkeit: {want, lo, hi} (gesuchte Note, Tastenbereich) oder null. */
     setContext(c) { context = c; tracker.setContext(c); },
   };

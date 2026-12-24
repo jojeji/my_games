@@ -165,6 +165,8 @@ Frosch (`insel-sprung`) und Kolibri (`insel-kolibri`) tragen auf Wunsch des Besi
 Halbzopf, Muschelkette); keine erkennbaren Fotogesichter verwenden, das Repo ist öffentlich.
 `docs/inselmelodie-platzhalter.png` zeigt den alten Stand.
 
+2026-12-24: `insel-zwilling` (Insel 16) und `harfe` kamen im selben Gemini-Chat dazu (beide Motive in einem Prompt).
+
 **Rezept:** Gemini auf einfarbig reines Magenta (#FF00FF) malen lassen, „KEINE dunklen Umrisslinien“ bei jedem
 Bild wiederholen (sonst schleichen sie sich ein), im Motiv kein Magenta. `python3 tools/cutout-inselmelodie.py bild.png ...`
 (braucht numpy, Pillow, scipy) stellt frei, zentriert mit 6 % Rand und schreibt 512er WebP (Qualität 86) nach `/tmp/out`.

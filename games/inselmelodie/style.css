@@ -272,6 +272,9 @@ body { overflow: hidden; user-select: none; -webkit-user-select: none; }
 #app .staff .bar { stroke: #4a6670; stroke-width: 2.5; }
 #app .staff .bar.end { stroke-width: 7; }
 #app .staff .note.done { opacity: 0.28; }
+#app .staff .tone.got { opacity: 0.35; } /* beide Hände: dieser Ton ist schon da, der andere fehlt noch */
+#app .skip-note { margin-top: 8px; font-size: 14px; }
+#app .coach-col:has(.skip-note) { flex-direction: column; align-items: center; justify-content: flex-end; }
 #app .staff .note.now .head { filter: drop-shadow(0 0 6px var(--c)); }
 #app .staff .note .hw { transform-box: fill-box; transform-origin: center; }
 #app .staff .note.pop .hw { animation: notepop 0.5s ease; }
