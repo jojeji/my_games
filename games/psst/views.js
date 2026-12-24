@@ -4,12 +4,15 @@
 // The Karte (Suchbegriff + Tabuwörter) is only ever part of the view of the Erklärer and the Wächter - never of Rater, Zuschauer or Anzeige.
 // `S` is the host session state (see host.js): { phase, teams, players, options, settings, game, buzz, code, ... }.
 
-import { zugDeltas } from './logic.js';
+import { zugDeltas, isSharedSettings } from './logic.js';
 
 export const VIEW_VERSION = 1;
 
 /** True when the running game is Jeder gegen jeden. */
 export const isFfa = (g) => !!g && g.settings.form === 'ffa';
+
+/** True when the running game is played with Geteilte Handys (the "players" of a team are its devices). */
+export const isShared = (g) => !!g && isSharedSettings(g.settings);
 
 export function roleOf(S, id) {
   const P = S.players[id];
@@ -63,6 +66,7 @@ const pickSettings = (s) => ({
   target: s.target,
   rounds: s.rounds,
   form: s.form === 'ffa' ? 'ffa' : 'teams',
+  shared: isSharedSettings(s),
 });
 
 /** Hint for the Gastgeber before a Zug: a team (or, in Jeder gegen jeden, the whole group) is too small to play it. */
@@ -75,9 +79,17 @@ function shortHanded(S, g, info) {
     const n = g.teams.filter((t) => online(t.players[0])).length;
     return n < 3 ? { kind: 'ffa', n, names: [], blocked: true } : null;
   }
-  const small = g.teams.map((t, i) => ({ i, name: t.name, n: t.players.filter(online).length })).filter((t) => t.n < 2 && g.teams[t.i].players.length > 0);
+  const min = isShared(g) ? 1 : 2; // Geteilte Handys: one device is enough for a team
+  const small = g.teams.map((t, i) => ({ i, name: t.name, n: t.players.filter(online).length })).filter((t) => t.n < min && g.teams[t.i].players.length > 0);
   if (!small.length) return null;
-  return { kind: 'team', n: 0, names: small.map((t) => `${t.name} (${t.n})`), blocked: small.some((t) => t.i === info.team) };
+  return { kind: 'team', n: 0, names: small.map((t) => (min === 1 ? t.name : `${t.name} (${t.n})`)), blocked: small.some((t) => t.i === info.team) };
+}
+
+/** How the others call the player behind a device: by name, with Geteilte Handys by the name of the team. */
+function speakerName(S, g, name) {
+  if (!name || !isShared(g)) return name;
+  const P = S.players[idOfName(S, name)];
+  return P && g.teams[P.team] ? g.teams[P.team].name : name;
 }
 
 /** Build the view of device `id` at host time `nowMs`. */
@@ -100,6 +112,7 @@ export function buildView(S, id, nowMs) {
     phase: ph,
     code: S.code,
     form: isFfa(g) ? 'ffa' : 'teams',
+    shared: isShared(g),
     you: { name: P.name, team: isFfa(g) ? null : P.team ?? null, isHost: !!P.isHost },
     teams: g.teams.map((t, i) => ({ name: t.name, color: t.color, score: g.scores[i], players: t.players.slice() })),
     turn: {
@@ -138,7 +151,7 @@ export function buildView(S, id, nowMs) {
       v.zug.missing = sc.missing;
     }
     v.timer = { totalMs: g.settings.turnSecs * 1000, leftMs: left, endsAt: ph === 'laeuft' ? nowMs + left : null };
-    if (z.pause === 'buzzer') v.zug.buzz = { seq: S.buzz.seq, by: S.buzz.by };
+    if (z.pause === 'buzzer') v.zug.buzz = { seq: S.buzz.seq, by: speakerName(S, g, S.buzz.by) };
 
     // the Karte: Erklärer and Wächter only; hidden while the Zug is paused because the app went to the background
     const sees = role === 'erklaerer' || role === 'waechter';
@@ -160,7 +173,7 @@ export function buildView(S, id, nowMs) {
     v.last = last ? { team: last.team, points: last.points, erklaerer: last.erklaerer, deltas: zugDeltas(last), aussetzer: !!last.aussetzer } : null;
     const who = weiterWho(S);
     v.canWeiter = who.includes(id);
-    v.weiterNames = who.map((x) => (S.players[x] || {}).name).filter(Boolean);
+    v.weiterNames = who.map((x) => speakerName(S, g, (S.players[x] || {}).name)).filter(Boolean);
   }
   if (ph === 'bereit') {
     const eid = idOfName(S, info.erklaerer);
@@ -170,7 +183,7 @@ export function buildView(S, id, nowMs) {
   if (ph === 'ende') {
     v.winners = g.winners.slice();
     v.standings = g.standings();
-    const best = g.bestErklaerer();
+    const best = isShared(g) ? null : g.bestErklaerer(); // Geteilte Handys: nobody knows who held the device
     v.best = best ? { name: best.name, team: best.team, guessed: best.guessed } : null;
   }
   return v;
