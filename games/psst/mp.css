@@ -173,3 +173,25 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 }
 @keyframes flash-out { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes flash-pop { from { transform: scale(0.4); } 65% { transform: scale(1.12); } }
+
+/* ---------- Jubel: winners tap, all other devices show it at the same spot ---------- */
+.jubel-pick { display: flex; gap: 6px; justify-content: center; }
+.jubel-btn { width: 48px; height: 48px; padding: 0; border-radius: 14px; border: 3px solid transparent; background: var(--paper); font-size: 26px; line-height: 1; }
+.jubel-btn[aria-pressed='true'] { border-color: var(--tc); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); }
+.jubel-hint { font-weight: 800; font-size: 15px; max-width: 320px; }
+.finale:has(.jubel-pick) { user-select: none; -webkit-user-select: none; }
+.jubel-layer { position: fixed; inset: 0; z-index: 230; overflow: hidden; pointer-events: none; }
+.jubel { --js: clamp(64px, 14vmin, 150px); position: absolute; width: 0; height: 0; }
+.jubel b, .jubel i { position: absolute; left: 0; top: 0; font-style: normal; line-height: 1; translate: -50% -50%; }
+.jubel b { font-size: var(--js); }
+.jubel i { font-size: calc(var(--js) * 0.4); transform: translate(calc(var(--dx) * var(--js)), calc(var(--dy) * var(--js))); }
+.jubel i.paper { width: calc(var(--js) * 0.2); height: calc(var(--js) * 0.11); background: var(--jc); border-radius: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .jubel { animation: jubel-out 1.5s ease-in both; }
+  .jubel b { animation: flash-pop 0.35s ease-out; }
+  .jubel i { animation: jubel-fly 0.8s cubic-bezier(0.15, 0.7, 0.3, 1); }
+}
+@keyframes jubel-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jubel-fly { from { transform: none; } }
+.finale:has(.jubel-pick) .trophy { font-size: 52px; }
+.finale:has(.jubel-pick) .ho-main { gap: 8px; }

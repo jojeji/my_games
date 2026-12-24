@@ -6,7 +6,7 @@
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
 import { sheet } from '../../engine/party/widgets.js';
-import { zugFlash, showFlash, clearFlash, cheerCrowd, rainCloud, teamConfetti } from './cheer.js';
+import { zugFlash, showFlash, clearFlash, rainCloud, teamConfetti, jubelPicker, showJubel, clearJubel } from './cheer.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer', offen: 'Zeit war um, noch nicht gewertet' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕', offen: '…' };
@@ -43,6 +43,7 @@ export function createMpViews(ctx) {
     closePick();
     prev = null;
     clearFlash();
+    clearJubel();
   }
   function closePick() {
     if (!pickSheet) return;
@@ -490,6 +491,26 @@ export function createMpViews(ctx) {
     );
   }
 
+  /** Somebody else cheered: show it at the same spot of this display. */
+  function jubel(m, session) {
+    const v = session && session.view;
+    if (!v || v.kind !== 'game' || v.phase !== 'ende') return;
+    showJubel(m, (v.teams[m.unit] || v.teams[v.winners[0]]).color);
+  }
+
+  /** A winner taps anywhere on the final screen (except on a button). */
+  let jubelKind = 'konfetti'; // kept for the next games
+  let jubelAt = 0;
+  function onCheerTap(ev, v, session) {
+    if (ev.target.closest('button') || performance.now() - jubelAt < 120) return;
+    jubelAt = performance.now();
+    fb().unlock();
+    const pos = { e: jubelKind, x: ev.clientX / window.innerWidth, y: ev.clientY / window.innerHeight };
+    const mine = v.teams[v.form === 'ffa' ? v.teams.findIndex((t) => t.players[0] === v.you.name) : v.you.team];
+    showJubel(pos, (mine || v.teams[v.winners[0]]).color);
+    session.act('jubel', pos);
+  }
+
   function finale(v, session) {
     const names = v.winners.map((i) => teamName(v, i));
     const color = v.teams[v.winners[0]].color;
@@ -506,13 +527,14 @@ export function createMpViews(ctx) {
         h('td', {}, h('span', { class: 'dot' }), ' ', r.name), h('td', { text: String(r.score) }), h('td', { text: String(r.guessed) }),
         ffa ? h('td', { text: String(r.solved || 0) }) : null, h('td', { text: String(r.skipped) }), h('td', { text: String(r.buzzed) })))));
     const head = lost ? `Diesmal nicht! Gewonnen ${many ? 'haben' : 'hat'}` : many ? 'Unentschieden' : won ? (ffa ? 'Du hast gewonnen!' : 'Ihr habt gewonnen!') : 'Gewonnen!';
-    return h('main', { class: 'finale' + (lost ? ' lost' : ''), style: { '--tc': color } },
+    return h('main', { class: 'finale' + (lost ? ' lost' : ''), style: { '--tc': color }, onPointerdown: won ? (ev) => onCheerTap(ev, v, session) : null },
       lost ? null : canvas,
       h('div', { class: 'ho-main' },
         lost ? rainCloud() : h('p', { class: 'trophy', 'aria-hidden': 'true', text: '\u{1F3C6}' }),
         h('p', { class: 'eyebrow', text: head }),
         h('h1', { text: names.join(' & ') }),
-        lost ? null : cheerCrowd(),
+        won ? jubelPicker(jubelKind, (id) => { jubelKind = id; }) : null,
+        won ? h('p', { class: 'jubel-hint', text: 'Jubel aussuchen und aufs Display tippen: Die anderen sehen ihn genau dort.' }) : null,
         h('p', { class: 'final-score', text: `${v.teams[v.winners[0]].score} Punkte` }),
         v.best ? h('p', { class: 'best', text: ffa ? `Bester Erklärer: ${v.best.name} mit ${v.best.guessed} richtigen Karten` : `Bester Erklärer: ${v.best.name} (${teamName(v, v.best.team)}) mit ${v.best.guessed} richtigen Karten` }) : null,
         table,
@@ -587,5 +609,5 @@ export function createMpViews(ctx) {
       h('aside', { class: 'tv-side' }, h('p', { class: 'tv-eyebrow', text: 'Punkte' }), tvScore(v), h('p', { class: 'tv-code', text: 'Raum ' + v.code })));
   }
 
-  return { render, stop, viewSignature };
+  return { render, stop, jubel, viewSignature };
 }

@@ -3,6 +3,7 @@
 import { h } from '../../engine/ui/dom.js';
 import { confetti } from '../../engine/party/confetti.js';
 import { formatPoints } from './logic.js';
+import { JUBEL } from './views.js';
 
 /**
  * What changed in the running Zug between two views of a device: { kind:'plus'|'minus', text, label } or null.
@@ -48,3 +49,37 @@ export const rainCloud = () => h('p', { class: 'rain-cloud', 'aria-hidden': 'tru
 
 /** Long confetti in the colours of the winning team(s). */
 export const teamConfetti = (canvas, colors) => confetti(canvas, { ms: 5000, loop: true, colors: [...colors, ...colors, '#ffb02e', '#ffe27a', '#fff'] });
+
+/** Row of buttons: with what do I cheer? Exactly one is chosen. */
+export function jubelPicker(current, onPick) {
+  const btns = JUBEL.map((j) => h('button', { type: 'button', class: 'jubel-btn', 'aria-pressed': String(j.id === current), 'aria-label': j.name, text: j.icon, onClick: () => {
+    btns.forEach((b, i) => b.setAttribute('aria-pressed', String(JUBEL[i].id === j.id)));
+    onPick(j.id);
+  } }));
+  return h('div', { class: 'jubel-pick', role: 'group', 'aria-label': 'Jubel aussuchen' }, btns);
+}
+
+/** One Jubel at x, y (0..1 of the display). The layer lies on <body> and lets every tap through. */
+let jubelLayer = null;
+const JUBEL_MAX = 30; // at once, older ones go first
+export function clearJubel() {
+  if (jubelLayer) jubelLayer.remove();
+  jubelLayer = null;
+}
+export function showJubel({ e, x, y }, color) {
+  const j = JUBEL.find((k) => k.id === e);
+  if (!j || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (!jubelLayer) document.body.append((jubelLayer = h('div', { class: 'jubel-layer', 'aria-hidden': 'true' })));
+  while (jubelLayer.children.length >= JUBEL_MAX) jubelLayer.firstChild.remove();
+  const n = 12;
+  const el = h('div', { class: 'jubel', style: { left: `${x * 100}%`, top: `${y * 100}%` } },
+    Array.from({ length: n }, (_, i) => {
+      const a = ((i + Math.random() * 0.6) / n) * 2 * Math.PI;
+      const r = 1.3 + Math.random() * 1.1; // in units of the big figure
+      return h('i', { class: j.bits ? '' : 'paper', style: { '--dx': (Math.cos(a) * r).toFixed(2), '--dy': (Math.sin(a) * r).toFixed(2), '--jc': ['var(--jt)', '#ffb02e', 'var(--jt)', '#ffe27a'][i % 4] }, text: j.bits ? j.bits[i % j.bits.length] : '' });
+    }),
+    h('b', { text: j.icon }));
+  el.style.setProperty('--jt', color);
+  jubelLayer.append(el);
+  setTimeout(() => el.remove(), 1500); // = duration in mp.css
+}

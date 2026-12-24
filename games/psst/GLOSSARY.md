@@ -94,3 +94,7 @@ Bei der Option „Nur ein Wächter pro Zug“ (nur in Teams) ein Spieler der and
 **Anzeige**:
 Ein zusätzliches Gerät, etwa ein Fernseher, das Uhr, Punktestand und die erratenen Wörter groß zeigt, aber nie die aktuelle Karte. Es spielt nicht mit.
 _Avoid_: Bildschirm, Display, TV-Modus
+
+**Jubel**:
+Ein Bild (Konfetti, Feuerwerk, Herzen, Applaus, Party, Pokal), das ein Sieger am Spielende aussucht und per Tippen setzt. Es erscheint auf allen anderen Geräten im Raum an derselben Stelle.
+_Avoid_: Reaktion, Emoji

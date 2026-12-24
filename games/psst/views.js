@@ -27,6 +27,16 @@ export function roleOf(S, id) {
   return 'waechter';
 }
 
+/** The Jubel a winner can choose from; the tapped one appears at the same spot on all other devices. `bits` = what flies apart (null = paper in the team colour). */
+export const JUBEL = [
+  { id: 'konfetti', name: 'Konfetti', icon: '\u{1F389}', bits: null },
+  { id: 'feuerwerk', name: 'Feuerwerk', icon: '\u{1F386}', bits: ['\u2728', '\u2B50', '\u{1F4A5}'] },
+  { id: 'herzen', name: 'Herzen', icon: '\u{1F496}', bits: ['\u2764\uFE0F', '\u{1F49B}', '\u{1F499}'] },
+  { id: 'applaus', name: 'Applaus', icon: '\u{1F44F}', bits: ['\u{1F44F}', '\u{1F64C}'] },
+  { id: 'party', name: 'Party', icon: '\u{1F973}', bits: ['\u{1F388}', '\u{1F3B6}', '\u{1F38A}'] },
+  { id: 'pokal', name: 'Pokal', icon: '\u{1F3C6}', bits: ['\u{1F947}', '\u2B50'] },
+];
+
 /** Did the player behind device `id` win the finished game? 'win' | 'lose' | null (Anzeige, no team, game not over). Several winners (Gleichstand) all win. */
 export function outcomeOf(S, id) {
   const P = S.players[id];
