@@ -110,6 +110,10 @@ _Avoid_: Frame (nur im Code), Puffer
 Wie eindeutig ein Fenster einen Ton hat (0–1, Höhe der Spitze der normalisierten Autokorrelation). Unter `minClarity` gilt das Fenster als kein Ton.
 _Avoid_: Konfidenz, Qualität
 
+**Griff**:
+Zwei Töne, die beide Hände zusammen anschlagen (Zwillingsinsel). Ein **halber Griff** ist einer, bei dem nur eine Hand zu hören war.
+_Avoid_: Akkord (hat drei Töne), Zweiklang
+
 **Anschlag**:
 Ein erkanntes Ereignis „eine Taste wurde gespielt“. Genau einer je gespielter Taste, auch bei gleichen Tönen hintereinander. Ausgelöst durch einen Pegelsprung
 (oder, gebunden gespielt, durch einen stabilen Tonwechsel) und eine stabile Tonhöhe.

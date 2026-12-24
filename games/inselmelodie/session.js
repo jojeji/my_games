@@ -2,6 +2,7 @@
 import { rngNext } from '../../engine/kit/rng.js';
 import { ISLANDS, findTask, BUCHT } from './world.js';
 import { dayKey } from './stats.js';
+import { tonesOf } from './music.js';
 
 /**
  * Sterne nach Fehlgriffen. Gezählt werden NOTEN mit mindestens einem Fehlgriff (wer dreimal dieselbe falsche Taste drückt,
@@ -16,12 +17,13 @@ export function starsFor(misses, n, lenient = false) {
 
 /**
  * Wartemodus: die Noten warten, bis der richtige Ton kommt. Ein falscher Ton ist ein Fehlgriff (zählt nur für die Sterne).
- * @param {{midi:number, beats:number}[]} notes
+ * Mit `bass` an der Note (beide Hände gleichzeitig) müssen beide Töne kommen, in beliebiger Reihenfolge.
+ * @param {{midi:number, beats:number, bass?:{midi:number}}[]} notes
  */
 export function createRun(notes, { lenient = false } = {}) {
   // Pausen werden übersprungen (im Wartemodus gibt es keine Zeit); index zeigt immer auf einen Ton
   const skip = (i) => { while (i < notes.length && notes[i].rest) i++; return i; };
-  const st = { i: skip(0), presses: 0, missAt: new Set() };
+  const st = { i: skip(0), presses: 0, missAt: new Set(), got: new Set() };
   const total = notes.filter((n) => !n.rest).length;
   return {
     notes,
@@ -31,13 +33,26 @@ export function createRun(notes, { lenient = false } = {}) {
     /** alle falschen Tastendrücke */
     get wrongPresses() { return st.presses; },
     get done() { return st.i >= notes.length; },
-    get want() { return st.i < notes.length ? notes[st.i].midi : null; },
+    /** der (nächste) fehlende Ton: erst die Melodie, dann der Bass */
+    get want() { return this.wants.at(-1) ?? null; },
+    /** alle Töne, die bei der aktuellen Note noch fehlen */
+    get wants() { return st.i < notes.length ? tonesOf(notes[st.i]).filter((m) => !st.got.has(m)) : []; },
     missedAt: (i) => st.missAt.has(i),
-    /** @returns {{result:'hit'|'miss'|'done', index:number, want:number|null}} */
+    /** Fehlversuch ohne bestimmte falsche Taste (z. B. wiederholt nur eine Hand gehört) */
+    fail() { if (st.i < notes.length) { st.presses++; st.missAt.add(st.i); } },
+    /** @returns {{result:'hit'|'part'|'miss'|'done', index:number, want:number|null}} part = eine Hand stimmt, die andere fehlt noch */
     input(midi) {
       if (st.i >= notes.length) return { result: 'done', index: st.i, want: null };
-      const want = notes[st.i].midi;
-      if (midi === want) { const index = st.i; st.i = skip(st.i + 1); return { result: 'hit', index, want }; }
+      const want = this.want;
+      const tones = tonesOf(notes[st.i]);
+      if (tones.includes(midi)) {
+        const index = st.i;
+        st.got.add(midi);
+        if (st.got.size < tones.length) return { result: 'part', index, want: this.want };
+        st.got.clear();
+        st.i = skip(st.i + 1);
+        return { result: 'hit', index, want };
+      }
       st.presses++;
       st.missAt.add(st.i);
       return { result: 'miss', index: st.i, want };
@@ -118,7 +133,7 @@ export function echoMotifs(pool, len, rounds, seed) {
 
 // ---- Fortschritt ----------------------------------------------------------
 
-export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle', i9: 'fernrohr', i10: 'glocke', i11: 'krone', i12: 'sanduhr', i13: 'trommel', i14: 'spieluhr', i15: 'trompete' };
+export const COLLECT = { i0: 'muschel', i1: 'seestern', i2: 'schneckenhaus', i3: 'truhe', i4: 'kristall', i5: 'kompass', i6: 'feder', i7: 'honig', i8: 'perle', i9: 'fernrohr', i10: 'glocke', i11: 'krone', i12: 'sanduhr', i13: 'trommel', i14: 'spieluhr', i15: 'trompete', i16: 'harfe' };
 
 export function defaultProgress() {
   return {

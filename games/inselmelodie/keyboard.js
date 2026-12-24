@@ -59,15 +59,16 @@ export function createKeyboard(host, opt) {
     });
   }
 
-  let target = null;
+  let target = [];
   return {
     el: wrap,
+    /** gesuchte Taste(n): eine MIDI-Nummer, mehrere als Liste oder null */
     setTarget(midi) {
-      if (target !== null) keys.get(target)?.classList.remove('target');
-      target = midi;
-      if (midi !== null) {
-        const k = keys.get(midi);
-        k?.classList.add('target');
+      for (const m of target) keys.get(m)?.classList.remove('target');
+      target = midi === null ? [] : [midi].flat();
+      for (const m of target) keys.get(m)?.classList.add('target');
+      if (target.length) {
+        const k = keys.get(target[target.length - 1]);
         // schmale Bildschirme: die Tastatur scrollt, dann die gesuchte Taste ins Bild holen
         const sc = host.scrollWidth > host.clientWidth + 2 ? host : null;
         if (sc && k) sc.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - sc.clientWidth / 2, behavior: 'smooth' });

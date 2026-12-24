@@ -30,6 +30,16 @@ export function parseNote(s) {
 /** Vorzeichen, mit dem eine Note geschrieben wird: 'B4' -> 'b' (♭ auf dem H), 'Fis4' -> '#', sonst keins. */
 export const accOf = (s) => (/^B\d$/.test(s) ? 'b' : /is\d$/.test(s) ? '#' : undefined);
 
+/** 'F4' / 'F4^1' / 'C5:4^5': Note, Dauer, Fingernummer ausdrücklich (Daumenuntersatz, Lagenwechsel im Stück) */
+function parseTone(tok) {
+  const [nd, fg] = tok.split('^');
+  const [n, d] = nd.split(':');
+  const tone = { midi: parseNote(n), beats: d ? +d : 1 };
+  if (accOf(n)) tone.acc = accOf(n);
+  if (fg) tone.finger = +fg;
+  return tone;
+}
+
 /**
  * Melodie-Kurzschrift: Noten mit Oktave, Dauer nach dem Doppelpunkt in Vierteln (Standard 1), '|' = Taktstrich.
  * 'G4 E4 E4:2 | F4 D4 D4:2' -> [{midi, beats, bar}] (bar = Taktstrich NACH dieser Note).
@@ -44,12 +54,10 @@ export function parseMelody(str) {
     // Pause: 'P' (Viertel), 'P:2', 'P:0.5' …
     const rp = /^P(?::([\d.]+))?$/.exec(tok);
     if (rp) { out.push({ midi: null, rest: true, beats: rp[1] ? +rp[1] : 1, bar: false }); continue; }
-    // 'F4^1' / 'C5:4^5': Fingernummer ausdrücklich (Daumenuntersatz, Lagenwechsel im Stück)
-    const [nd, fg] = tok.split('^');
-    const [n, d] = nd.split(':');
-    const note = { midi: parseNote(n), beats: d ? +d : 1, bar: false };
-    if (accOf(n)) note.acc = accOf(n);
-    if (fg) note.finger = +fg;
+    // 'E4+C3:4': rechte Hand E4, gleichzeitig links ein langes C3 (nur ein Ton je Hand)
+    const [right, left] = tok.split('+');
+    const note = { ...parseTone(right), bar: false };
+    if (left) note.bass = parseTone(left);
     out.push(note);
   }
   if (out.length) out[out.length - 1].bar = true;
@@ -91,5 +99,16 @@ export const handOf = (midi) => (midi < 60 ? 'L' : 'R');
 
 /** Notenwert-Name für Erklärungen. */
 export const valueName = (beats) => ({ 0.5: 'Achtel', 1: 'Viertel', 1.5: 'punktierte Viertel', 2: 'Halbe', 3: 'punktierte Halbe', 4: 'Ganze' })[beats] || 'Note';
+/** Töne, die bei dieser Note zusammen angeschlagen werden: [Melodie] oder [Bass, Melodie]. */
+export const tonesOf = (n) => (n.bass ? [n.bass.midi, n.midi] : [n.midi]);
+/** Bass, der bei Note i noch liegt (vorher angeschlagen, seine Schläge sind noch nicht um), sonst null. */
+export function bassUnder(notes, i) {
+  let beats = 0;
+  for (let k = i - 1; k >= 0; k--) {
+    beats += notes[k].beats;
+    if (notes[k].bass) return !notes[i]?.bass && notes[k].bass.beats > beats + 1e-6 ? notes[k].bass.midi : null;
+  }
+  return null;
+}
 /** Töne eines Stücks ohne Pausen */
 export const sounding = (notes) => notes.filter((n) => !n.rest);

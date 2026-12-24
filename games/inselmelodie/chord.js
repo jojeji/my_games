@@ -38,17 +38,21 @@ const cents = (a, b) => 1200 * Math.abs(Math.log2(a / b));
 /**
  * @param {Float32Array} buf Messfenster (8192 Werte bei 48 kHz = 170 ms; kürzere Fenster trennen tiefe Töne schlecht)
  * @param {number[]} midis erwartete Töne
+ * @param {{offsetCents?:number, ringing?:number[]}} [o] ringing = Töne, die nur noch nachklingen: ihre Teiltöne taugen
+ *   weder als Beweis noch als Vergleich, dürfen aber dicht neben einem Zielton liegen
  * @returns {{midi:number, ratio:number, present:boolean, ambiguous?:boolean}[]}
  *   ambiguous = der Ton lässt sich neben den anderen nicht prüfen (Oktave/Duodezime über einem anderen Zielton: alle
  *   seine Teiltöne sind auch Teiltöne des tieferen Tons)
  */
-export function checkChord(buf, sr, midis, { offsetCents = 0, ...o } = {}) {
+export function checkChord(buf, sr, midis, { offsetCents = 0, ringing = [], ...o } = {}) {
   const opt = { ...CHORD, ...o };
   const fmax = sr / 2.5;
   const f0s = midis.map((m) => midiToFreq(m, offsetCents));
   // Teiltöne der anderen Zieltöne weit hinauf (auch über `partials`), damit eine Oktave darüber nicht als „eigen“ gilt
   const wide = f0s.map((f) => Array.from({ length: Math.floor(fmax / f) }, (_, k) => f * (k + 1)));
-  const clash = (fp, i, lim = opt.clashCents) => wide.some((ps, j) => j !== i && ps.some((q) => cents(fp, q) < lim));
+  const near = (fp, f) => cents(fp, f * Math.max(1, Math.round(fp / f))) < opt.clashCents;
+  const rings = ringing.map((m) => midiToFreq(m, offsetCents));
+  const clash = (fp, i, lim = opt.clashCents) => rings.some((f) => near(fp, f)) || wide.some((ps, j) => j !== i && ps.some((q) => cents(fp, q) < lim));
   const g = (f) => Math.max(...opt.search.map((c) => goertzel(buf, sr, f * 2 ** (c / 1200))));
   const parts = midis.map((m, i) => {
     const out = [];
@@ -75,6 +79,18 @@ export function checkChord(buf, sr, midis, { offsetCents = 0, ...o } = {}) {
     const ratio = Math.min(at / ref, mid);
     return { midi: m, ratio, present: ratio >= opt.minRatio };
   });
+}
+
+/**
+ * Lautstärke eines Tons im Klang: Summe seiner ersten Teiltöne ohne die, die auch zu einem Ton in `avoid` gehören
+ * (bleibt keiner übrig, zählen alle). Nur zum Vergleich desselben Tons zu zwei Zeitpunkten.
+ */
+export function toneLevel(buf, sr, midi, avoid = [], { offsetCents = 0, partials = 4 } = {}) {
+  const f0 = midiToFreq(midi, offsetCents);
+  const all = Array.from({ length: partials }, (_, k) => f0 * (k + 1)).filter((f) => f < sr / 2.5);
+  const others = avoid.map((m) => midiToFreq(m, offsetCents));
+  const own = all.filter((f) => !others.some((o) => cents(f, o * Math.max(1, Math.round(f / o))) < CHORD.ownCents));
+  return (own.length ? own : all).reduce((a, f) => a + Math.max(...[-20, 0, 20].map((c) => goertzel(buf, sr, f * 2 ** (c / 1200)))), 0);
 }
 
 /** Sind alle erwarteten Töne da? */

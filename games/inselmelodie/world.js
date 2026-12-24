@@ -425,6 +425,30 @@ export const ISLANDS = [
       song('marsch', 'Trommelmarsch', 'C4 C4:1.5 D4:0.5 E4 | E4:1.5 F4:0.5 G4:2 | G4:1.5 F4:0.5 E4:1.5 D4:0.5 | C4:4', { own: true }),
     ],
   },
+  // ---- Beide Hände GLEICHZEITIG. 'E4+C3:4' = rechts E, links zugleich ein langes C. Nie Paare im Abstand einer Oktave oder
+  // Duodezime (C3+C4, C3+G4 …): die kann das Mikrofon nicht unterscheiden (duo.js `related`, Test). Darum steht unter C4 und
+  // G4 oft das E3. Noch nicht im Takt-Modus (`noTempo`). ----
+  {
+    id: 'i16', name: 'Zwillingsinsel', img: 'insel-zwilling', x: 0, y: 0,
+    intro: 'Auf der Zwillingsinsel machen die Otter alles zusammen. Hier spielen deine beiden Hände zum ersten Mal gleichzeitig!',
+    range: [48, 72],
+    tasks: [
+      {
+        id: 'tour-zusammen', kind: 'tour', title: 'Beide Hände zusammen',
+        cards: [
+          { title: 'Zwei Noten übereinander', text: 'Stehen zwei Noten genau übereinander, spielst du sie gleichzeitig: oben die rechte Hand, unten die linke. Drück beide Tasten im selben Moment.', art: 'together' },
+          { title: 'Links klingt es lange', text: 'Die linke Hand bekommt lange Noten. Lass die Taste einfach unten, während die rechte Hand weiterspielt. So begleitest du dich selbst.', art: 'longbass' },
+          { title: 'Erst hinlegen, dann drücken', text: 'Such beide Tasten in Ruhe und leg die Finger schon darauf. Erst wenn beide Finger liegen, drückst du sie zusammen. Ich warte so lange.', art: 'hands' },
+        ],
+      },
+      song('otterpaar', 'Zwei Otter', 'E4:2+C3:2 E4:2+C3:2 | D4:2+G3:2 D4:2+G3:2 | E4:4+C3:4 | D4:2+G3:2 F4:2+G3:2 | E4:4+C3:4', { own: true, noTempo: true }),
+      song('wellenwiege', 'Wellenwiege', 'E4+C3:4 D4 E4:2 | F4+D3:4 E4 F4:2 | E4+C3:4 F4 G4:2 | F4+G3:4 E4 D4:2 | E4:4+C3:4', { own: true, noTempo: true }),
+      song('haenschen-beide', 'Hänschen klein (beide Hände)', 'G4+E3:4 E4 E4:2 | F4+G3:4 D4 D4:2 | C4+E3:4 D4 E4 F4 | G4+E3:4 G4 G4:2 | G4+E3:4 E4 E4:2 | F4+G3:4 D4 D4:2 | C4+E3:4 E4 G4 G4 | C4:4+E3:4', { trad: 'Volkslied', noTempo: true }),
+      song('entchen-beide', 'Alle meine Entchen (beide Hände)', 'C4+E3:4 D4 E4 F4 | G4:2+E3:4 G4:2 | A4+F3:4 A4 A4 A4 | G4:4+E3:4 | A4+F3:4 A4 A4 A4 | G4:4+E3:4 | F4+G3:4 F4 F4 F4 | E4:2+C3:4 E4:2 | D4+G3:4 D4 D4 D4 | C4:4+E3:4', { trad: 'Volkslied', noTempo: true }),
+      song('ode-beide', 'Ode an die Freude (beide Hände)', 'E4+C3:4 E4 F4 G4 | G4+E3:4 F4 E4 D4 | C4+E3:4 C4 D4 E4 | E4+C3:2 D4 D4:2+G3:2 | E4+C3:4 E4 F4 G4 | G4+E3:4 F4 E4 D4 | C4+E3:4 C4 D4 E4 | D4+G3:2 C4 C4:2+E3:2', { trad: 'Ludwig van Beethoven', noTempo: true }),
+      song('ottertanz', 'Ottertanz', 'E4+C3:2 G4 E4+G3:2 C4 | F4+D3:2 A4 F4+G3:2 D4 | E4+C3:2 F4 G4+E3:2 E4 | D4:2+G3:2 F4:2+G3:2 | E4+C3:2 G4 E4+G3:2 C4 | F4+D3:2 A4 F4+G3:2 D4 | E4+C3:2 D4 C4:2+E3:2', { own: true, noTempo: true }),
+    ],
+  },
 ];
 
 // Buchten: Zusatzlieder je Insel (aus repertoire.js), keine Pflicht für das Weiterkommen
@@ -453,6 +477,9 @@ export const SAY = {
   learnPlay: 'Spiel jetzt das {N} auf dem Klavier.',
   learnDone: 'Genau das war es! Das {N} kennst du jetzt.',
   songStart: 'Spiel die Noten von links nach rechts. Ich warte immer, bis der richtige Ton kommt.',
+  duoStart: 'Stehen zwei Noten übereinander, drück beide Tasten zusammen. Ich warte auf dich.',
+  duoPart: 'Das {H} habe ich gehört! Jetzt das {N} gleichzeitig dazu.',
+  duoNone: 'Das habe ich nicht gut gehört. Spiel etwas kräftiger.',
   wrong: 'Fast! Schau, wo dein Ton war, und such das {N}.',
   stars3: 'Wow, ohne einen einzigen Fehlgriff!',
   stars2: 'Richtig gut gespielt!',
@@ -486,7 +513,7 @@ export const MAP_SAY = {
   mastery: 'Fast bei der nächsten Insel! Auf der {I} fehlen noch Sterne. Spiel „{T}“ noch einmal.',
   here: 'Tipp auf die {I}, dann geht es weiter.',
   sailTip: 'Leinen los! Auf zur {I}! Tipp aufs Wasser, dann segeln wir schneller.',
-  finale: 'Jetzt spielst du mit beiden Händen! Bald kommen neue Inseln. Bis dahin kannst du überall Sterne sammeln.',
+  finale: 'Jetzt spielst du mit beiden Händen gleichzeitig! Bald kommen neue Inseln. Bis dahin kannst du überall Sterne sammeln.',
   allDone: 'Alle Inseln geschafft! Hol dir noch fehlende Sterne.',
 };
 
