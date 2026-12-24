@@ -1,5 +1,5 @@
-// Simple canvas confetti. Does nothing for prefers-reduced-motion.
-export function confetti(canvas, { ms = 3500, colors = ['#ff5a4d', '#ffb02e', '#2563eb', '#12915b', '#8b3fc8', '#fff'] } = {}) {
+// Simple canvas confetti (`loop`: pieces that left at the bottom fall again from the top until `ms` is over). Does nothing for prefers-reduced-motion.
+export function confetti(canvas, { ms = 3500, colors = ['#ff5a4d', '#ffb02e', '#2563eb', '#12915b', '#8b3fc8', '#fff'], loop = false } = {}) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
   const ctx = canvas.getContext('2d');
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -28,6 +28,10 @@ export function confetti(canvas, { ms = 3500, colors = ['#ff5a4d', '#ffb02e', '#
       p.x += p.vx;
       p.y += p.vy;
       p.r += p.vr;
+      if (loop && p.y > canvas.height + p.s) {
+        p.y = -p.s;
+        p.x = Math.random() * W();
+      }
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, (ms - age) / 800));
       ctx.translate(p.x, p.y);

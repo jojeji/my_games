@@ -6,7 +6,7 @@
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
 import { sheet } from '../../engine/party/widgets.js';
-import { confetti } from '../../engine/party/confetti.js';
+import { zugFlash, showFlash, clearFlash, cheerCrowd, rainCloud, teamConfetti } from './cheer.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer', offen: 'Zeit war um, noch nicht gewertet' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕', offen: '…' };
@@ -27,7 +27,6 @@ export function createMpViews(ctx) {
   let stopConfetti = null;
   let lastSec = null;
   let prev = null; // previous view, for sounds
-  let celebrated = false;
 
   function stop() {
     if (timer) clearInterval(timer);
@@ -43,7 +42,7 @@ export function createMpViews(ctx) {
     }
     closePick();
     prev = null;
-    celebrated = false;
+    clearFlash();
   }
   function closePick() {
     if (!pickSheet) return;
@@ -135,9 +134,10 @@ export function createMpViews(ctx) {
     if (b.kind !== 'game' || a.kind !== 'game' || b.role === 'anzeige') return;
     if (b.phase === 'vorbei' && a.phase !== 'vorbei') fb().timeUp();
     if (b.zug && b.zug.pause === 'buzzer' && !(a.zug && a.zug.pause === 'buzzer')) fb().buzzer();
-    if (b.phase === 'ende' && a.phase !== 'ende' && !celebrated) {
-      celebrated = true;
-      fb().win();
+    if (b.phase === 'ende' && a.phase !== 'ende' && b.outcome === 'win') fb().fanfare(); // the losing devices stay silent
+    if (b.role === 'rater' || b.role === 'zuschauer') {
+      const f = zugFlash(a, b);
+      if (f) showFlash(f);
     }
   }
 
@@ -338,6 +338,7 @@ export function createMpViews(ctx) {
       h('div', { class: 'mp-rater' },
         h('p', { class: 'mp-eyebrow', text: raterLine(v, role) }),
         h('p', { class: 'mp-count-big' }, h('small', { text: 'Erraten' }), h('b', { text: String(z.guessed) })),
+        h('p', { class: 'mp-zug-points' + (z.points < 0 ? ' neg' : ''), text: `Punkte in diesem Zug: ${formatPoints(z.points)}` }),
         h('p', { class: 'hint', text: role !== 'rater' ? 'In diesem Zug hast du keine Aufgabe.' : v.shared ? `Die Karte steht auf dem Handy „${z.erklaerer}“.` : 'Die Karte sehen nur Erklärer und Wächter. Hör gut zu!' }),
         v.zug.pause === 'buzzer' ? h('p', { class: 'mp-pause-note', text: 'Pause – Buzzer!' }) : null),
     ];
@@ -493,7 +494,10 @@ export function createMpViews(ctx) {
     const names = v.winners.map((i) => teamName(v, i));
     const color = v.teams[v.winners[0]].color;
     const canvas = h('canvas', { class: 'confetti', 'aria-hidden': 'true' });
-    setTimeout(() => { if (canvas.isConnected) stopConfetti = confetti(canvas); }, 50);
+    const lost = v.outcome === 'lose';
+    const won = v.outcome === 'win';
+    const many = v.winners.length > 1;
+    if (!lost) setTimeout(() => { if (canvas.isConnected) stopConfetti = teamConfetti(canvas, v.winners.map((i) => v.teams[i].color)); }, 50);
     const ffa = v.form === 'ffa';
     const table = h('table', { class: 'stats' },
       h('thead', {}, h('tr', {}, h('th', { text: ffa ? 'Spieler' : 'Team' }), h('th', { text: 'Punkte' }), h('th', { title: ffa ? 'erklärt' : 'richtig', text: '✓' }),
@@ -501,12 +505,14 @@ export function createMpViews(ctx) {
       h('tbody', {}, v.standings.map((r) => h('tr', { class: v.winners.includes(r.team) ? 'win' : '', style: { '--tc': r.color } },
         h('td', {}, h('span', { class: 'dot' }), ' ', r.name), h('td', { text: String(r.score) }), h('td', { text: String(r.guessed) }),
         ffa ? h('td', { text: String(r.solved || 0) }) : null, h('td', { text: String(r.skipped) }), h('td', { text: String(r.buzzed) })))));
-    return h('main', { class: 'finale', style: { '--tc': color } },
-      canvas,
+    const head = lost ? `Diesmal nicht! Gewonnen ${many ? 'haben' : 'hat'}` : many ? 'Unentschieden' : won ? (ffa ? 'Du hast gewonnen!' : 'Ihr habt gewonnen!') : 'Gewonnen!';
+    return h('main', { class: 'finale' + (lost ? ' lost' : ''), style: { '--tc': color } },
+      lost ? null : canvas,
       h('div', { class: 'ho-main' },
-        h('p', { class: 'trophy', 'aria-hidden': 'true', text: '\u{1F3C6}' }),
-        h('p', { class: 'eyebrow', text: v.winners.length > 1 ? 'Unentschieden' : 'Gewonnen!' }),
-        h('h1', { text: v.winners.length > 1 ? names.join(' & ') : names[0] }),
+        lost ? rainCloud() : h('p', { class: 'trophy', 'aria-hidden': 'true', text: '\u{1F3C6}' }),
+        h('p', { class: 'eyebrow', text: head }),
+        h('h1', { text: names.join(' & ') }),
+        lost ? null : cheerCrowd(),
         h('p', { class: 'final-score', text: `${v.teams[v.winners[0]].score} Punkte` }),
         v.best ? h('p', { class: 'best', text: ffa ? `Bester Erklärer: ${v.best.name} mit ${v.best.guessed} richtigen Karten` : `Bester Erklärer: ${v.best.name} (${teamName(v, v.best.team)}) mit ${v.best.guessed} richtigen Karten` }) : null,
         table,
@@ -572,7 +578,7 @@ export function createMpViews(ctx) {
       cls += ' tv-win';
       const names = v.winners.map((i) => teamName(v, i));
       const canvas = h('canvas', { class: 'confetti', 'aria-hidden': 'true' });
-      setTimeout(() => { if (canvas.isConnected) stopConfetti = confetti(canvas); }, 50);
+      setTimeout(() => { if (canvas.isConnected) stopConfetti = teamConfetti(canvas, v.winners.map((i) => v.teams[i].color)); }, 50);
       left.push(canvas, h('p', { class: 'tv-eyebrow', text: v.winners.length > 1 ? 'Unentschieden' : 'Gewonnen!' }), h('h1', { class: 'tv-team', text: names.join(' & ') }),
         h('p', { class: 'tv-who', text: `${v.teams[v.winners[0]].score} Punkte` }), v.best ? h('p', { class: 'tv-small', text: `Bester Erklärer: ${v.best.name} mit ${v.best.guessed} richtigen Karten` }) : null);
     }

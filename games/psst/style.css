@@ -280,6 +280,12 @@ textarea.code { width: 100%; border: 2px solid var(--line); border-radius: 12px;
 .confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .finale > *:not(canvas) { position: relative; z-index: 2; }
 .trophy { font-size: 72px; line-height: 1; }
+.cheer { display: flex; gap: 6px; font-size: 38px; line-height: 1; }
+.cheer span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .finale:not(.lost) .trophy, .cheer span { animation: cheer 0.62s ease-in-out 7; }
+}
+@keyframes cheer { 50% { transform: translateY(-14px) rotate(-7deg); } }
 .final-score { font-size: 22px; font-weight: 800; }
 .best { font-weight: 700; color: var(--muted); font-size: 15px; }
 .stats { width: 100%; border-collapse: collapse; background: var(--paper); border-radius: 16px; overflow: hidden; font-size: 15px; margin-top: 6px; }
