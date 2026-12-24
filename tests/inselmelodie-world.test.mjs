@@ -232,3 +232,21 @@ test('Rhythmusmeer: Takte sind voll, Pausen und Achtel lesbar, Takt-Pflicht', as
   for (const t of isl.tasks) if (t.kind === 'song') p.tasks[t.id].tempoBy = { langsam: 2 };
   assert.equal(unmastered(p, isl).length, 0);
 });
+
+test('Weihnachtsheft: Lieder gibt es, öffnen keine Insel und lernen keine Noten', async () => {
+  const { WEIHNACHTSHEFT, heftSaison } = await import('../games/inselmelodie/world.js');
+  const { learnedNotes } = await import('../games/inselmelodie/daily.js');
+  const ids = [...WEIHNACHTSHEFT.leicht, ...WEIHNACHTSHEFT.rhythmus];
+  assert.equal(new Set(ids).size, ids.length);
+  const p = defaultProgress();
+  for (const id of ids) {
+    const f = findTask(id);
+    assert.equal(f?.task.kind, 'song', id);
+    record(p, id, 3);
+  }
+  assert.equal(islandOpen(p, 1), false);
+  assert.equal(nextTask(p).island.id, 'i0');
+  assert.deepEqual(learnedNotes(p), []);
+  assert.deepEqual(p.collect, []);
+  assert.deepEqual([[2026, 11, 24], [2027, 0, 6], [2027, 0, 7], [2026, 6, 1], [2026, 10, 15]].map((d) => heftSaison(new Date(...d))), [true, true, false, false, true]);
+});

@@ -13,11 +13,13 @@ export const DUO = {
   hold: 4, // so viele Prüfungen in Folge (Sprache gleitet, ein Klavierton steht)
   together: 700, // ms: so weit dürfen die beiden Hände auseinander liegen
   rest: 250, // ms nachdem ein Ton zu klingen begann: derselbe (oder ein verwandter) Ton zählt erst danach wieder
+  after: 0, // ms nach dem letzten Treffer: erst Fenster danach gelten als „vorher“ (zweites Ohr: der letzte Anschlag steckt sonst im Vergleich)
   history: 9, // Fenster für den Vergleich „vorher“
   onset: 1.5, // Pegelsprung, ab dem ein Versuch beginnt
   gateMin: 0.0006, // leiser gilt nichts (leises Tablet-Mikrofon, gemessen: Griffe klingen mit 0,002 aus)
   gateFloor: 4, // … und mindestens so viel mal lauter als der Raum
   settle: 900, // ms nach dem Anschlag ohne Treffer: Versuch auswerten
+  under: 0.2, // so laut (Anteil am gesuchten Ton) darf eine tiefere Taste mit denselben Teiltönen mitgestiegen sein
   wrongRatio: 4, // ein falscher Ton muss viel deutlicher da sein als ein richtiger
   wrongRise: 2.5,
   wrongShare: 0.3, // … und mindestens so laut wie dieser Anteil des lautesten bekannten Tons
@@ -63,7 +65,7 @@ export function createDuo(opts = {}) {
     onset = null;
     tones = (spec?.want || []).map((midi) => ({
       midi, streak: 0, at: -1, since: -1,
-      from: Math.max(-1, ...played.filter((p) => related(p.midi, midi)).map((p) => p.t + o.rest)),
+      from: Math.max(-1, ...played.map((p) => p.t + (related(p.midi, midi) ? o.rest : o.after || -Infinity))),
     }));
   }
 
@@ -76,6 +78,16 @@ export function createDuo(opts = {}) {
     // Steckt der gesuchte Ton ganz in einem weiterklingenden, entscheidet der Anstieg
     if (r.ambiguous) r = checkChord(f.buf, f.sr, [midi, ...others], { ...cal, ringing: ring.filter((x) => !related(x, midi)) })[0];
     return !r.ambiguous && r.ratio >= minRatio;
+  }
+  /** Wurde statt des gesuchten Tons die Oktave (Duodezime …) DARUNTER angeschlagen? Deren Obertöne klingen wie er. */
+  function struckBelow(f, base, midi, co) {
+    return OVERTONES.slice(1).some((d) => {
+      const low = midi - d;
+      if (low < 36 || co.includes(low)) return false;
+      const avoid = [midi, ...co];
+      const now = level(f, low, avoid);
+      return now > o.under * level(f, midi, co) && now >= o.rise * Math.min(...base.map((x) => level(x, low, avoid)));
+    });
   }
   const level = (f, midi, avoid) => (f.lv[midi + ':' + avoid] ??= toneLevel(f.buf, f.sr, midi, avoid, cal));
 
@@ -101,9 +113,9 @@ export function createDuo(opts = {}) {
       const ring = ringing(t);
       for (const n of tones) {
         const co = spec.want.filter((m) => m !== n.midi);
-        const base = frames.filter((x) => x !== f && x.t >= n.from).map((x) => level(x, n.midi, co));
-        const loud = base.length > 0 && level(f, n.midi, co) >= o.rise * Math.min(...base);
-        const ok = loud && present(f, n.midi, co, ring, o.minRatio);
+        const base = frames.filter((x) => x !== f && x.t >= n.from);
+        const loud = base.length > 0 && level(f, n.midi, co) >= o.rise * Math.min(...base.map((x) => level(x, n.midi, co)));
+        const ok = loud && present(f, n.midi, co, ring, o.minRatio) && !struckBelow(f, base, n.midi, co);
         n.streak = ok ? n.streak + 1 : 0;
         if (n.streak === 1) n.since = t;
         if (n.streak >= o.hold) n.at = t;
@@ -152,5 +164,46 @@ export function createDuo(opts = {}) {
     push,
     /** Kalibrierung des Klaviers (Cent) */
     setOffset(c) { cal.offsetCents = c || 0; },
+    /** Ein Ton wurde auf anderem Weg erkannt (Verfolger): er klingt jetzt und zählt nicht noch einmal. */
+    heard(midi, t) {
+      played = [...played.filter((p) => t - p.t < o.ringMs && p.midi !== midi), { midi, t }];
+      quiet = t + o.rest;
+      onset = null;
+    },
+    /** Klingt vom letzten erkannten Ton vielleicht noch etwas nach? */
+    ringing: (t) => played.some((p) => t - p.t < o.ringMs),
+  };
+}
+
+/**
+ * Zweites Ohr für einstimmige Stücke (DOM-frei): Der Verfolger hört nur den lautesten Ton. Klingt der vorige laut nach (Pedal,
+ * liegende Taste), überhört er einen leise gespielten nächsten. Dann prüft createDuo, ob der GESUCHTE Ton dazugekommen ist.
+ * Nur solange etwas nachklingen kann, nur Treffer, nie Fehlgriffe. push() -> {midi, …} wie der Verfolger oder null.
+ */
+export function createSecondEar(tracker, opts = {}) {
+  const duo = createDuo({ after: 120, ...opts });
+  let want = null;
+  let range = null;
+  const arm = () => duo.set(want === null ? null : { want: [want], hold: [], ...range });
+  return {
+    /** wie tracker.setContext; `timed` (Takt-Modus) schaltet das zweite Ohr ab: es antwortet dafür zu spät */
+    setContext(c) {
+      want = c && !c.timed && c.want != null && c.want >= 0 ? c.want : null;
+      range = c && { lo: c.lo, hi: c.hi };
+      arm();
+    },
+    get on() { return want !== null; },
+    setOffset: duo.setOffset,
+    /** der Verfolger hat einen Anschlag gemeldet */
+    heard: duo.heard,
+    push(f) {
+      const ringing = duo.ringing(f.t);
+      const ev = duo.push(f);
+      if (want === null || ev?.type !== 'hit') return null;
+      arm();
+      if (!ringing) return null; // nichts klingt nach: das ist Sache des Verfolgers
+      tracker.heard(want);
+      return { midi: want, t: f.t, soft: true };
+    },
   };
 }

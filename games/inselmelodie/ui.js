@@ -2,7 +2,7 @@
 // Layout-Regel: Der Papagei hat überall einen EIGENEN Platz im Layout (Spalte oder Zeile) und liegt nie über Inhalt.
 import { h } from '../../engine/ui/dom.js';
 import { confirmDialog, openModal } from '../../engine/ui/modal.js';
-import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SAY, LINES } from './world.js';
+import { ISLANDS, islandById, findTask, say, NAME_IDEAS, ANIMALS, PRAISE, MAP_SAY, LINES, WEIHNACHTSHEFT, heftSaison } from './world.js';
 import {
   createRun, noteGameNotes, record, islandOpen, islandDone, nextTask, taskDone, starsTotal, COLLECT,
   defaultProgress, islandShown, pendingReveal, weakestTask, allDone, echoMotifs, starsFor,
@@ -968,12 +968,14 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         h('section', { class: 'card meadow-card' },
           h('div', { class: 'meadow-txt' }, h('b', { text: 'Spielwiese' }), h('span', { class: 'muted', text: 'Spiel einfach, was du willst. Ich zeige dir, wie deine Töne als Noten aussehen.' })),
           h('button', { class: 'btn primary', onClick: () => go(showMeadow) }, icon('meadow'), ' Frei spielen')),
+        heftSaison() ? heftCard() : null,
         dueCard,
         sightCard,
         ...(sections.length ? sections : [h('section', { class: 'card' }, parrot('neutral', 'Hier sammeln sich alle Stücke, die du geschafft hast. Das erste wartet auf der Palmeninsel!', 'row'))]),
         h('section', { class: 'card book-isl' },
           h('div', { class: 'book-head' }, h('h2', { text: 'Meine Lieder' }), h('button', { class: 'btn small', text: 'Lieder verwalten', onClick: () => go(showMySongs) })),
-          ...(mine.length ? mine : [h('p', { class: 'muted', text: 'Noch keine eigenen Lieder. Unter „Lieder verwalten“ kannst du welche eintippen.' })])))), 'book-screen');
+          ...(mine.length ? mine : [h('p', { class: 'muted', text: 'Noch keine eigenen Lieder. Unter „Lieder verwalten“ kannst du welche eintippen.' })])),
+        heftSaison() ? null : heftCard())), 'book-screen');
   }
 
   // ---- Spielwiese: frei spielen, jeder Ton erscheint als Note ----------------
@@ -1148,22 +1150,51 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
   }
   function showBucht(id) {
     const isl = islandById(id);
-    const rows = isl.bucht.map((t) => {
-      const rec = p.tasks[t.id];
-      return h('div', { class: 'book-row' },
-        h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: t.trad }),
-          rec ? h('span', { class: 'book-stages' }, ...songStages(rec, t).map((x) => h('span', { class: 'stage-chip' + (x.done ? ' on' : ''), text: (x.done ? '✓ ' : '') + x.name.replace('Im Takt ', 'Takt ') }))) : h('span', { class: 'stage-chip new', text: 'Neu' })),
-        h('div', { class: 'book-stars' }, starRow(rec?.stars || 0)),
-        h('div', { class: 'row book-btns' },
-          h('button', { class: 'btn small primary', onClick: () => playFromBook(t) }, icon('play'), ' Spielen'),
-          t.noTempo || !rec ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
-    });
+    const rows = isl.bucht.map((t) => songRow(t, t.trad));
     const have = isl.bucht.reduce((a, t) => a + (p.tasks[t.id]?.stars || 0), 0);
     setScreen(h('div', { class: 'more book' },
       topbar({ title: `Bucht der ${isl.name}`, right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${isl.bucht.length * 3}`)] }),
       h('div', { class: 'more-body book-body' },
         h('section', { class: 'card meadow-card' }, parrot('zeigt', 'In der Bucht wohnen Lieder, die man überall kennt. Sie passen genau zu den Noten dieser Insel. Spiel so viele, wie du magst!', 'row')),
         h('section', { class: 'card book-isl bucht-list' }, ...rows))), 'book-screen');
+  }
+
+  /** Zeile für ein Lied, das man auch spielen darf, wenn es noch neu ist (Bucht, Weihnachtsheft). */
+  function songRow(t, extra) {
+    const rec = p.tasks[t.id];
+    return h('div', { class: 'book-row' },
+      h('div', { class: 'book-title' }, h('b', { text: t.title }), h('span', { class: 'muted small', text: extra }),
+        rec ? h('span', { class: 'book-stages' }, ...songStages(rec, t).map((x) => h('span', { class: 'stage-chip' + (x.done ? ' on' : ''), text: (x.done ? '✓ ' : '') + x.name.replace('Im Takt ', 'Takt ') }))) : h('span', { class: 'stage-chip new', text: 'Neu' })),
+      h('div', { class: 'book-stars' }, starRow(rec?.stars || 0)),
+      h('div', { class: 'row book-btns' },
+        h('button', { class: 'btn small primary', onClick: () => playFromBook(t) }, icon('play'), ' Spielen'),
+        t.noTempo || !rec ? null : h('button', { class: 'btn small', onClick: () => go(showTempo, t) }, icon('metro'), ' Im Takt')));
+  }
+
+  // ---- Weihnachtsheft: Lieder aus allen Inseln, sofort spielbar ------------------
+  function heftCard() {
+    const ids = [...WEIHNACHTSHEFT.leicht, ...WEIHNACHTSHEFT.rhythmus];
+    const played = ids.filter((id) => taskDone(p, id)).length;
+    return h('section', { class: 'card meadow-card heft-card' },
+      h('div', { class: 'meadow-txt' }, h('b', { text: '❄ Weihnachtsheft' }), h('span', { class: 'muted', text: `${ids.length} Lieder für den Winter. Du darfst sie alle sofort spielen.${played ? ` ${played} hast du schon gespielt.` : ''}` })),
+      h('button', { class: 'btn primary', onClick: () => go(showHeft) }, icon('note'), ' Aufschlagen'));
+  }
+  function showHeft() {
+    const known = learnedNotesAll();
+    const row = (id) => {
+      const { task } = findTask(id);
+      const fresh = new Set(task.notes.filter((n) => n.midi != null && !known.includes(n.midi)).map((n) => n.midi)).size;
+      return songRow(task, fresh ? `${fresh} ${fresh === 1 ? 'Note' : 'Noten'} noch nicht gelernt` : 'Alle Noten kennst du schon');
+    };
+    const list = (title, ids) => h('section', { class: 'card book-isl bucht-list' }, h('div', { class: 'book-head' }, h('h2', { text: title })), ...ids.map(row));
+    const ids = [...WEIHNACHTSHEFT.leicht, ...WEIHNACHTSHEFT.rhythmus];
+    const have = ids.reduce((a, id) => a + (p.tasks[id]?.stars || 0), 0);
+    setScreen(h('div', { class: 'more book' },
+      topbar({ title: 'Weihnachtsheft', right: [h('span', { class: 'pill' }, h('span', { class: 'st on', text: '★' }), ` ${have}/${ids.length * 3}`)] }),
+      h('div', { class: 'more-body book-body' },
+        h('section', { class: 'card meadow-card heft-card' }, parrot('zeigt', 'Die leichten Lieder stehen oben. Kennst du eine Note noch nicht? Die leuchtende Taste zeigt sie dir.', 'row')),
+        list('Zum Losspielen', WEIHNACHTSHEFT.leicht),
+        list('Im echten Rhythmus', WEIHNACHTSHEFT.rhythmus))), 'book-screen');
   }
 
   // ---- Im Takt spielen (Tempomodus) ----------------------------------------
@@ -1216,7 +1247,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const prev = cleanup;
     cleanup = () => { prev?.(); cancelAnimationFrame(raf); };
     listen(kbHost, isl.range, onNote, { labels: p.settings.help.names, taskId: 'takt:' + task.id }).then((k) => { kb = k; });
-    mic.setContext({ want: notes[0].midi, lo: isl.range[0], hi: isl.range[1] });
+    mic.setContext({ want: notes[0].midi, lo: isl.range[0], hi: isl.range[1], timed: true });
 
     function start() {
       const sp = TEMPO.speeds.find((x) => x.id === (p.settings.tempoSpeed || 'langsam'));
@@ -1252,7 +1283,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       while (idx + 1 < notes.length && run.times[idx + 1] - 0.04 <= t) idx++; // leuchtet genau auf dem Schlag („spiel, wenn sie leuchtet“)
       if (t >= -0.04 && idx !== shown) { shown = idx; staff.setIndex(idx); }
       for (const i of run.tick(t)) staff.groups[i]?.classList.add('t-missed');
-      mic.setContext({ want: run.want ?? notes[notes.length - 1].midi, lo: isl.range[0], hi: isl.range[1] });
+      mic.setContext({ want: run.want ?? notes[notes.length - 1].midi, lo: isl.range[0], hi: isl.range[1], timed: true });
       if (t > run.end + 0.2 || (run.done && t > run.times[notes.length - 1] + 0.6)) return finish();
       raf = requestAnimationFrame(frame);
     }

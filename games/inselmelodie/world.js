@@ -468,6 +468,17 @@ export function findTask(id) {
   return null;
 }
 
+/**
+ * Weihnachtsheft (Liederbuch): Lieder, die schon irgendwo auf den Inseln oder in den Buchten stehen, hier ohne Freischaltung.
+ * `leicht` nach Schwierigkeit (wenige, tiefe Noten zuerst), `rhythmus` = dieselben Lieder im echten Rhythmus.
+ */
+export const WEIHNACHTSHEFT = {
+  leicht: ['jingle', 'weihnachtsmann', 'r-schneeflockchen-weissrockchen', 'r-alle-jahre-wieder', 'r-o-du-frohliche', 'r-leise-rieselt-der-schnee', 'r-morgen-kinder-wird-s-was-geben', 'r-o-tannenbaum', 'r-ihr-kinderlein-kommet'],
+  rhythmus: ['rh-schneeflockchen-weissrockchen', 'rh-alle-jahre-wieder', 'rh-o-du-frohliche', 'rh-ihr-kinderlein-kommet'],
+};
+/** Von Mitte November bis Dreikönig steht das Heft im Liederbuch ganz oben, sonst unten. */
+export const heftSaison = (d = new Date()) => { const k = (d.getMonth() + 1) * 100 + d.getDate(); return k >= 1115 || k <= 106; };
+
 /** Sätze des Begleiters. Kurz, du, ein Gedanke pro Satz. */
 export const SAY = {
   hello: 'Hallo! Ich bin dein Papagei und segle mit dir über die Inseln. Wie soll ich heißen?',
