@@ -11,14 +11,21 @@ import { midiToFreq } from './notes.js';
 // stärksten Teiltons (ohne das reicht bei nur einem prüfbaren Teilton zufälliges Rauschen).
 export const CHORD = { partials: 6, minRatio: 2, ownCents: 120, clashCents: 35, floor: 0.01, search: [-30, -15, 0, 15, 30] };
 
+// Hann-Fenster gegen Leckeffekt, einmal je Länge berechnet (die Prüfung läuft mehrmals je Anschlag)
+let hann = new Float64Array(0);
+function hannOf(n) {
+  if (hann.length !== n) hann = Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+  return hann;
+}
+
 function goertzel(buf, sr, f) {
   const w = (2 * Math.PI * f) / sr;
   const c = 2 * Math.cos(w);
   let s1 = 0, s2 = 0;
-  // Hann-Fenster gegen Leckeffekt
   const n = buf.length;
+  const win = hannOf(n);
   for (let i = 0; i < n; i++) {
-    const s0 = buf[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1))) + c * s1 - s2;
+    const s0 = buf[i] * win[i] + c * s1 - s2;
     s2 = s1;
     s1 = s0;
   }
@@ -65,6 +72,31 @@ export function checkChord(buf, sr, midis, { offsetCents = 0, ...o } = {}) {
 
 /** Sind alle erwarteten Töne da? */
 export const chordPresent = (res) => res.every((r) => r.present);
+
+// Mehrmals prüfen statt einmal: Finger landen nicht genau zusammen (am echten Klavier bis ~0,3 s versetzt gemessen), und
+// ein Geräusch kurz vor dem Griff kann den Anschlag zu früh auslösen. first/until: ms nach dem Anschlag, every: Pause
+// zwischen zwei Prüfungen, hold: so oft in Folge muss ein Ton da sein (ein einzelner Ausreißer zählt nicht).
+export const CHORD_CHECK = { first: 220, every: 50, until: 720, hold: 2 };
+
+/**
+ * Sammelt die Prüfungen eines Anschlags (DOM-frei). push(res) mit dem Ergebnis von checkChord -> true, sobald alle Töne
+ * gehört sind; result() = je Ton das beste über `hold` Prüfungen gehaltene Verhältnis (Form wie checkChord).
+ */
+export function createChordCheck({ hold = CHORD_CHECK.hold, minRatio = CHORD.minRatio } = {}) {
+  const hist = [];
+  let best = null;
+  const result = () => (best || []).map((r) => ({ ...r, present: !r.ambiguous && r.ratio >= minRatio }));
+  return {
+    push(res) {
+      hist.push(res);
+      if (hist.length > hold) hist.shift();
+      best ??= res.map((r) => ({ ...r, ratio: 0 }));
+      if (hist.length === hold) best = best.map((b, i) => ({ ...b, ratio: Math.max(b.ratio, Math.min(...hist.map((h) => h[i].ratio))) }));
+      return chordPresent(result());
+    },
+    result,
+  };
+}
 
 /**
  * Anschlag für die Probe (DOM-frei): Pegel springt über das `jump`-fache des leisesten Werts der letzten `span` Fenster.

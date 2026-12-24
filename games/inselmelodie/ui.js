@@ -19,7 +19,7 @@ import { parseSongCode, toSongCode, shiftOctave, songRange, spell } from './song
 import { createTempoRun, TEMPO } from './tempo.js';
 import { TOLERANCE } from './tracker.js';
 import { CHECK_NOTES, CHECK, centsOf, noteResult, evaluate } from './pianocheck.js';
-import { checkChord, createOnset, CHORD_STEPS, stepCorrect } from './chord.js';
+import { checkChord, createChordCheck, createOnset, CHORD_CHECK, CHORD_STEPS, stepCorrect } from './chord.js';
 import { dailyQuests, dailyEvent, dailyWeek, dailyPool } from './daily.js';
 import { sightPieces, sightRecord } from './sightread.js';
 
@@ -1821,24 +1821,36 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     mic.onFrame = (f) => {
       if (!onset.push(f) || busy || f.t < t0 || i >= CHORD_STEPS.length) return;
       busy = true;
-      // etwas warten: beide Töne sollen im Fenster sein, der Anschlag-Knall schon vorbei
-      setTimeout(() => {
-        busy = false;
-        const g = mic.grab();
-        if (!g || i >= CHORD_STEPS.length) return;
+      const step = i;
+      const start = performance.now();
+      const check = createChordCheck();
+      let count = 0;
+      // etwas warten: der Anschlag-Knall soll vorbei sein; dann mehrmals prüfen (Finger landen selten genau zusammen)
+      const look = () => {
+        const g = i === step && mic.grab(); // übersprungen, beendet oder Bildschirm verlassen
+        if (!g) { busy = false; return; }
         sr = g.sr;
-        const st = CHORD_STEPS[i];
-        const res = checkChord(g.buf, g.sr, st.want, { offsetCents: p.calib.offset || 0 });
-        // keiner der Töne zu hören (Geräusch, Klopfen): kein Versuch
-        if (res.every((r) => r.ratio < 1.2)) { heard.replaceChildren(h('span', { class: 'muted small', text: 'Das war kein Ton von den beiden. Nochmal!' })); return; }
-        const ok = stepCorrect(st, res);
-        tries.push({ step: i, play: st.play, want: st.want, ok, ratio: res.map((r) => +r.ratio.toFixed(2)) });
-        n++;
-        heard.replaceChildren(...res.map((r) => h('span', { class: 'cp-note ' + (r.present ? 'on' : 'off'), text: `${label(r.midi)} ${r.present ? '✓' : '✗'}` })),
-          h('span', { class: 'muted small', text: ok ? ' – richtig erkannt' : ` – Versuch ${n} von ${MAX}` }));
-        if (ok || n >= MAX) { if (ok) audio.sfx.collect?.(); setTimeout(next, ok ? 900 : 1400); }
-      }, 220);
+        const st = CHORD_STEPS[step];
+        const all = check.push(checkChord(g.buf, g.sr, st.want, { offsetCents: p.calib.offset || 0 }));
+        count++;
+        const ms = Math.round(performance.now() - start);
+        // auf langsamen Geräten mindestens so viele Prüfungen, wie ein Ton gehalten werden muss
+        if (!all && (ms < CHORD_CHECK.until || count < CHORD_CHECK.hold)) { setTimeout(look, CHORD_CHECK.every); return; }
+        busy = false;
+        judge(st, check.result(), { ms, count });
+      };
+      setTimeout(look, CHORD_CHECK.first);
     };
+    function judge(st, res, { ms, count }) {
+      // keiner der Töne zu hören (Geräusch, Klopfen): kein Versuch
+      if (res.every((r) => r.ratio < 1.2)) { heard.replaceChildren(h('span', { class: 'muted small', text: 'Das war kein Ton von den beiden. Nochmal!' })); return; }
+      const ok = stepCorrect(st, res);
+      tries.push({ step: i, play: st.play, want: st.want, ok, ratio: res.map((r) => +r.ratio.toFixed(2)), ms, count });
+      n++;
+      heard.replaceChildren(...res.map((r) => h('span', { class: 'cp-note ' + (r.present ? 'on' : 'off'), text: `${label(r.midi)} ${r.present ? '✓' : '✗'}` })),
+        h('span', { class: 'muted small', text: ok ? ' – richtig erkannt' : ` – Versuch ${n} von ${MAX}` }));
+      if (ok || n >= MAX) { if (ok) audio.sfx.collect?.(); setTimeout(next, ok ? 900 : 1400); }
+    }
     function finish() {
       mic.onFrame = null;
       mic.stop();
@@ -1850,7 +1862,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       coach.say(good === CHORD_STEPS.length ? 'Fertig! Ich habe alles richtig gehört.' : `Fertig! ${good} von ${CHORD_STEPS.length} Schritten habe ich richtig gehört.`, 'jubel');
       kbHost.remove();
       out.parentElement.querySelector('.pc-row')?.remove();
-      const text = JSON.stringify({ probe: 'zwei-toene', v: 1, sr, offset: p.calib.offset || 0, tries }, null, 0);
+      const text = JSON.stringify({ probe: 'zwei-toene', v: 2, sr, offset: p.calib.offset || 0, tries }, null, 0);
       const ta = h('textarea', { class: 'backup-text', readOnly: true, value: text });
       const note = h('p', { class: 'backup-note', role: 'status' });
       out.replaceChildren(

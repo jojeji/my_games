@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { render, SR } from './helpers/piano-synth.mjs';
-import { checkChord, chordPresent, createOnset, CHORD_STEPS, stepCorrect } from '../games/inselmelodie/chord.js';
+import { checkChord, chordPresent, createChordCheck, createOnset, CHORD_CHECK, CHORD_STEPS, stepCorrect } from '../games/inselmelodie/chord.js';
 
 const N = 8192;
 function play(midis, { soft = 1, detune = [0, 0], noise = 0.004, at = 0.2, spread = 0.03 } = {}) {
@@ -64,4 +64,46 @@ test('schnell genug für ein Fenster je Anschlag', () => {
   let best = Infinity;
   for (let k = 0; k < 4; k++) { const t = performance.now(); checkChord(buf, SR, [48, 64]); best = Math.min(best, performance.now() - t); }
   assert.ok(best < 60, `${best.toFixed(1)} ms`);
+});
+
+// Ein Anschlag bei `on` s, geprüft wie in der Probe (mehrmals, Fenster endet jeweils „jetzt“)
+function checkOver(buf, want, on) {
+  const c = createChordCheck();
+  for (let ms = CHORD_CHECK.first; ms <= CHORD_CHECK.until; ms += CHORD_CHECK.every) {
+    const end = Math.floor((on + ms / 1000) * SR);
+    if (c.push(checkChord(buf.subarray(end - N, end), SR, want))) break;
+  }
+  return c.result();
+}
+const two = (a, b, gap, noise = 0.004) => render([{ midi: a, at: 0.3, dur: 1.5 }, { midi: b, at: 0.3 + gap, dur: 1.5 }], { seconds: 1.8, noise });
+
+test('mehrmals prüfen: der zweite Finger darf bis 0,3 s später kommen, einmal prüfen reicht dafür nicht', () => {
+  let late = 0;
+  for (const [a, b] of PAIRS) for (const gap of [0, 0.15, 0.3]) {
+    const buf = two(a, b, gap);
+    const r = checkOver(buf, [a, b], 0.3);
+    assert.ok(chordPresent(r), `${a}+${b} Versatz ${gap}: ${r.map((x) => x.ratio.toFixed(2))}`);
+    const end = Math.floor((0.3 + 0.22) * SR);
+    if (gap === 0.3 && !chordPresent(checkChord(buf.subarray(end - N, end), SR, [a, b]))) late++;
+  }
+  assert.equal(late, PAIRS.length);
+});
+
+test('mehrmals prüfen: ein fehlender oder falscher Ton wird weiter bemerkt', () => {
+  for (const [a, b] of PAIRS) for (const alt of [[a, a], [b, b], [a, b + 1], [a, b - 1], [a - 1, b], [a + 1, b]]) for (const gap of [0, 0.2]) {
+    const r = checkOver(two(alt[0], alt[1], gap, 0.02), [a, b], 0.3);
+    assert.ok(!chordPresent(r), `${a}+${b} gespielt ${alt} Versatz ${gap}: ${r.map((x) => x.ratio.toFixed(2))}`);
+  }
+});
+
+test('mehrmals prüfen: ein einzelner Ausreißer zählt nicht, die Gegenprobe bleibt richtig', () => {
+  const c = createChordCheck();
+  const res = (x, y) => [{ midi: 60, ratio: x, present: x >= 2 }, { midi: 64, ratio: y, present: y >= 2 }];
+  assert.equal(c.push(res(9, 0.5)), false);
+  assert.equal(c.push(res(9, 5)), false);
+  assert.equal(c.push(res(9, 0.4)), false);
+  assert.ok(stepCorrect({ play: [60], want: [60, 64] }, c.result()));
+  c.push(res(9, 5));
+  assert.equal(c.push(res(9, 4)), true);
+  assert.equal(c.result()[1].ratio, 4);
 });
