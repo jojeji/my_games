@@ -8,8 +8,9 @@ import { midiToFreq } from './notes.js';
 // minRatio: Teiltöne müssen so viel stärker sein als an den Nachbartasten; ownCents: so weit muss ein Teilton von jedem
 // Teilton der anderen Zieltöne weg sein, um zu zählen (Leckeffekt starker Nachbarn); clashCents: Nachbarfrequenzen, die
 // so nah an einem Teilton eines anderen Zieltons liegen, taugen nicht als Vergleich; floor: Grundrauschen als Anteil des
-// stärksten Teiltons (ohne das reicht bei nur einem prüfbaren Teilton zufälliges Rauschen).
-export const CHORD = { partials: 6, minRatio: 2, ownCents: 120, clashCents: 35, floor: 0.01, search: [-30, -15, 0, 15, 30] };
+// stärksten Teiltons (ohne das reicht bei nur einem prüfbaren Teilton zufälliges Rauschen); lobe: halbe Breite des
+// Hann-Hauptzipfels in Frequenzschritten (sr / Fensterlänge).
+export const CHORD = { partials: 6, minRatio: 2, ownCents: 120, clashCents: 35, floor: 0.01, lobe: 2, search: [-30, -15, 0, 15, 30] };
 
 // Hann-Fenster gegen Leckeffekt, einmal je Länge berechnet (die Prüfung läuft mehrmals je Anschlag)
 let hann = new Float64Array(0);
@@ -54,8 +55,10 @@ export function checkChord(buf, sr, midis, { offsetCents = 0, ...o } = {}) {
     for (let k = 1; k <= opt.partials; k++) {
       const fp = f0s[i] * k;
       if (fp > fmax || clash(fp, i, opt.ownCents)) continue;
-      // Nachbartasten als Vergleich, aber nur dort, wo kein anderer Zielton klingt
-      const nb = [fp / 2 ** (1 / 12), fp * 2 ** (1 / 12)].filter((f) => !clash(f, i));
+      // Nachbartasten als Vergleich, aber nur dort, wo kein anderer Zielton klingt. Tief unten liegen sie näher als das
+      // Fenster trennt (der Ton selbst leckt in den Vergleich): dann einen Ganzton weiter weg messen.
+      const step = 2 ** ((fp * (2 ** (1 / 12) - 1) < (opt.lobe * sr) / buf.length ? 2 : 1) / 12);
+      const nb = [fp / step, fp * step].filter((f) => !clash(f, i));
       if (nb.length) out.push({ at: g(fp), ref: nb.reduce((a, f) => a + g(f), 0) / nb.length });
     }
     return out;
@@ -65,7 +68,11 @@ export function checkChord(buf, sr, midis, { offsetCents = 0, ...o } = {}) {
     if (!parts[i].length) return { midi: m, ratio: 0, present: false, ambiguous: true };
     const at = parts[i].reduce((a, p) => a + p.at, 0);
     const ref = parts[i].reduce((a, p) => a + p.ref + floor, 0);
-    const ratio = at / ref;
+    // Ein fremder Ton trifft oft einzelne Teiltöne (ein G liefert den 3. und 6. des C darunter): die Hälfte der eigenen
+    // Teiltöne muss für sich herausragen, nicht nur die Summe.
+    const each = parts[i].map((p) => p.at / (p.ref + floor)).sort((a, b) => a - b);
+    const mid = each[each.length >> 1];
+    const ratio = Math.min(at / ref, mid);
     return { midi: m, ratio, present: ratio >= opt.minRatio };
   });
 }

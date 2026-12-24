@@ -107,3 +107,17 @@ test('mehrmals prüfen: ein einzelner Ausreißer zählt nicht, die Gegenprobe bl
   assert.equal(c.push(res(9, 4)), true);
   assert.equal(c.result()[1].ratio, 4);
 });
+
+test('tiefer Ton: der Vergleich leckt nicht in den Nachbarn, die Nachbartaste wird trotzdem bemerkt', () => {
+  const near = checkChord(play([48, 64]), SR, [48, 64], { lobe: 0 })[0].ratio;
+  const r = checkChord(play([48, 64]), SR, [48, 64])[0].ratio;
+  assert.ok(r > 1.5 * near && r > 6, `${near.toFixed(1)} -> ${r.toFixed(1)}`);
+  for (const w of [46, 47, 49, 50]) assert.ok(!checkChord(play([w, 64]), SR, [48, 64])[0].present, `${w} statt 48`);
+});
+
+test('ein fremder Ton, der einzelne Teiltöne trifft, täuscht den tieferen Ton nicht vor (E + G ist nicht C + E)', () => {
+  for (const alt of [[64, 67], [67, 64]]) for (const want of [[60, 64], [60, 67]]) {
+    const r = checkChord(play(alt), SR, want);
+    assert.ok(!r[0].present, `${want} gespielt ${alt}: ${r.map((x) => x.ratio.toFixed(2))}`);
+  }
+});

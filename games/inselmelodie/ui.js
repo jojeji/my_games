@@ -1793,7 +1793,7 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     const coach = parrot('zeigt', 'Eine Probe: Ich versuche, zwei Töne auf einmal zu hören. Spiel die leuchtenden Tasten genau gleichzeitig und lass sie klingen.', 'row');
     const now = h('div', { class: 'pc-now' }, h('b', { class: 'pc-name', text: '' }), h('span', { class: 'muted pc-step', text: '' }));
     const heard = h('div', { class: 'cp-heard', role: 'status' });
-    const skip = h('button', { class: 'btn small', text: 'Überspringen', onClick: () => next() });
+    const skip = h('button', { class: 'btn small', text: 'Überspringen', onClick: () => { clearTimeout(timer); busy = false; next(); } });
     const out = h('div', { class: 'pc-out' });
     const kbHost = h('div', { class: 'kbd-host' });
     setScreen(h('div', { class: 'calib pc' }, topbar({ title: 'Zwei Töne (Probe)' }),
@@ -1816,7 +1816,8 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
     }
     const onset = createOnset();
     const t0 = performance.now() + 800; // Mikrofon-Start nicht als Anschlag zählen
-    let busy = false;
+    let busy = false; // Prüfung läuft oder der nächste Schritt kommt gleich: neue Anschläge zählen nicht
+    let timer = 0;
     let sr = 0;
     mic.onFrame = (f) => {
       if (!onset.push(f) || busy || f.t < t0 || i >= CHORD_STEPS.length) return;
@@ -1835,11 +1836,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
         count++;
         const ms = Math.round(performance.now() - start);
         // auf langsamen Geräten mindestens so viele Prüfungen, wie ein Ton gehalten werden muss
-        if (!all && (ms < CHORD_CHECK.until || count < CHORD_CHECK.hold)) { setTimeout(look, CHORD_CHECK.every); return; }
+        if (!all && (ms < CHORD_CHECK.until || count < CHORD_CHECK.hold)) { timer = setTimeout(look, CHORD_CHECK.every); return; }
         busy = false;
         judge(st, check.result(), { ms, count });
       };
-      setTimeout(look, CHORD_CHECK.first);
+      timer = setTimeout(look, CHORD_CHECK.first);
     };
     function judge(st, res, { ms, count }) {
       // keiner der Töne zu hören (Geräusch, Klopfen): kein Versuch
@@ -1849,7 +1850,11 @@ export function mountApp(root, { progress: p, save, audio, mic, backup }) {
       n++;
       heard.replaceChildren(...res.map((r) => h('span', { class: 'cp-note ' + (r.present ? 'on' : 'off'), text: `${label(r.midi)} ${r.present ? '✓' : '✗'}` })),
         h('span', { class: 'muted small', text: ok ? ' – richtig erkannt' : ` – Versuch ${n} von ${MAX}` }));
-      if (ok || n >= MAX) { if (ok) audio.sfx.collect?.(); setTimeout(next, ok ? 900 : 1400); }
+      if (ok || n >= MAX) {
+        if (ok) audio.sfx.collect?.();
+        busy = true; // sonst zählt ein Anschlag in der Pause noch zum alten Schritt und überspringt den nächsten
+        timer = setTimeout(() => { busy = false; next(); }, ok ? 900 : 1400);
+      }
     }
     function finish() {
       mic.onFrame = null;
