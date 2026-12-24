@@ -16,7 +16,7 @@
 // the guesser too; both are only accepted from the Erklärer (or the Gastgeber as safety net) and only for a Rater of the running Zug.
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
 // (buzzer-bestaetigen, einspruch-*). The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
-import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings } from './logic.js';
+import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings, OPEN } from './logic.js';
 import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
@@ -320,7 +320,7 @@ export function createHostSession(deps) {
           g.zusammenfassung();
           return true;
         case 'korrektur':
-          if (!asErklaerer || !Number.isInteger(m.index) || !RESULTS.includes(m.result)) return false;
+          if (!asErklaerer || !Number.isInteger(m.index) || ![...RESULTS, OPEN].includes(m.result)) return false;
           {
             const guesser = guesserUnit(g, m.guesser);
             if (guesser === false) return false;

@@ -253,6 +253,7 @@ textarea.code { width: 100%; border: 2px solid var(--line); border-radius: 12px;
 .sum-row { background: var(--paper); border: 2px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 8px 8px 0 12px; }
 .sum-row.r-richtig { border-left-color: var(--good); }
 .sum-row.r-uebersprungen { border-left-color: #a08c80; }
+.sum-row.r-offen { border-style: dashed; border-color: #e6b422; background: #fff9e6; }
 .sum-row.r-buzzer { border-left-color: var(--bad); }
 .sum-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sum-word { font-size: 19px; font-weight: 900; min-width: 0; overflow-wrap: anywhere; }

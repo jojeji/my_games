@@ -54,7 +54,7 @@ test('3 devices, Jeder gegen jeden: Erklärer + Wächter see the Karte, the Rate
   await settle();
   D.act('Hanna', 'zusammenfassung');
   await settle();
-  assert.deepEqual(D.view('TV').words.map((w) => w.guesser), ['Ben', 'Ben']);
+  assert.deepEqual(D.view('TV').words.map((w) => w.guesser), ['Ben', 'Ben', null], 'the last card is still open');
   D.act('Hanna', 'bestaetigen');
   await settle();
   const tv = D.view('TV');
@@ -109,7 +109,7 @@ test('4 devices: the Rater picker is an Erklärer-only intent with ref and a val
   D.act('Hanna', 'zusammenfassung');
   await settle();
   const words = () => D.view('Hanna').words;
-  assert.deepEqual(words().map((w) => w.guesser), ['Cleo', 'Ben', null]);
+  assert.deepEqual(words().map((w) => w.guesser), ['Cleo', 'Ben', null, null]);
   D.act('Ben', 'korrektur', { index: 0, result: 'richtig', guesser: 'Ben' });
   D.act('Anna', 'korrektur', { index: 0, result: 'richtig', guesser: 'Ben' });
   D.act('TV', 'korrektur', { index: 0, result: 'richtig', guesser: 'Ben' });

@@ -34,6 +34,7 @@
 .tri-static { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #fff; flex: none; }
 .tri-static.t-richtig { background: var(--good); }
 .tri-static.t-uebersprungen { background: #6b5750; }
+.tri-static.t-offen { background: #a08c80; }
 .tri-static.t-buzzer { background: var(--bad); }
 
 /* ---------- Zug by role ---------- */
@@ -110,6 +111,7 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 .tv-words li .ic { font-weight: 900; }
 .tv-words li.r-richtig { border-color: #35c58c; }
 .tv-words li.r-richtig .ic { color: #35c58c; }
+.tv-words li.r-offen { opacity: 0.7; border-style: dashed; border-color: #e6b422; }
 .tv-words li.r-uebersprungen { opacity: 0.7; }
 .tv-words li.r-buzzer { border-color: #ff7b6e; }
 .tv-words li.r-buzzer .ic { color: #ff7b6e; }

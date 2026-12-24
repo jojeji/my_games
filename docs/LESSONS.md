@@ -129,6 +129,8 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Wächter-Rotation fair und ohne Zusatzzustand**: Wächter = Spieler `1 + (Runde mod (n−1))` Plätze nach dem Erklärer. Pro Runde ist jeder genau einmal Wächter, nie der Erklärer, und nach n−1 Runden kam jedes Paar (Erklärer, Wächter) genau einmal dran (Test für n = 3..6).
 - **Jede Zähleinheit = ein „Team“**: Statt die Logik zu gabeln, ist in Jeder gegen jeden jeder Spieler ein Team mit einem Namen. Punkte, Statistik, Überspringer-Kontingent pro Spiel, Verlängerung und Speicherstand funktionieren dadurch unverändert.
 - **Tests: `client.act()` meldet nur „gesendet“**, nicht „angenommen“. Rollenprüfungen deshalb über `host.intentFrom(id, …)` (liefert false) plus Zustandsvergleich über den Draht. Ein Gerät dauerhaft offline: `net.close()`; `room.drop()` verbindet sich von selbst wieder.
+- **Das letzte Wort beim Zeitablauf gehört in die Zusammenfassung** (Rückmeldung vom ersten Spielabend): als eigener Eintrag `offen` (0 Punkte, kein Überspringer), der sich nachträglich werten lässt. Einfach weglassen kostet Punkte, die in der letzten Sekunde gefallen sind.
+- **Pages-Lauf gescheitert**: nicht „failed jobs“ neu starten (Test und Upload liegen im selben Job, das zweite Artefakt `github-pages` blockiert), sondern `workflow_dispatch` von `pages.yml`.
 - **Sticky-Fußleiste mit Verlauf**: Ein Hinweistext in der halbtransparenten Zone liegt auf der Liste dahinter und ist unlesbar (Playwright-Screenshot der Lobby). Fußleisten mit Hinweis/Fehler bekommen einen deckenden Hintergrund.
 
 ## Nachtrag: Pi mal Daumen (zweites Online-Partyspiel)
