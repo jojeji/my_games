@@ -86,6 +86,15 @@ export function createFeedback(getSettings) {
       [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, { type: 'triangle', delay: i * 0.13 }));
       vib([60, 40, 60]);
     },
+    /** Psst!: the winning team cheers at the end of the game. */
+    fanfare: () => {
+      [[392, 0, 0.12], [392, 0.14, 0.12], [392, 0.28, 0.12], [523, 0.42, 0.42], [466, 0.86, 0.2], [523, 1.08, 0.2], [659, 1.3, 0.9]].forEach(([f, at, dur]) => {
+        tone(f, dur, { type: 'sawtooth', gain: 0.1, delay: at });
+        tone(f / 2, dur, { type: 'triangle', gain: 0.12, delay: at });
+      });
+      [784, 1046].forEach((f) => tone(f, 0.9, { type: 'triangle', gain: 0.1, delay: 1.3 }));
+      vib([60, 60, 60, 60, 60, 60, 300]);
+    },
   };
 }
 

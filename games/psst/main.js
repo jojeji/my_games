@@ -10,5 +10,6 @@ const packs = createPackStore();
 const feedback = createFeedback(() => store.settings());
 const wake = createWakeLock();
 const app = mountPsst({ root: document.getElementById('app'), store, packs, feedback, wake });
+document.addEventListener('click', () => feedback.unlock(), true); // devices that only tap "Beitreten" must be able to play the fanfare later
 registerServiceWorker('../../sw.js');
 window.psst = app; // handy for debugging in the console

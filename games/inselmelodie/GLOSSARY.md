@@ -114,6 +114,13 @@ _Avoid_: Konfidenz, Qualität
 Zwei Töne, die beide Hände zusammen anschlagen (Zwillingsinsel). Ein **halber Griff** ist einer, bei dem nur eine Hand zu hören war.
 _Avoid_: Akkord (hat drei Töne), Zweiklang
 
+**Zweites Ohr**:
+Prüfung neben dem Verfolger, die nur fragt, ob der gesuchte Ton leise dazugekommen ist, während ein anderer nachklingt. Meldet nur Treffer.
+_Avoid_: Zweiterkennung, Fallback
+
+**Weihnachtsheft**:
+Karte im Liederbuch mit den Winterliedern aller Inseln, ohne Freischaltung spielbar.
+
 **Anschlag**:
 Ein erkanntes Ereignis „eine Taste wurde gespielt“. Genau einer je gespielter Taste, auch bei gleichen Tönen hintereinander. Ausgelöst durch einen Pegelsprung
 (oder, gebunden gespielt, durch einen stabilen Tonwechsel) und eine stabile Tonhöhe.

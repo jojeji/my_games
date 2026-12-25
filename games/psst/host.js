@@ -6,10 +6,11 @@
 //   view {epoch, seq, view}      the device's current screen model (views.js)
 //   info {teams, running, rejoin, full}   answer to `info`
 //   rejected {reason}            full | running | name | kicked | wrong-game
+//   jubel {by, unit, e, x, y}   a winner tapped the final screen (to all; `by` = sender's client id); x, y = 0..1 of the display
 //   pong / host-hello / room-closed
 // Messages devices -> host: join {name, team, kind}, info, leave, resync, ping, and the game intents
 //   bereit, richtig, ueberspringen, buzzer, buzzer-bestaetigen, einspruch-weiter, einspruch-neu, pause, fortsetzen,
-//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only).
+//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only), jubel {e, x, y} (winners, Spielende).
 // Geteilte Handys (settings.shared, only in Teams): a device stands for its team, so a team needs just one. `hier-erklaeren {ref: name of the current
 //   Erklärer device}` lets another device of the explaining team take the Zug before it starts.
 // Jeder gegen jeden: `richtig` carries `guesser` (name of the Rater who guessed it; optional with exactly one Rater) and `korrektur` may name
@@ -17,13 +18,14 @@
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
 // (buzzer-bestaetigen, einspruch-*). The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
 import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings, OPEN } from './logic.js';
-import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared } from './views.js';
+import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, JUBEL } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
 export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games share the room server; a join without `game` is an older Psst! client
 export const MAX_NAME = 16;
 const OFFLINE_MS = 12000; // no sign of life (ping) from a device for this long -> shown as offline
 const ERKLAERER_GRACE_MS = 8000; // the Erklärer's device is gone for this long -> the Zug is paused
+const JUBEL_MS = 60; // shortest gap between two Jubel of one device
 const RESULTS = ['richtig', 'uebersprungen', 'buzzer'];
 
 export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -31,7 +33,7 @@ const sameName = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de
 
 /**
  * @param {object} deps
- *   net, code, hostKey, hostId, hostName, now, rng, deckFactory(packIds) -> Promise<deck>, storage {save(snapshot), clear()},
+ *   net, code, hostKey, hostId, hostName, now, rng, deckFactory(packIds) -> Promise<deck>, storage {save(snapshot), clear()}, onJubel(msg),
  *   settings, teams [{name,color}], packIds, packLabels, options {oneGuard}, onUpdate(host)
  */
 export function createHostSession(deps) {
@@ -42,6 +44,7 @@ export function createHostSession(deps) {
   const epoch = now();
   let seq = 0;
   let lastSweep = 0;
+  const lastJubel = {}; // per device: time of the last Jubel (a stream of taps must not flood the room)
   let restoring = false; // a snapshot is being loaded (the deck loads asynchronously): ignore devices until the state is complete
 
   const S = {
@@ -339,6 +342,15 @@ export function createHostSession(deps) {
           if (!isHost) return false;
           g.beenden();
           return true;
+        case 'jubel': {
+          if (g.phase !== 'ende' || outcomeOf(S, from) !== 'win' || !JUBEL.some((j) => j.id === m.e)) return false;
+          if (![m.x, m.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1) || now() - (lastJubel[from] ?? -Infinity) < JUBEL_MS) return false;
+          lastJubel[from] = now();
+          const msg = { t: 'jubel', by: from, unit: isFfa(g) ? g.teams.findIndex((t) => t.players[0] === P.name) : P.team, e: m.e, x: m.x, y: m.y };
+          send({ to: 'all', ...msg });
+          if (from !== hostId && deps.onJubel) deps.onJubel(msg);
+          return true;
+        }
         case 'zug-aussetzen':
           if (!isHost || g.phase !== 'bereit') return false;
           g.zugAussetzen();

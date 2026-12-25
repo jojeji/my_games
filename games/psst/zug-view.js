@@ -2,7 +2,7 @@
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints, zugDeltas } from './logic.js';
 import { sheet } from '../../engine/party/widgets.js';
-import { confetti } from '../../engine/party/confetti.js';
+import { cheerCrowd, teamConfetti } from './cheer.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer', offen: 'Zeit war um, noch nicht gewertet' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕', offen: '…' };
@@ -345,8 +345,8 @@ export function createZugView(A) {
     const stand = game.standings();
     const best = game.bestErklaerer();
     const canvas = h('canvas', { class: 'confetti', 'aria-hidden': 'true' });
-    if (celebrated !== game) { celebrated = game; A.feedback.win(); }
-    setTimeout(() => { if (canvas.isConnected) stopConfetti = confetti(canvas); }, 50);
+    if (celebrated !== game) { celebrated = game; A.feedback.fanfare(); }
+    setTimeout(() => { if (canvas.isConnected) stopConfetti = teamConfetti(canvas, w.map((i) => teamOf(i).color)); }, 50);
     const ffa = game.ffa;
     const table = h('table', { class: 'stats' },
       h('thead', {}, h('tr', {}, h('th', { text: ffa ? 'Spieler' : 'Team' }), h('th', { text: 'Punkte' }), h('th', { title: ffa ? 'erklärt' : 'richtig', text: '✓' }),
@@ -359,7 +359,8 @@ export function createZugView(A) {
       h('div', { class: 'ho-main' },
         h('p', { class: 'trophy', 'aria-hidden': 'true', text: '\u{1F3C6}' }),
         h('p', { class: 'eyebrow', text: w.length > 1 ? 'Unentschieden' : 'Gewonnen!' }),
-        h('h1', { text: w.length > 1 ? names.join(' & ') : names[0] }),
+        h('h1', { text: names.join(' & ') }),
+        cheerCrowd(),
         h('p', { class: 'final-score', text: `${game.scores[w[0]]} Punkte` }),
         best ? h('p', { class: 'best', text: ffa ? `Bester Erklärer: ${best.name} mit ${best.guessed} richtigen Karten` : `Bester Erklärer: ${best.name} (${teamOf(best.team).name}) mit ${best.guessed} richtigen Karten` }) : null,
         table,

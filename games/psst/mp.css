@@ -145,3 +145,53 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 .role-erklaerer .mp-role { background: var(--tc); }
 .role-erklaerer .mp-role .eyebrow, .role-erklaerer .mp-role h1 { color: #fff; }
 .role-zuschauer .mp-role { border-style: dashed; }
+
+/* ---------- rain cloud of the losing devices ---------- */
+.finale.lost { background: linear-gradient(180deg, #d5dce6 0%, var(--bg) 70%); }
+.rain-cloud { position: relative; width: 110px; height: 116px; }
+.rc-cloud { position: absolute; inset: 0 0 auto; text-align: center; font-size: 84px; line-height: 1; }
+.rain-cloud i { position: absolute; top: 80px; width: 5px; height: 15px; border-radius: 4px; background: #4c8fd6; }
+.rain-cloud i:nth-of-type(even) { top: 90px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rain-cloud i { animation: rain 0.9s linear 5; }
+}
+@keyframes rain { from { transform: translateY(-10px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(22px); opacity: 0; } }
+
+/* ---------- +1 / penalty on the devices of the Rater ---------- */
+.mp-zug-points { font-weight: 900; font-size: 20px; }
+.mp-zug-points.neg { color: var(--bad); }
+.zug-flash { --fc: var(--good); position: fixed; inset: 0; z-index: 240; display: flex; align-items: center; justify-content: center; padding: 16px; pointer-events: none; background: color-mix(in srgb, var(--fc) 38%, transparent); }
+.zug-flash.minus { --fc: var(--bad); }
+.zf-box { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 230px; max-width: 100%; padding: 22px 28px 24px; border-radius: 32px; border: 5px solid #fff; background: var(--fc); color: #fff; text-align: center; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+.zf-box b { font-size: 130px; line-height: 0.95; font-weight: 900; font-variant-numeric: tabular-nums; }
+.zf-box span { font-size: 24px; font-weight: 900; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  .zug-flash { animation: flash-out 1.3s ease-in both; } /* durations = showFlash() in cheer.js */
+  .zug-flash.minus { animation-duration: 1.9s; }
+  .zug-flash.plus .zf-box { animation: flash-pop 0.35s ease-out; }
+  .zug-flash.minus .zf-box { animation: shake 0.5s; }
+}
+@keyframes flash-out { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes flash-pop { from { transform: scale(0.4); } 65% { transform: scale(1.12); } }
+
+/* ---------- Jubel: winners tap, all other devices show it at the same spot ---------- */
+.jubel-pick { display: flex; gap: 6px; justify-content: center; }
+.jubel-btn { width: 48px; height: 48px; padding: 0; border-radius: 14px; border: 3px solid transparent; background: var(--paper); font-size: 26px; line-height: 1; }
+.jubel-btn[aria-pressed='true'] { border-color: var(--tc); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); }
+.jubel-hint { font-weight: 800; font-size: 15px; max-width: 320px; }
+.finale:has(.jubel-pick) { user-select: none; -webkit-user-select: none; }
+.jubel-layer { position: fixed; inset: 0; z-index: 230; overflow: hidden; pointer-events: none; }
+.jubel { --js: clamp(64px, 14vmin, 150px); position: absolute; width: 0; height: 0; }
+.jubel b, .jubel i { position: absolute; left: 0; top: 0; font-style: normal; line-height: 1; translate: -50% -50%; }
+.jubel b { font-size: var(--js); }
+.jubel i { font-size: calc(var(--js) * 0.4); transform: translate(calc(var(--dx) * var(--js)), calc(var(--dy) * var(--js))); }
+.jubel i.paper { width: calc(var(--js) * 0.2); height: calc(var(--js) * 0.11); background: var(--jc); border-radius: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .jubel { animation: jubel-out 1.5s ease-in both; }
+  .jubel b { animation: flash-pop 0.35s ease-out; }
+  .jubel i { animation: jubel-fly 0.8s cubic-bezier(0.15, 0.7, 0.3, 1); }
+}
+@keyframes jubel-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes jubel-fly { from { transform: none; } }
+.finale:has(.jubel-pick) .trophy { font-size: 52px; }
+.finale:has(.jubel-pick) .ho-main { gap: 8px; }

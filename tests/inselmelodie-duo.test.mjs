@@ -7,6 +7,7 @@ import { createDuo, related, DUO } from '../games/inselmelodie/duo.js';
 import { ISLANDS } from '../games/inselmelodie/world.js';
 import { staffLayout } from '../games/inselmelodie/staff.js';
 import { render, speech, mix, SR } from './helpers/piano-synth.mjs';
+import { runSignal } from './helpers/inselmelodie-run.mjs';
 
 const N = 8192;
 const SONGS = ISLANDS.flatMap((i) => i.tasks).filter((t) => t.notes?.some((n) => n.bass));
@@ -139,4 +140,26 @@ test('Weiterklingen und Sprache lösen nichts aus', () => {
   }
   assert.equal(hits, 0, 'Sprache als Griff gewertet');
   assert.ok(wrong <= 4, `Sprache als falsche Taste gewertet: ${wrong} in 2 min`);
+});
+
+/** Einstimmig, jede zweite Note leise; der alte Ton klingt `hold` s weiter. want = was das Spiel erwartet. */
+function melody(played, want, { hold = 1.5, soft = 0.3, wf = 0.25, step = 0.9, ear = true } = {}) {
+  const sig = render(played.map((midi, i) => ({ midi, at: 0.3 + i * step, dur: step + hold, vel: 0.2 * (i % 2 ? soft : 1) })), { seconds: 1.4 + played.length * step, weakFundamental: wf });
+  const ctx = (ev) => { let i = 0; for (const e of ev) if (i < want.length && e.midi === want[i]) i++; return { want: want[Math.min(i, want.length - 1)], lo: 60, hi: 72 }; };
+  return runSignal(sig, { ctx, ear }).events.map((e) => e.midi);
+}
+
+test('zweites Ohr: leiser Ton unter lautem Nachklang zählt, normales Spiel bleibt gleich', () => {
+  const song = [60, 67, 62, 65, 64];
+  assert.notDeepEqual(melody(song, song, { ear: false }), song, 'ohne zweites Ohr wird etwas überhört (sonst prüft der Test nichts)');
+  assert.deepEqual(melody(song, song), song);
+  assert.deepEqual(melody(song, song, { wf: 1, soft: 0.5 }), song);
+  // der Vergleich darf nicht in die Zeit vor dem letzten Anschlag reichen, sonst zählt der Nachbarton mit
+  for (const s of [[60, 62, 64, 65, 67], [67, 65, 64, 62, 60]]) assert.deepEqual(melody(s, s, { soft: 1, hold: 0.5 }), s);
+});
+
+test('zweites Ohr: falsche Taste und einmal gedrückte Taste zählen nicht als gesuchter Ton', () => {
+  for (const [a, b, w] of [[60, 62, 64], [64, 65, 67], [67, 62, 60], [60, 67, 65]]) assert.ok(!melody([a, b], [a, w], { soft: 0.4 }).includes(w), `${b} statt ${w}`);
+  assert.deepEqual(melody([64], [64, 64], { hold: 2 }), [64]);
+  assert.deepEqual(melody([64, 64, 64], [64, 64, 64], { hold: 0, soft: 0.5 }), [64, 64, 64]);
 });

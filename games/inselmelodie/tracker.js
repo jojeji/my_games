@@ -61,6 +61,7 @@ export function createTracker(opt = {}) {
     peak: 0, // lautester Pegel seit der letzten Meldung (klingender Ton)
     cand: null, // {midi, n, cents[]}
     active: null, // Note, die gerade klingt (gemeldet)
+    under: null, // lauter Ton, der unter einer vom zweiten Ohr gemeldeten Note noch weiterklingt
     lastGood: -1,
     offset: opt.offsetCents ?? 0,
     noteOffs: opt.noteOffsets || null, // Klavier-Check: Abweichung einzelner Tasten (Cent, relativ zu `offset`)
@@ -99,7 +100,7 @@ export function createTracker(opt = {}) {
     if (st.armedAt >= 0 && f.t - st.armedAt > o.armMs) st.armedAt = -1;
 
     if (!voiced) {
-      if (st.active !== null && f.t - st.lastGood > o.releaseMs) st.active = null;
+      if (st.active !== null && f.t - st.lastGood > o.releaseMs) st.active = st.under = null;
       if (st.armedAt < 0) st.cand = null;
       return null;
     }
@@ -141,11 +142,12 @@ export function createTracker(opt = {}) {
     // Oktave (oder Duodezime) des klingenden Tons ohne neuen Anschlag: das ist die Tonhöhenerkennung, die beim Ausklingen
     // auf einen Teilton springt, kein neuer Tastendruck (sonst zählt ein G4 auch als das folgende G3)
     const harmonic = st.active !== null && [12, 19, 24].includes(Math.abs(midi - st.active));
-    if (!armed && harmonic) return null;
+    if (!armed && (harmonic || midi === st.under)) return null;
     if (st.cand.n >= need && (armed || midi !== st.active)) {
       const cs = st.cand.cents.slice().sort((a, b) => a - b);
       const ev = { midi, cents: cs[cs.length >> 1], t: f.t, rms: f.rms, clarity: f.clarity, onset: armed };
       st.active = midi;
+      st.under = null;
       st.peak = f.rms;
       st.armedAt = -1;
       st.cand = null;
@@ -174,6 +176,13 @@ export function createTracker(opt = {}) {
 
   return {
     push,
+    /** Das zweite Ohr (duo.js) hat diese Taste gehört: gemeldet, der bisherige Ton klingt darunter nur nach. */
+    heard(midi) {
+      if (st.active !== null && st.active !== midi) st.under = st.active;
+      st.active = midi;
+      st.armedAt = -1;
+      st.cand = null;
+    },
     /** Kontext aus dem Spiel: gesuchte Note und Tastenbereich (null = ohne Kontext, wie die Probe). */
     setContext(c) { st.ctx = c ? { want: c.want ?? null, lo: c.lo ?? o.minMidi, hi: c.hi ?? o.maxMidi } : null; },
     setOffset(c) { st.offset = c; },

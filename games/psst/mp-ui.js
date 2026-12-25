@@ -186,6 +186,7 @@ export function createMultiplayer(A) {
       packLabels: labels(),
       options: { oneGuard: false },
       onUpdate: refresh,
+      onJubel: (m) => views.jubel(m, M.session),
       onTaken: () => {
         // the code is used by another host: take a new one
         if (tries > 6) return exit();
@@ -253,6 +254,7 @@ export function createMultiplayer(A) {
     Object.assign(M, { role: 'guest', code, net, client, join: { stage: 'connecting', info: null, error: null, kind, auto } });
     net.on('status', refresh);
     client.onUpdate(refresh);
+    net.on('message', (m) => { if (m.t === 'jubel' && m.by !== net.id && M.client === client) views.jubel(m, client); });
     net.connect();
     A.go('mp-join');
     client.probe().then(
