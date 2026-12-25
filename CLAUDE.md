@@ -258,3 +258,8 @@ Party-Schätzspiel, jeder am eigenen Handy über denselben Spielraum-Worker wie 
 - Tests: `tests/pimaldaumen-logic.test.mjs`, `tests/pimaldaumen-mp.test.mjs` (Geheimhaltung in allen Frames). Neue Intents nur mit Rollenprüfung + Test.
 - Hub-Status `beta` (spielbar mit Abzeichen „Testversion“) bis nach dem ersten echten Spielabend.
 
+## Hinter der Kimm (games/kimm, Spec + Messungen: docs/kimm.md, zuerst lesen)
+Probeversion: Aufbau und Erkundung mit Kopien des eigenen Geistes, Meldungen brauchen ein Jahr je Lichtjahr. Kein `engine/kit`, kein Offline-Fortschritt, Runde mit Ende (Jahr 120).
+- `logic.js` (DOM-frei, `step(g)` = ein Jahr): `g.sys` = Wahrheit vor Ort, `g.known` = was im Hafen angekommen ist. Die Oberfläche und der Bot lesen nur `known`, `scan`, `hope` und `sys[0]`. Neue Meldungen immer über `report()`, neue Befehle über `sendOrder()`, damit der Funkweg gilt.
+- Texte nur in `data.js`, Zahlen nur in `tune.js`. Eigene Welt: keine Namen, Figuren oder Handlung aus Büchern.
+- Sim `node tools/sim-kimm.mjs [--seeds N] [--asks]`, Tests `tests/kimm.test.mjs` (Funkweg, Balance „Planen zählt“). Hub-Status `beta`.

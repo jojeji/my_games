@@ -418,3 +418,8 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Feste Pegel-Schwellen gehören ans Grundrauschen gebunden:** ein leise aufnehmendes Handy lag mit echten Griffen unter dem festen Tor.
 - **Tonsatz der Technik anpassen:** Paare, die physikalisch nicht trennbar sind (Oktave, Duodezime), nicht komponieren und per Test verbieten.
 - **„Lauter geworden“ braucht das richtige Vorher** (Inselmelodie, zweites Ohr): Reicht das Vergleichsfenster in die Zeit vor dem letzten Anschlag, zählt das Leck dieses Anschlags als Anstieg des Nachbartons. Vergleich erst nach dem letzten erkannten Anschlag beginnen (`DUO.after`).
+
+## Nachtrag: Hinter der Kimm (Probeversion, gemessen mit `tools/sim-kimm.mjs`)
+- **Einen wahllosen Bot neben den planenden stellen, bevor die Oberfläche entsteht.** In der ersten Fassung erreichten beide gleich viel (32 gegen 33 Plätze), weil am Ende jeder Stern besetzt war. Erst Knappheit (jede weitere Sonde teurer, mehr Sterne als Sonden) machte die Route zur Entscheidung (34 gegen 7).
+- **Ereignisfragen einzeln messen** (`--asks`: alle Kopien entscheiden gleich). Fünf von sieben Fragen änderten das Ergebnis um weniger als 1 von 40, obwohl ihre Beschreibung dramatisch klingt.
+- Verzögerte Nachrichten sauber trennen: Wahrheit (`sys`) und Wissensstand (`known`, Schnappschuss reist mit der Meldung). So kann die Oberfläche nichts verraten.
