@@ -259,7 +259,8 @@ Party-Schätzspiel, jeder am eigenen Handy über denselben Spielraum-Worker wie 
 - Hub-Status `beta` (spielbar mit Abzeichen „Testversion“) bis nach dem ersten echten Spielabend.
 
 ## Hinter der Kimm (games/kimm, Spec + Messungen: docs/kimm.md, zuerst lesen)
-Probeversion: Aufbau und Erkundung mit Kopien des eigenen Geistes, Meldungen brauchen ein Jahr je Lichtjahr. Kein `engine/kit`, kein Offline-Fortschritt, Runde mit Ende (Jahr 120).
-- `logic.js` (DOM-frei, `step(g)` = ein Jahr): `g.sys` = Wahrheit vor Ort, `g.known` = was im Hafen angekommen ist. Die Oberfläche und der Bot lesen nur `known`, `scan`, `hope` und `sys[0]`. Neue Meldungen immer über `report()`, neue Befehle über `sendOrder()`, damit der Funkweg gilt.
+Probeversion, zweite Fassung: Aufbau und Erkundung, der Spieler IST jede Kopie und baut in jedem System selbst. Kein `engine/kit`, kein Offline-Fortschritt, Runde mit Ende. Speicher-ID `kimm2`.
+- `logic.js` (DOM-frei, `step(g)` = ein Jahr): `supply` verteilt Nahrung/Gas von selbst, `hostMax` = wie viele Leute eine Welt aufnehmen kann, `tasks` = Liste zum nächsten Schiff samt Vorschlag (dieselbe Funktion führt UI und Sim; Vorschläge dürfen nie tot sein, Test). Vorhaben ohne genug Erz landen in `g.wants` (Sparliste, max. 3).
+- Lichtgeschwindigkeit nur für neue Techniken (`has(g, id, star)`), nie als Befehlsverzug: Das hat den Besitzer in Fassung 1 gelähmt.
 - Texte nur in `data.js`, Zahlen nur in `tune.js`. Eigene Welt: keine Namen, Figuren oder Handlung aus Büchern.
-- Sim `node tools/sim-kimm.mjs [--seeds N] [--asks]`, Tests `tests/kimm.test.mjs` (Funkweg, Balance „Planen zählt“). Hub-Status `beta`.
+- Sim `node tools/sim-kimm.mjs [--seeds N] [--level 0..3] [--asks] [--best]`, Tests `tests/kimm.test.mjs`. Hub-Status `beta`.

@@ -1,7 +1,7 @@
-// Sternkarte als SVG. Zeichnet nur, was der Hafen weiß (known, scan, eigene Sonden und Funksprüche).
+// Sternkarte als SVG. Zeichnet Systeme, Lieferungen, Kopien und Schiffe unterwegs, dazu Lichtringe neuer Ideen.
 import { TUNE as T } from './tune.js';
-import { TRAITS } from './data.js';
-import { dist, isScanned, arkView, range } from './logic.js';
+import { TRAITS, SHIPS } from './data.js';
+import * as L from './logic.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const S = 10; // Einheiten je Lichtjahr
@@ -13,85 +13,100 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const X = (s) => s.x * S;
 const Y = (s) => -s.y * S;
+export const BODY_COLOR = { fels: '#c98d68', guertel: '#c9b79c', eis: '#d9f2fb', gas: '#f0a860', mild: '#7fdc85', rau: '#6fd3dc' };
+const SHIP = 'M0-3.400 1.700 1.200 1 2.600h-2L-1.700 1.200Z';
 
-export function createMap({ onPick }) {
-  const svg = el('svg', { class: 'map', viewBox: `${-T.width * 5 - 9} ${-T.depth * S - 9} ${T.width * S + 18} ${T.depth * S + 24}`, role: 'group', 'aria-label': 'Sternkarte' });
-  const layers = {};
-  svg.append(el('defs', {},
-    el('radialGradient', { id: 'halo' }, el('stop', { offset: 0, 'stop-color': '#ffd27a', 'stop-opacity': 0.3 }), el('stop', { offset: 0.75, 'stop-color': '#ffd27a', 'stop-opacity': 0.07 }), el('stop', { offset: 1, 'stop-color': '#ffd27a', 'stop-opacity': 0 })),
-    el('radialGradient', { id: 'glow' }, el('stop', { offset: 0, 'stop-color': '#fff3cf', 'stop-opacity': 0.95 }), el('stop', { offset: 1, 'stop-color': '#ffd27a', 'stop-opacity': 0 }))));
-  for (const k of ['dust', 'halos', 'links', 'pick', 'stars', 'moving']) svg.append((layers[k] = el('g', { class: 'l-' + k })));
-  let dustSeed = 7;
-  const rnd = () => ((dustSeed = (dustSeed * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 90; i++) layers.dust.append(el('circle', { cx: ((rnd() - 0.5) * 150).toFixed(1), cy: (-rnd() * 200 + 12).toFixed(1), r: (0.15 + rnd() * 0.35).toFixed(2), opacity: (0.15 + rnd() * 0.5).toFixed(2) }));
+export function createMap({ onPick, onShip }) {
+  const svg = el('svg', { class: 'map', role: 'group', 'aria-label': 'Sternkarte' });
+  const L_ = {};
+  svg.append(el('defs', {}, el('radialGradient', { id: 'glow' }, el('stop', { offset: 0, 'stop-color': '#fff3cf', 'stop-opacity': 0.95 }), el('stop', { offset: 1, 'stop-color': '#ffd27a', 'stop-opacity': 0 }))));
+  for (const k of ['dust', 'links', 'flows', 'rings', 'pick', 'stars', 'moving']) svg.append((L_[k] = el('g', { class: 'l-' + k })));
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 110; i++) L_.dust.append(el('circle', { cx: ((rnd() - 0.5) * 170).toFixed(1), cy: (-rnd() * 230 + 40).toFixed(1), r: (0.15 + rnd() * 0.35).toFixed(2), opacity: (0.15 + rnd() * 0.5).toFixed(2) }));
 
-  const movers = [];
-  /** Neu aufbauen, wenn sich etwas geändert hat (nach einem Jahr oder einer Eingabe), nicht je Bild. */
-  function draw(g, sel) {
-    const v = arkView(g), R = range(g);
-    const reach = v.net.seen;
-    layers.halos.replaceChildren(...g.stars.filter((s) => !s.id || v.lit.has(s.id)).map((s) => el('circle', { cx: X(s), cy: Y(s), r: R * S, fill: 'url(#halo)', opacity: reach.has(s.id) ? 1 : 0.45 })));
+  const movers = [], rings = [];
+  /** Neu aufbauen, wenn sich etwas geändert hat (nach einem Jahr oder einer Eingabe), nicht je Bild. mark = Stern, auf den die Liste zeigt. */
+  function draw(g, sel, mark) {
+    const top = g.far ? T.depth + 5.5 : T.depth + 0.9;
+    svg.setAttribute('viewBox', `${-T.width * 5 - 9} ${-top * S} ${T.width * S + 18} ${top * S + 27}`);
+    const v = L.supply(g), used = new Set(v.flows.flatMap((f) => [f.from, f.to]));
     const links = [];
     for (const a of g.stars) for (const b of g.stars) {
-      if (b.id <= a.id || dist(a, b) > R) continue;
-      const on = v.net.from[b.id] === a.id || v.net.from[a.id] === b.id;
-      links.push(el('line', { x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), class: on ? 'lit' : sel != null && (a.id === sel || b.id === sel) ? 'near' : '' }));
+      if (b.id <= a.id || !L.near(g, a, b)) continue;
+      const own = g.sys[a.id] && g.sys[b.id];
+      links.push(el('line', { x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), class: own ? 'own' : g.sys[a.id] || g.sys[b.id] ? 'next' : '' }));
     }
-    layers.links.replaceChildren(...links);
-    const p = sel != null && g.stars[sel];
-    layers.pick.replaceChildren(...(p ? [el('circle', { cx: X(p), cy: Y(p), r: 5.6, class: 'sel' }), el('circle', { cx: X(p), cy: Y(p), r: R * S, class: 'reach' })] : []));
-
-    layers.stars.replaceChildren(...g.stars.map((s) => {
-      const k = g.known[s.id], seen = isScanned(g, s.id), home = !s.id;
-      const life = seen && s.life;
-      const out = el('g', { class: 'star' + (k ? ' own' : '') + (home ? ' home' : ''), transform: `translate(${X(s).toFixed(2)} ${Y(s).toFixed(2)})`, tabindex: 0, role: 'button', 'aria-label': s.name + (s.id ? `, ${s.lag} Jahre Funkweg` : ', deine Station') });
-      out.append(el('circle', { r: 9, fill: 'transparent' }));
-      if (home) {
-        out.append(el('circle', { r: 7, fill: 'url(#glow)' }), el('path', { d: 'M-1.500-1.200h3l1 5.200h-5zM-1.300-3.800h2.600v2.200h-2.600z', fill: '#f4efe4' }), el('path', { d: 'M-1.850.800h3.700l.3 1.500h-4.300zM-1.700-3.800 0-5.400 1.700-3.800z', fill: '#e2553b' }));
-      } else if (k) {
-        const c = TRAITS[k.copy.trait].color;
-        if (v.lit.has(s.id)) out.append(el('circle', { r: 7.5, fill: 'url(#glow)', class: 'lamp' }));
-        const face = el('g', { transform: 'translate(-2.900 -2.900) scale(.242)', fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
-        face.innerHTML = TRAITS[k.copy.trait].emblem;
-        out.append(el('circle', { r: 3.7, class: 'body', stroke: c }), face);
-      } else {
-        out.append(el('circle', { r: seen ? 1.7 : 1.25, class: life ? 'dot life' : seen ? 'dot' : 'dot far' }));
-      }
-      if (life && (k || seen)) out.append(el('circle', { r: k ? 5 : 3.2, class: 'ring ' + s.life }));
-      else if (!seen && s.hope) out.append(el('circle', { r: 3.1, class: 'ring hope' }));
-      if (k?.siedlung) for (let i = 0; i < k.siedlung; i++) out.append(el('path', { d: 'M-1.300 0v-1.300L0-2.400 1.300-1.300V0z', class: 'house', transform: `translate(${(i - (k.siedlung - 1) / 2) * 3.1} -5.300)` }));
-      if (g.inbox.some((m) => m.kind === 'ask' && m.star === s.id && m.sent == null && g.year + s.lag <= m.until)) out.append(el('circle', { cx: 4.4, cy: -3.6, r: 1.9, class: 'mark' }), el('text', { x: 4.4, y: -2.55, class: 'mark-t' }, '?'));
-      out.append(el('text', { y: home ? 8 : k ? 8.2 : 5.6, 'text-anchor': s.x > T.width * 0.4 ? 'end' : s.x < -T.width * 0.4 ? 'start' : 'middle', x: s.x > T.width * 0.4 ? 5 : s.x < -T.width * 0.4 ? -5 : 0, class: 'name' }, home ? 'Hafen' : `${s.name} `, ...(home ? [] : [el('tspan', { class: 'lag' }, s.lag + ' J')])));
-      const go = () => onPick(s.id);
-      out.addEventListener('click', go);
-      out.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-      return out;
+    L_.links.replaceChildren(...links);
+    // Lieferungen laufen über die Sprünge, nicht quer durchs All
+    const path = (from, to) => {
+      const h = L.hops(g, to), p = [from];
+      while (p.at(-1) !== to && p.length < 12) { const a = p.at(-1); p.push(g.stars.filter((s) => g.sys[s.id] && h[s.id] === h[a] - 1 && L.near(g, g.stars[a], s))[0].id); }
+      return p;
+    };
+    L_.flows.replaceChildren(...v.flows.map((f) => {
+      const p = path(f.from, f.to).map((i) => g.stars[i]), o = f.k === 'food' ? -0.8 : 0.8;
+      return el('polyline', { points: p.map((s) => `${(X(s) + o).toFixed(1)},${(Y(s) + o).toFixed(1)}`).join(' '), class: 'flow ' + f.k });
     }));
+    rings.length = 0;
+    L_.rings.replaceChildren(...Object.values(g.techs).filter((t) => g.year - t.year < 20).map((t) => { const c = el('circle', { cx: X(g.stars[t.from]), cy: Y(g.stars[t.from]), r: 0, class: 'wave' }); rings.push({ c, year: t.year }); return c; }));
+    const pk = sel != null && g.stars[sel];
+    L_.pick.replaceChildren(...(pk ? [el('circle', { cx: X(pk), cy: Y(pk), r: 7, class: 'sel' })] : []), ...(mark != null && g.stars[mark] ? [el('circle', { cx: X(g.stars[mark]), cy: Y(g.stars[mark]), r: 7.5, class: 'hintring' })] : []));
+
+    const nodes = g.stars.map((s) => {
+      const o = g.sys[s.id], home = !s.id, seen = g.seen[s.id];
+      const c = o?.copy.trait ? TRAITS[o.copy.trait].color : '#ffd27a';
+      const n = el('g', { class: 'star' + (o ? ' own' : ''), transform: `translate(${X(s).toFixed(2)} ${Y(s).toFixed(2)})`, tabindex: 0, role: 'button', 'aria-label': s.name + (o ? `, deine Kopie ${o.copy.name}` : seen ? '' : ', unerforscht') });
+      n.append(el('circle', { r: 9, fill: 'transparent' }));
+      if (home) n.append(el('circle', { r: 8, fill: 'url(#glow)' }), el('path', { d: 'M-1.500-1.200h3l1 5.200h-5zM-1.300-3.800h2.600v2.200h-2.600z', fill: '#f4efe4' }), el('path', { d: 'M-1.850.800h3.700l.3 1.500h-4.300zM-1.700-3.800 0-5.400 1.700-3.800z', fill: '#e2553b' }));
+      else if (o) {
+        const face = el('g', { transform: 'translate(-2.900 -2.900) scale(.242)', fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        face.innerHTML = TRAITS[o.copy.trait].emblem;
+        n.append(el('circle', { r: 8, fill: 'url(#glow)', class: 'lamp' }), el('circle', { r: 3.9, class: 'body', stroke: c }), face);
+      } else n.append(el('circle', { r: seen ? 2 : 1.2, class: seen ? 'dot' : 'dot far' }), ...(seen ? [] : [el('text', { y: -2.6, 'text-anchor': 'middle', class: 'ask' }, '?')]));
+      if (seen && !home) { const b = s.b; b.forEach((k, i) => n.append(el('circle', { cx: (i - (b.length - 1) / 2) * 3, cy: o ? 6 : 4.4, r: 1.05, fill: BODY_COLOR[k] }))); }
+      const edge = s.x > T.width * 0.36 ? 'end' : s.x < -T.width * 0.36 ? 'start' : 'middle';
+      n.append(el('text', { y: home ? 8.2 : o ? 10.6 : seen ? 8.8 : 5.2, x: edge === 'end' ? 6 : edge === 'start' ? -6 : 0, 'text-anchor': edge, class: 'name' }, s.name));
+      if (o?.pop) n.append(el('text', { x: 1.5, y: -5.2, 'text-anchor': 'end', class: 'name pop' }, `${o.pop}.000`));
+      const badge = !o ? null : g.asks.some((a) => a.star === s.id && a.opt == null) ? ['?', 'mark'] : v.worlds[s.id] && !v.worlds[s.id].ok ? ['!', 'mark'] : !o.queue.length && o.busy <= g.year && o.slots.some((x, i) => (!x.b || x.lv < 2) && L.choices(g, o, i).some((q) => !q.no)) ? ['+', 'mark idle'] : null;
+      if (badge) n.append(el('circle', { cx: 4.2, cy: -4, r: 2, class: badge[1] }), el('text', { x: 4.2, y: -2.9, class: 'mark-t' + (badge[0] === '+' ? ' dark' : '') }, badge[0]));
+      else if (o?.queue.length) n.append(el('circle', { cx: 4.2, cy: -4, r: 1.6, class: 'work', pathLength: 1, 'stroke-dasharray': `${Math.max(0.04, 1 - o.queue[0].left / o.queue[0].time)} 1`, transform: 'rotate(-90 4.200 -4)' }));
+      const go = () => onPick(s.id);
+      n.addEventListener('click', go);
+      n.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      return n;
+    });
+    if (g.far) {
+      const n = el('g', { class: 'star', transform: `translate(${g.far.x * S} ${-g.far.y * S})`, tabindex: 0, role: 'button', 'aria-label': 'Das Licht hinter der Kimm' }, el('circle', { r: 9, fill: 'transparent' }), el('circle', { r: 6, fill: 'url(#glow)', class: 'beacon' }), el('circle', { r: 1.3, fill: '#fff' }), el('text', { y: 8, 'text-anchor': 'middle', class: 'name' }, 'Hinter der Kimm'));
+      n.addEventListener('click', () => onPick('far'));
+      nodes.push(n);
+    }
+    L_.stars.replaceChildren(...nodes);
 
     movers.length = 0;
-    const add = (node, from, to, dep, arr, wait) => { layers.moving.append(node); movers.push({ node, a: g.stars[from], b: g.stars[to], dep, arr, wait }); };
-    layers.moving.replaceChildren();
-    for (const h of g.ships) {
-      if (h.knownAt > g.year) continue;
-      const a = g.stars[h.from], b = g.stars[h.to];
-      const n = el('g', { class: 'ship' }, el('path', { d: 'M2.300 0-1.500 1.500-.700 0-1.500-1.500z', fill: TRAITS[h.copy.trait].color, transform: `rotate(${((Math.atan2(Y(b) - Y(a), X(b) - X(a)) * 180) / Math.PI).toFixed(1)})` }));
-      layers.moving.append(el('line', { x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), class: 'way' }));
-      add(n, h.from, h.to, h.dep, h.arr, true);
+    L_.moving.replaceChildren();
+    const add = (node, a, b, dep, arr, hide = true) => { L_.moving.append(node); movers.push({ node, a, b, dep, arr, hide }); };
+    const turn = (a, b) => `rotate(${((Math.atan2(Y(b) - Y(a), X(b) - X(a)) * 180) / Math.PI + 90).toFixed(1)})`;
+    const fly = (a, b, dep, arr, fill) => { L_.moving.append(el('line', { x1: X(a), y1: Y(a), x2: X(b), y2: Y(b), class: 'way' })); add(el('g', {}, el('path', { d: SHIP, fill, transform: turn(a, b) })), a, b, dep, arr); };
+    for (const f of g.flights) fly(g.stars[f.from], g.stars[f.to], f.dep, f.arr, TRAITS[f.copy.trait].color);
+    for (const t of g.trips) fly(g.stars[0], g.stars[t.to], t.dep, t.arr, '#f4efe4');
+    if (g.far?.sent != null && g.far.arr > g.year) fly(g.stars[g.far.from], g.far, g.far.sent, g.far.arr, '#fff');
+    // Schiffe kommen von unten und liegen dann neben dem Hafen
+    let slot = 0;
+    for (const h of L.nextShips(g)) {
+      const dock = h.state === 'dock', x = dock ? 1.7 + slot++ * 1.1 : 1.7, node = el('g', { class: 'liner', role: 'button', tabindex: 0, 'aria-label': SHIPS[h.id].name }, el('circle', { r: 6, fill: 'transparent' }), el('path', { d: SHIP, fill: '#f4efe4', transform: 'scale(1.250)' }), ...(dock ? [] : [el('text', { x: 3, y: 1.2, class: 'name' }, `${h.at - g.year} J`)]));
+      node.addEventListener('click', () => onShip(h.id));
+      add(node, dock ? { x, y: 0 } : { x: 1.7 + (h.id % 2) * 2.4, y: -2.4 }, dock ? { x, y: 0 } : { x: 1.7 + (h.id % 2) * 2.4, y: -0.3 }, h.at - T.ahead, h.at, false);
     }
-    for (const f of g.freight) if (f.knownAt <= g.year) add(el('g', {}, el('rect', { x: -1, y: -1, width: 2, height: 2, class: 'crate' })), f.from, f.to, f.dep, f.arr);
-    for (const o of g.orders) add(el('g', {}, el('circle', { r: 0.9, class: 'radio' }), el('circle', { r: 2, class: 'radio-r' })), 0, o.star, o.dep, o.at);
   }
-  /** Bewegliches: Sonden, Fracht und eigene Funksprüche zwischen zwei Jahren. */
+  /** Bewegliches zwischen zwei Jahren. */
   function move(t) {
     for (const m of movers) {
       const q = Math.max(0, Math.min(1, (t - m.dep) / Math.max(1, m.arr - m.dep)));
-      // Angekommene Sonden stehen neben dem Stern, bis ihre erste Nachricht da ist.
-      const off = m.wait && q >= 1 ? 5 : 0;
-      m.node.setAttribute('transform', `translate(${(X(m.a) + (X(m.b) - X(m.a)) * q + off).toFixed(2)} ${(Y(m.a) + (Y(m.b) - Y(m.a)) * q - off).toFixed(2)})`);
-      m.node.setAttribute('opacity', q >= 1 && !m.wait ? 0 : off ? 0.55 : 1);
+      m.node.setAttribute('transform', `translate(${(X(m.a) + (X(m.b) - X(m.a)) * q).toFixed(2)} ${(Y(m.a) + (Y(m.b) - Y(m.a)) * q).toFixed(2)})`);
+      if (m.hide && q >= 1) m.node.setAttribute('opacity', 0);
     }
+    for (const r of rings) { const d = Math.max(0, t - r.year); r.c.setAttribute('r', (d * S).toFixed(1)); r.c.setAttribute('opacity', Math.max(0, 0.75 - d / 24).toFixed(2)); }
   }
-  /** Höhe eines Sterns in der Zeichenfläche, 0 = oben, 1 = unten. */
-  const fraction = (s) => { const r = svg.getScreenCTM(), b = svg.getBoundingClientRect(); return r ? (r.f + r.d * Y(s) - b.top) / b.height : 0; };
-  return { el: svg, draw, move, fraction };
+  return { el: svg, draw, move };
 }
