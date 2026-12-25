@@ -1,40 +1,43 @@
-# Hinter der Kimm (Probeversion)
+# Hinter der Kimm (zweite Fassung, Probeversion)
 
-Aufbau und Erkundung mit Kopien des eigenen Geistes. Eigene Welt, eigene Figuren, eigener Name (bitte so lassen: keine Namen, Figuren oder Handlung aus Büchern übernehmen). Richtung vom Besitzer gewählt am 23.12.2026: „Aufbau und Erkundung“. Offen ist, ob daraus ein ganzes Spiel wird.
+Aufbau und Erkundung mit Kopien des eigenen Geistes. Eigene Welt, eigene Figuren, eigener Name (bitte so lassen: keine Namen, Figuren oder Handlung aus Büchern übernehmen). Richtung vom Besitzer gewählt am 23.12.2026: „Aufbau und Erkundung“.
 
-## Idee
-Du bist die Kopie der Leuchtturmwärterin Gesche Brodersen in einer Station namens Hafen. In 120 Jahren kommt eine Arche mit 40.000 Schlafenden vorbei. Bis dahin braucht sie eine Kette von Leuchtfeuern zu einer lebenden Welt mit Häusern.
+## Warum neu
+Urteil des Besitzers zur ersten Fassung (25.12.2026): Kern spannend, aber „absolut lost“, „keine Ahnung, was ich mit den erschlossenen Systemen machen kann, ich lande immer wieder im Hafen“, „es fehlt der Sinn“. Ursache: Je Station gab es genau eine Wahl (Auftrag), gebaut wurde ohne den Spieler, abgerechnet erst in Jahr 120. Der Befehlsverzug per Funk machte das nur schlimmer. Die alte Fassung steht im Git-Verlauf (Commit 1e73d78).
 
-## Regeln, die das Spiel ausmachen
-1. **Licht ist die Grenze.** Meldungen und Funksprüche brauchen ein Jahr je Lichtjahr. Die Karte zeigt nur, was angekommen ist. Auch das Ziel zählt so: Ein Feuer in 12 Lichtjahren muss 12 Jahre vor dem Ende brennen.
-2. **Kopien entscheiden selbst.** Sechs Wesen, je ein Vorteil und ein Haken. Sie fragen, warten aber nur so lange, wie es zu ihnen passt. Nah am Hafen führst du, weit draußen zählt, wen du geschickt hast.
-3. **Jedes System ist eine eigene Wirtschaft.** Erz bleibt vor Ort, außer es fliegt als Fracht. Jede weitere Sonde derselben Werft wird teurer, deshalb lohnt es sich, Stationen selbst jemanden schicken zu lassen.
-4. **Keine Wartezeit, kein Offline-Fortschritt.** Die Uhr läuft nur, solange man spielt, und hält an, wenn etwas zu entscheiden ist. Eine Runde hat ein Ende. Das ist der Unterschied zum Replikator.
+## Regeln
+1. **Du bist jede Kopie.** Sterne antippen, dort bauen, sofort. Zeit brauchen Bau und Flüge. Landen schließt ans gemeinsame Erzlager an.
+2. **Licht bleibt die Grenze, aber als Vorfreude:** Eine neue Technik entsteht auf der größten Welt und läuft als Ring mit Lichtgeschwindigkeit über die Karte (`has(g, id, star)`). Nie wieder als Befehlssperre einbauen.
+3. **Immer ein nächstes Ziel:** Neun Schiffe nach Kalender. `tasks(g)` vergleicht Platz, Nahrung, Gas, Frachter mit dem Bedarf und schlägt den nächsten Schritt vor. Bei den ersten zwei Schiffen steht der Vorschlag offen da, danach nur der Mangel, der Vorschlag hinter „Hilf mir“.
+4. **Systeme brauchen einander:** Erz ist gemeinsam, Nahrung und Gas sind Mengen je Jahr und werden von `supply` von selbst verteilt (1 Frachter je Einheit und Sprung). Der Spieler entscheidet, WO er baut, und legt nie Linien.
+5. **Mangel hat Folgen, aber keine Todesspirale:** keine Ideen, nach je 5 Jahren ziehen 1.000 Leute weiter, bis es wieder reicht. Das erste Schiff wartet ewig, ein verpasstes lässt 40 Erz da.
+6. **Schwerpunkte lohnen sich:** Zwei gleiche Gebäude im System bringen je 1 mehr, ab 6.000 Leuten wird eine Welt zur Stadt (Frachter, Ideen).
+7. **Wesen sind Regeln** (Stufe 3, keine Minen, baut eigenmächtig), jede Kopie stellt eine Frage mit bleibender Folge. Ohne Antwort entscheidet sie nach 8 Jahren selbst.
+8. **Klopfen:** drei Horchposten (Frachter, Ideen, fremdes Licht), ein letzter Flug, dafür ein zehntes Schiff mit 4.000 Leuten. Senke für das Erz der zweiten Hälfte.
+9. **Noch eine Runde:** sechs Himmel (`SKY`, die erste Partie ist immer klar), vier Schwierigkeiten (frei nach Rang 3), nur ein Teil der Techniken je Partie.
 
 ## Dateien (`games/kimm`)
-`tune.js` Zahlen, `data.js` alle Texte und Inhalte, `logic.js` Regeln (DOM-frei, ein Schritt = ein Jahr, Seed im Spielstand), `map.js` Karte (SVG), `ui.js`, `style.css`. Speicher-ID `kimm`.
-`g.sys` ist die Wahrheit vor Ort, `g.known` das, was im Hafen angekommen ist. **Die Oberfläche liest nie `g.sys` außer `g.sys[0]` (Hafen).** `nextJob` ist die Baureihenfolge der Kopien.
+`tune.js` alle Zahlen, `data.js` alle Texte, `logic.js` Regeln (DOM-frei, `step` = ein Jahr, Seed im Spielstand), `map.js` Karte, `art.js` gezeichnete Planeten, `ui.js`, `style.css`. Speicher-ID `kimm2` (die Stände der ersten Fassung unter `kimm` bleiben unangetastet, passen aber nicht).
+Karte = Bauplan (`TEMPLATE`): Nur Lage, Namen, Himmel und Wesen sind zufällig, damit jede Karte lösbar ist.
 
-## Messungen
-`node tools/sim-kimm.mjs [--seeds 200] [--asks]`, 200 Karten je Zeile. Der Bot liest nur, was auch die Oberfläche zeigt. Plätze in Tausend, höchstens 40.
+## Messungen (Sim, 60 Karten, Himmel gemischt, Leute in Tausend, 24 auf dem Kalender, 28 mit dem zehnten Schiff)
+`node tools/sim-kimm.mjs [--seeds N] [--level 0..3] [--sky karg] [--asks] [--best] [--trace [--list]]`
 
-| Spielweise | Ø Plätze | volle 40 |
-|---|---|---|
-| plant alles | 33,7 | 47 % |
-| antwortet absichtlich schlecht | 32,5 | 39 % |
-| achtet nicht auf Wesen | 31,6 | 35 % |
-| keine Funksprüche an Stationen | 31,8 | 36 % |
-| kein Nachschub | 30,7 | 31 % |
-| schickt wahllos los | 6,8 | 2 % |
+| Spielweise | Ø Leute | schlechteste Karte | Rang 1 / 2 / 3 |
+|---|---|---|---|
+| folgt nur der Liste | 22,3 | 17 | 100 % / 98 % / 37 % |
+| denkt drei Schiffe voraus | 22,9 | 17 | 100 % / 98 % / 48 % |
+| baut wahllos | 13,8 | 2 | 87 % / 22 % / 0 % |
 
-- Die Route ist der große Hebel (Faktor 5). In der ersten Fassung war wahlloses Losschicken genauso gut wie Planen, weil am Ende jeder Stern besetzt war. Steigende Sondenpreise und mehr Sterne haben das behoben.
-- **Schwachpunkt:** Die Fragen der Kopien ändern das Ergebnis kaum. Spürbar sind nur die Matten und die zweite Kopie (rund 2 bis 3 Tausend Plätze, wenn alle Kopien gleich entscheiden), die anderen fünf liegen unter 1. Sie tragen bisher die Geschichte, nicht das Spiel.
-- Rund 50 Halte je Runde, höchstens 16 Jahre ohne Halt. Etwa jede zweite Frage lässt sich rechtzeitig beantworten.
-- Wie lange eine Runde dauert und ob sie Spaß macht, ist nicht gemessen.
+- Ränge ab 10, 18 und 24. „list“ tut nur, was die Liste vorschlägt, „plan“ denkt drei Schiffe voraus, „beste Spielweise“ (`--best`, 48 Spielstile je Karte, 12 Karten) kommt im Mittel auf 27,2 und immer auf Rang 3: Die Karten sind lösbar, und über der Liste ist Luft.
+- Die Fragen machen einzeln meist unter 1 (Tausend) aus, am stärksten Wrack und Garten. Weiterhin mehr Geschichte als Strategie.
+- Am Ende bleiben im Mittel 600 bis 800 Erz übrig.
+- Nicht gemessen: Dauer einer Runde bei einem Menschen und ob es Spaß macht.
+
+## Geprüft und eingearbeitet
+Das Konzept und die spielbare Fassung wurden je einmal von einem zweiten Agenten zerlegt. Übernommen: keine handgelegten Linien, Landen schließt an, Karte nach Bauplan, Wesen als Regeln, Lichtring, keine toten Vorschläge (Test), Sparliste, Folgen bei Mangel, Klopfen ohne Bauplatz, Himmel und Stufen. Nicht übernommen: Anhalten bei jedem fertigen Bau (die Uhr hält stattdessen, wenn nach einer Pause wieder etwas Nützliches bezahlbar ist).
 
 ## Falls es weitergeht
-- Fragen mit Folgen, die sich über Jahrzehnte ziehen und zwei Kopien betreffen.
-- Kopien entfremden sich, wenn sie lange nichts von dir hören.
-- Zweite Ressource und mehr Gebäude, damit der Ausbau eines Systems mehr als eine Reihenfolge ist.
-- Umzug: Du verlegst deinen Hafen und siehst die Welt von dort.
-- Mehrere Fahrten mit bleibenden Veränderungen, für die Langzeitmotivation.
+- Fragen, die zwei Kopien betreffen oder später zurückkommen.
+- Lange Welt über Wochen statt einzelner Partien (Entscheidung des Besitzers).
+- Mehr Karten-Baupläne.

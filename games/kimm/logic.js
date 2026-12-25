@@ -1,502 +1,579 @@
 // Hinter der Kimm: Regeln, DOM-frei und deterministisch (Seed im Spielstand). Ein Schritt = ein Jahr.
-// Grundsatz: `sys` ist die Wahrheit vor Ort, `known` ist, was im Hafen angekommen ist. Die Oberfläche liest NUR `known`
-// (und `sys[0]`, den Hafen selbst). Jede Meldung und jeder Funkspruch braucht `lag` Jahre.
+// Grundsatz: Du bist jede Kopie. Bauen und Entscheiden wirkt überall sofort. Zeit brauchen Bau, Flüge und neue Techniken
+// (eine Idee breitet sich mit Lichtgeschwindigkeit aus, siehe `has`). Erz gehört allen, Nahrung und Gas sind Mengen je Jahr und
+// werden von `supply` von selbst verteilt.
 import { rngRoll, rngInt, rngPick, rngShuffle, toSeed } from '../../engine/kit/rng.js';
 import { TUNE as T } from './tune.js';
-import { TRAIT_IDS, ASKS, SAY, RESULTS, LETTERS, ARK_LETTERS, ARK_WATCH, COPY_NAMES, STAR_NAMES, INSIGHTS, TRAITS } from './data.js';
+import { TRAIT_IDS, ASKS, TECH, SKY, LETTERS, COPY_NAMES, STAR_NAMES } from './data.js';
 
 export const SAVE_VERSION = 1;
 export const HOME = 0;
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const chance = (g, p) => rngRoll(g.rng) < p;
-const roman = ['', ' I', ' II', ' III', ' IV', ' V'];
+export const isLife = (k) => k === 'mild' || k === 'rau';
+const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
 
 /* ---------------- Karte ---------------- */
 
-/** Erreichbarkeit über Leuchtfeuer-Sprünge: Menge aller Sterne, die von Hafen aus über `lit` erreichbar sind (Ziel selbst muss brennen). */
-export function chain(stars, lit, range) {
-  const seen = new Set([HOME]);
-  const from = {};
-  const todo = [HOME];
+// Bauplan statt Würfelglück: Nur Lage, Namen und Besonderheiten sind zufällig. Reihenfolge = Sprünge vom Hafen, dann Entfernung.
+const TEMPLATE = [
+  { b: ['mild', 'mild', 'fels'], ask: ['matten'] },
+  { b: ['fels', 'eis', 'guertel'], ask: ['wrack', 'ader'] },
+  { b: ['gas', 'fels', 'guertel'], ask: ['flare'] },
+  { b: ['rau', 'rau', 'guertel'], ask: ['hoehle'] },
+  { b: ['rau', 'rau', 'fels', 'eis'], ask: ['garten', 'allein'], klopf: true },
+  { b: ['mild', 'mild', 'gas'], ask: ['turm', 'kometen'] },
+  { b: ['rau', 'rau', 'fels', 'gas'], ask: ['allein', 'garten'], klopf: true },
+  { b: ['fels', 'fels', 'eis', 'guertel'], ask: ['ader', 'wrack'], klopf: true },
+  { b: ['rau', 'rau', 'guertel'], ask: ['kometen', 'turm'] },
+];
+
+function hopsFrom(stars, start, ok, near) {
+  const d = { [start]: 0 }, todo = [start];
   while (todo.length) {
     const a = todo.shift();
-    for (const b of stars) {
-      if (seen.has(b.id) || !lit.has(b.id) || dist(stars[a], b) > range + 1e-9) continue;
-      seen.add(b.id);
-      from[b.id] = a;
-      todo.push(b.id);
-    }
+    for (const b of stars) if (d[b.id] == null && ok(b.id) && near(stars[a], b)) { d[b.id] = d[a] + 1; todo.push(b.id); }
   }
-  return { seen, from };
+  return d;
 }
 
 function tryMap(rng) {
-  const stars = [{ id: 0, name: 'Hafen', x: 0, y: 0, lag: 0 }];
-  for (let tries = 0; stars.length < T.stars && tries < 900; tries++) {
-    const p = { x: (rngRoll(rng) - 0.5) * T.width, y: 1.2 + rngRoll(rng) * (T.depth - 1.2) };
-    if (stars.every((s) => dist(s, p) >= T.minGap)) stars.push({ id: stars.length, ...p });
+  const pos = [{ id: 0, name: 'Hafen', x: 0, y: 0, b: ['fels', 'guertel', 'eis'] }];
+  for (let i = 0; pos.length <= T.stars && i < 600; i++) {
+    const p = { x: (rngRoll(rng) - 0.5) * T.width, y: 1 + rngRoll(rng) * (T.depth - 1) };
+    if (pos.every((s) => dist(s, p) >= T.minGap)) pos.push({ id: pos.length, ...p });
   }
-  if (stars.length < T.stars) return null;
-  if (chain(stars, new Set(stars.map((s) => s.id)), T.range).seen.size < T.stars) return null;
-  for (const s of stars) s.lag = Math.ceil(dist(s, stars[0]));
-  // zwei Sterne in Reichweite für den Anfang
-  if (stars.filter((s) => s.id && dist(s, stars[0]) <= T.range).length < 2) return null;
-  const pick = (f, n) => rngShuffle(rng, stars.filter((s) => s.id && !s.life && f(s))).slice(0, n);
-  const mild = pick((s) => s.lag >= 10 && s.lag <= 14, 1);
-  if (!mild.length) return null;
-  mild[0].life = 'mild';
-  const rau = pick((s) => s.lag >= 6 && s.lag <= 12, 2);
-  if (rau.length < 2) return null;
-  for (const s of rau) s.life = 'rau';
-  // Vermutung aus der Ferne: drei echte und drei falsche Fährten
-  for (const s of [...mild, ...rau, ...pick((s) => s.lag >= 5, 3)]) s.hope = true;
-  const names = rngShuffle(rng, STAR_NAMES);
-  const feats = rngShuffle(rng, ['wrack', 'signal', 'signal', 'flare', 'kometen', 'ader', 'ader', 'wrack', 'flare', 'kometen']);
-  for (const s of stars) {
-    if (!s.id) continue;
-    s.name = names.pop();
-    const kinds = [];
-    for (let i = rngInt(rng, 2, 3); i > 0; i--) kinds.push(rngPick(rng, ['fels', 'fels', 'guertel', 'eis']));
-    if (chance({ rng }, 0.45)) kinds.push('gas');
-    s.bodies = kinds.map((k) => ({ k, rich: k === 'gas' ? 0 : rngInt(rng, 1, 3) }));
-    if (s.life) s.bodies.splice(1, 0, { k: s.life, rich: 0 });
-    s.bodies.forEach((b, i) => (b.name = s.name + roman[i + 1]));
-    s.feat = s.life ? 'matten' : feats.pop() || 'signal';
-  }
-  stars[0].bodies = [['fels', 3, 'Kleiner Felsen'], ['guertel', 2, 'Gürtel'], ['eis', 1, 'Eismond'], ['gas', 0, 'Dicker']].map(([k, rich, name]) => ({ k, rich, name }));
-  return stars;
+  if (pos.length <= T.stars) return null;
+  const hops = hopsFrom(pos, 0, () => true, (a, b) => dist(a, b) <= T.range);
+  if (Object.keys(hops).length <= T.stars) return null;
+  const order = pos.slice(1).sort((a, b) => hops[a.id] - hops[b.id] || dist(a, pos[0]) - dist(b, pos[0]));
+  if (dist(order[1], pos[0]) > T.near || Math.max(...Object.values(hops)) > 4) return null;
+  // Gas muss vor der ersten rauen Welt erreichbar sein: C hängt am Hafen, an A oder an B.
+  if (![pos[0], order[0], order[1]].some((s) => dist(s, order[2]) <= T.range)) return null;
+  const names = rngShuffle(rng, STAR_NAMES), taken = new Set();
+  order.forEach((s, i) => {
+    const t = TEMPLATE[i], ask = t.ask.find((a) => !taken.has(a)) || t.ask[0];
+    taken.add(ask);
+    Object.assign(s, { name: names.pop(), b: t.b.slice(), life: t.b.find(isLife) || null, ask, klopf: !!t.klopf });
+  });
+  const a = order[0];
+  return { stars: pos, first: a.id };
 }
 
-export function createGame(seed) {
+/** sky = Besonderheit der Karte ('klar' für die erste Partie, sonst ausgelost), level = Schwierigkeit 0..3. */
+export function createGame(seed, { calm = false, sky = null, level = 0 } = {}) {
   const rng = { seed: toSeed(seed) };
-  let stars = null;
-  while (!stars) stars = tryMap(rng);
+  let m = null;
+  while (!m) m = tryMap(rng);
   const g = {
-    v: SAVE_VERSION, seed: toSeed(seed), rng, year: 0, stars, sys: {}, known: {}, ships: [], freight: [], orders: [], sent: {}, mail: [], inbox: [], nextId: 1,
-    tech: {}, techPick: [], names: rngShuffle(rng, COPY_NAMES), letters: rngShuffle(rng, LETTERS.map((_, i) => i)), cand: null, done: null, intro: false,
+    v: SAVE_VERSION, seed: toSeed(seed), calm, rng, year: 0, stars: m.stars, first: m.first, sys: {}, ore: T.ore0, ideas: 0, techs: {}, pick: null,
+    flights: [], trips: [], ships: [], sent: 0, names: rngShuffle(rng, COPY_NAMES), letters: rngShuffle(rng, LETTERS.map((_, i) => i)), cand: [], wants: [], level,
+    seen: {}, log: [], asks: [], nextId: 1, housed: 0, far: null, done: null, intro: false,
   };
-  g.sys[HOME] = newSys(g, stars[HOME], { name: 'Du', trait: null }, null);
-  g.sys[HOME].ore = T.startOre;
-  g.sys[HOME].lv[0] = 1;
-  g.sys[HOME].werft = 1;
-  g.sys[HOME].teleskop = 1;
-  scan(g);
-  for (const l of ARK_LETTERS) g.mail.push({ id: g.nextId++, at: Math.ceil(l.w + 0.1 * (T.years - l.w)), year: l.w, star: null, from: ARK_WATCH, kind: 'ark', text: l.t, stop: true });
-  g.mail[0].at = 1;
-  g.mail[0].year = -11; // Funk von der Arche, 12 Lichtjahre weit weg
-  g.mail[0].at = 1;
-  rollCandidates(g);
+  g.sky = sky || rngPick(rng, Object.keys(SKY).filter((k) => k !== 'klar'));
+  if (g.sky === 'karg') g.ore += T.sky.karg.ore;
+  g.sys[HOME] = newSys(g, 0, { name: 'Du', trait: null, by: null });
+  g.sys[HOME].slots[0] = { b: 'mine', lv: 1 };
+  const early = (s, i) => (i ? Math.round(s.at * (1 - level * T.levelAt)) - (g.sky === 'zug' ? T.sky.zug.early : 0) : s.at);
+  T.ships.forEach((s, i) => g.ships.push({ id: i, n: s.n, all: s.n, at: early(s, i), wish: s.wish || null, state: 'far', until: null }));
+  g.cand = rngShuffle(rng, TRAIT_IDS).slice(0, 2);
+  if (g.sky === 'koepfe') { g.pick = rngShuffle(rng, Object.keys(TECH)).slice(0, 3); }
+  look(g);
   return g;
 }
 
-const newSys = (g, star, copy, mandate) => ({
-  id: star.id, copy, mandate, since: g.year, ore: T.landOre, lv: star.bodies.map(() => 0), rich: star.bodies.map((b) => b.rich),
-  sent: 0, werft: 0, feuer: 0, siedlung: 0, teleskop: 0, job: null, trips: [], ask: null, asks: [], rest: 0, twin: false, matten: star.life ? 'da' : null, wandered: false,
-});
-
-const rollCandidates = (g) => { g.cand = rngShuffle(g.rng, TRAIT_IDS).slice(0, 2); };
+const newSys = (g, id, copy) => ({ id, copy, since: g.year, slots: g.stars[id].b.map(() => ({ b: null, lv: 0 })), extra: [], queue: [], pop: 0, coming: 0, first: false, settled: null, own: 0, busy: 0, rest: 0, twin: false, fx: {}, askAt: null, hunger: 0, horch: null });
+export const bodies = (g, s) => [...g.stars[s.id].b, ...s.extra];
+/** Sichtbar ist, was höchstens einen Sprung von einer eigenen Kopie entfernt liegt. */
+function look(g) { for (const s of g.stars) if (s.id !== 'far' && Object.values(g.sys).some((o) => near(g, g.stars[o.id], s))) g.seen[s.id] = 1; }
 
 /* ---------------- Rechnen ---------------- */
 
-/** Eine Einsicht gilt im Hafen sofort, anderswo erst, wenn der Funk dort ist. */
-export const hasTech = (g, id, star = HOME) => g.tech[id] != null && g.year >= g.tech[id] + g.stars[star].lag;
-export const range = (g) => T.range + (g.tech.linse != null ? T.rangePlus : 0);
+/** Eine Technik gilt in einem System erst, wenn ihr Licht dort angekommen ist. */
+export const has = (g, id, star = HOME) => !!g.techs[id] && g.year >= g.techs[id].year + dist(g.stars[g.techs[id].from], g.stars[star]);
+export const range = (g, star = HOME) => T.range + (has(g, 'linse', star) ? T.rangePlus : 0);
+export const near = (g, a, b) => a.id !== b.id && dist(a, b) <= Math.max(range(g, a.id), range(g, b.id)) + 1e-9;
+export const hops = (g, from) => hopsFrom(g.stars, from, (i) => !!g.sys[i], (a, b) => near(g, a, b));
+const val = (d, k, lv) => (Array.isArray(d.out) ? d.out : d.out[k] || [])[lv - 1] || 0;
 
-export function income(g, s) {
-  if (s.rest > 0) return 0;
-  let m = 0;
-  s.lv.forEach((l, i) => { if (l) m += T.mine.out[l - 1] * s.rich[i]; });
-  let x = (s.id === HOME ? T.homeBase : T.base) + m * (hasTech(g, 'bohrer', s.id) ? T.bohrer : 1);
-  if (s.copy.trait === 'eigensinnig') x *= T.eigensinnig;
-  if (s.twin) x *= T.twinOut;
-  if (s.lonely && !s.twin) x *= T.lonely;
-  return x;
+/** Läuft hier ein Gewächshaus? Eispumpe im System, mit "Schmelzwasser" auch in einem Nachbarsystem. */
+export function water(g, s) {
+  const p = (o) => Math.max(0, ...o.slots.filter((x) => x.b === 'pumpe').map((x) => T.build.pumpe.out[x.lv - 1]));
+  let w = p(s);
+  if (!w && has(g, 'schmelz', s.id)) for (const o of Object.values(g.sys)) if (o !== s && near(g, g.stars[o.id], g.stars[s.id])) w = Math.max(w, p(o));
+  return w;
 }
 
-/** Was als Nächstes möglich ist. job = { k, body? , to? } -> { cost, time, level } oder null. */
-export function plan(g, s, job) {
-  const tr = s.copy.trait;
-  let cost, time, level = 1;
-  if (job.k === 'probe') {
-    if (!s.werft) return null;
-    cost = T.probe.cost * T.probe.grow ** s.sent * (s.werft > 1 ? T.werft2Cost : 1);
-    time = T.probe.time;
-  } else if (job.k === 'fracht') {
-    if (job.to == null || job.to === s.id) return null;
-    ({ cost, time } = T.fracht);
-    return { cost, time, level }; // Bauteile sind für alle gleich teuer
-  } else {
-    const have = job.k === 'mine' ? s.lv[job.body] : s[job.k];
-    const t = T[job.k];
-    if (have >= t.cost.length) return null;
-    if (job.k === 'mine' && !s.rich[job.body]) return null;
-    if (job.k === 'siedlung' && !g.stars[s.id].life) return null;
-    level = have + 1;
-    cost = t.cost[have];
-    time = t.time[have];
-    if (job.k === 'siedlung') {
-      if (s.matten === 'geschont') cost *= T.mattenCost;
-      if (hasTech(g, 'bauplan', s.id)) cost *= T.bauplan;
-      if (tr === 'fuersorglich') cost *= T.fuersorglich;
+/** Was ein Bauplatz bringt: { ore, food, gas, freight, places, ideas }. lv/b überschreiben den Ist-Zustand (für Vorschauen). */
+export function yields(g, s, i, b = s.slots[i].b, lv = s.slots[i].lv) {
+  const k = bodies(g, s)[i], r = { ore: 0, food: 0, gas: 0, freight: 0, places: 0, ideas: 0 };
+  if (!b || !lv) return r;
+  const rest = s.rest > g.year, twin = ['mine', 'haus', 'feld', 'gewaechs'].includes(b) && s.slots.some((x, q) => q !== i && x.b === b);
+  const v = val(T.build[b], k, lv) + (twin ? T.pair : 0);
+  if (b === 'haus') { r.places = v + (s.copy.trait === 'fuersorglich' ? T.care : 0) + (s.fx.dicht ? T.mattenPlace : 0) + (s.fx.hoehle ? T.caveOut : 0) + (k === 'rau' && g.sky === 'kalt' ? T.sky.kalt.place : 0); return r; }
+
+  if (b === 'werft') r.freight = v + (has(g, 'container', s.id) ? T.tech.container : 0);
+  if (rest) return r;
+  if (b === 'mine') r.ore = v * (k === 'fels' && has(g, 'bohrer', s.id) ? T.tech.bohrer : 1) * (s.fx.ader === 'tief' ? 2 : 1) * (g.sky === 'karg' ? T.sky.karg.mine : 1);
+  if (b === 'feld') r.food = Math.floor(v * (has(g, 'terrassen', s.id) ? T.tech.terrassen : 1));
+  if (b === 'gewaechs') r.food = Math.floor(v * water(g, s));
+  if (b === 'gas') r.gas = v;
+  return r;
+}
+export function output(g, s) {
+  const r = { ore: s.id === HOME ? T.homeOre : 0, food: 0, gas: 0, freight: s.id === HOME ? T.freight0 + (g.sky === 'erbe' ? T.sky.erbe.freight : 0) + (heard(g) > 0 ? T.horchFreight : 0) : 0, places: 0, ideas: 0 };
+  s.slots.forEach((_, i) => { const y = yields(g, s, i); for (const k in r) r[k] += y[k]; });
+  r.ore += (s.fx.ore || 0); r.food += (s.fx.food || 0); r.freight += (s.fx.freight || 0); r.ideas += (s.fx.ideas || 0);
+  if (isCity(s)) { r.freight += T.cityFreight; r.ideas += T.cityIdeas; }
+  return r;
+}
+export const isCity = (s) => s.pop >= T.city;
+export const income = (g) => sum(Object.values(g.sys), (s) => output(g, s).ore);
+export const people = (g) => sum(Object.values(g.sys), (s) => s.pop);
+const gasNeed = (g, id, n) => (g.stars[id].life === 'rau' ? Math.ceil(n * (has(g, 'waende', id) ? T.tech.waende : 1) * (g.sky === 'kalt' ? T.sky.kalt.gas : 1)) : 0);
+
+/**
+ * Verteilt Nahrung und Gas von selbst: erst vor Ort, dann aus der nächsten Quelle mit Überschuss. Eine Einheit über einen Sprung bindet
+ * einen Frachter. Reihenfolge der Welten: "zuerst versorgen", dann wer zuerst besiedelt wurde. add = { star, n } für Vorschauen.
+ */
+export function supply(g, add = null) {
+  const all = Object.values(g.sys), left = {}, worlds = {}, flows = [];
+  let cap = 0, used = 0;
+  for (const s of all) { const o = output(g, s); left[s.id] = { food: o.food, gas: o.gas }; cap += o.freight; }
+  const pop = (s) => s.pop + s.coming + (add?.star === s.id ? add.n : 0);
+  const list = all.filter((s) => pop(s) > 0).sort((a, b) => (b.first ? 1 : 0) - (a.first ? 1 : 0) || (a.settled ?? 1e9) - (b.settled ?? 1e9) || a.id - b.id);
+  for (const s of list) {
+    const need = { food: pop(s), gas: gasNeed(g, s.id, pop(s)) }, miss = {};
+    for (const k of ['food', 'gas']) { const n = Math.min(need[k], left[s.id][k]); left[s.id][k] -= n; miss[k] = need[k] - n; }
+    worlds[s.id] = { need, miss, why: {} };
+  }
+  for (const s of list) {
+    const w = worlds[s.id], h = hops(g, s.id);
+    for (const k of ['food', 'gas']) {
+      const src = all.filter((o) => o !== s && left[o.id][k] > 0 && h[o.id]).sort((a, b) => h[a.id] - h[b.id] || a.id - b.id);
+      for (const o of src) {
+        if (!w.miss[k]) break;
+        const wish = Math.min(w.miss[k], left[o.id][k]), n = Math.min(wish, Math.floor((cap - used) / h[o.id]));
+        if (n < wish) w.why[k] = 'freight';
+        if (n <= 0) continue;
+        left[o.id][k] -= n; w.miss[k] -= n; used += n * h[o.id];
+        flows.push({ from: o.id, to: s.id, k, n, hops: h[o.id] });
+      }
+      if (w.miss[k]) w.why[k] ||= 'source'; else delete w.why[k];
+    }
+    w.ok = !w.miss.food && !w.miss.gas;
+  }
+  return { worlds, flows, cap, used, left };
+}
+
+export const places = (g, s) => output(g, s).places;
+export const free = (g, s) => Math.max(0, places(g, s) - s.pop - s.coming);
+/** Wie viele Leute (höchstens max) diese Welt jetzt aufnehmen kann, ohne dass hier oder anderswo etwas fehlt. */
+export function hostMax(g, id, max) {
+  const s = g.sys[id], now = supply(g);
+  if (!s || !g.stars[id].life) return 0;
+  for (let n = Math.min(max, free(g, s)); n > 0; n--) {
+    const v = supply(g, { star: id, n });
+    if (v.worlds[id].ok && Object.keys(now.worlds).every((k) => !now.worlds[k].ok || v.worlds[k].ok)) return n;
+  }
+  return 0;
+}
+
+/* ---------------- Bauen ---------------- */
+
+const jobsAt = (s, i) => s.queue.filter((j) => j.slot === i);
+/** Was auf einem Bauplatz möglich ist: Liste von { b, lv, cost, time, no? } (no = Grund, warum gerade nicht). */
+export function choices(g, s, i) {
+  const k = bodies(g, s)[i], cur = s.slots[i], q = jobsAt(s, i).at(-1);
+  const b0 = q ? q.b : cur.b, l0 = q ? q.lv : cur.lv;
+  const max = (b) => Math.min(T.build[b].cost.length, s.copy.trait === 'gruendlich' ? 3 : 2);
+  const list = b0 ? [b0] : { fels: ['mine', 'gewaechs'], guertel: ['mine', 'werft'], eis: ['pumpe', 'mine'], gas: ['gas'], mild: ['haus', 'feld'], rau: ['haus'] }[k];
+  return list.map((b) => {
+    const lv = b0 ? l0 + 1 : 1;
+    if (lv > max(b)) return null;
+    const t = T.build[b];
+    const c = { b, lv, cost: Math.round(t.cost[lv - 1] * (s.copy.trait === 'eigensinnig' ? T.stubbornCost : 1) * (b === 'werft' && g.sky === 'erbe' ? T.sky.erbe.werft : 1)), time: Math.max(1, Math.round(t.time[lv - 1] * (s.copy.trait === 'gruendlich' ? T.slow : 1) * (has(g, 'bau', s.id) ? T.tech.bau : 1))) };
+    if (b === 'mine' && s.copy.trait === 'fuersorglich') c.no = 'care';
+    else if (b === 'gewaechs' && !water(g, s) && !s.queue.some((j) => j.b === 'pumpe')) c.no = 'water';
+    else if (s.queue.length >= queueMax(s)) c.no = 'queue';
+    return c;
+  }).filter(Boolean);
+}
+export const queueMax = (s) => (s.copy.trait === 'fernweh' ? 1 : T.queue);
+
+// Sparliste: höchstens drei Vorhaben, das erste kommt zuerst dran. Wer schon spart, stellt Neues hinten an.
+let paying = false;
+const sameWant = (a, b) => ['star', 'slot', 'b', 'to', 'far', 'horch'].every((k) => a[k] === b[k]);
+function remember(g, w) {
+  if (g.wants.some((x) => sameWant(x, w))) return false;
+  // Ein Bauplatz trägt nur ein Gebäude: Wer sich umentscheidet, ersetzt den alten Eintrag an seiner Stelle.
+  const same = w.slot == null ? -1 : g.wants.findIndex((x) => x.star === w.star && x.slot === w.slot);
+  if (same >= 0) { g.wants[same] = w; return 'want'; }
+  if (g.wants.length >= T.queue) return 'full';
+  g.wants.push(w);
+  return 'want';
+}
+export const wanted = (g, w) => g.wants.find((x) => sameWant(x, w)) || null;
+export function forget(g, i) { g.wants.splice(i, 1); }
+
+function enqueue(g, s, i, c, own = false) { s.queue.push({ slot: i, b: c.b, lv: c.lv, time: c.time, left: c.time, own }); }
+/** Bauen oder ausbauen. Reicht das Erz nicht, wird es vorgemerkt und startet von selbst. Rückgabe 'ok' | 'want' | false. */
+export function build(g, star, i, b) {
+  const s = g.sys[star], c = s && choices(g, s, i).find((x) => x.b === b);
+  if (!c || c.no) return false;
+  if (g.ore < c.cost || (g.wants.length && !paying)) return remember(g, { star, slot: i, b });
+  g.ore -= c.cost;
+  enqueue(g, s, i, c);
+  return 'ok';
+}
+/** Abreißen: halber Preis zurück. Bewohnte Häuser bleiben stehen. */
+export function canClear(g, s, i) {
+  const x = s.slots[i];
+  if (!x.b || jobsAt(s, i).length || x.fixed || (x.b === 'pumpe' && s.queue.some((j) => j.b === 'gewaechs'))) return false;
+  return x.b !== 'haus' || places(g, s) - yields(g, s, i).places >= s.pop + s.coming;
+}
+export const refund = (s, i) => Math.round(sum(T.build[s.slots[i].b].cost.slice(0, s.slots[i].lv), (x) => x) * T.back * (s.copy.trait === 'eigensinnig' ? T.stubbornCost : 1));
+export function clear(g, star, i) {
+  const s = g.sys[star];
+  if (!canClear(g, s, i)) return false;
+  g.ore += refund(s, i);
+  s.slots[i] = { b: null, lv: 0 };
+  return true;
+}
+
+function work(g, s, out) {
+  if (g.year <= s.busy) return;
+  const slots = new Set(); // zwei Hände bauen an zwei verschiedenen Plätzen
+  let hands = s.twin ? 2 : 1;
+  for (const j of s.queue.slice()) {
+    if (!hands || slots.has(j.slot)) continue;
+    slots.add(j.slot); hands--;
+    if (--j.left > 0) continue;
+    s.queue.splice(s.queue.indexOf(j), 1);
+    s.slots[j.slot] = { b: j.b, lv: j.lv };
+    out.push({ kind: 'built', star: s.id, b: j.b, lv: j.lv, own: j.own });
+    if (!j.own) s.own++;
+  }
+  // Eigensinnig: Den dritten Bau sucht sie sich selbst aus und nimmt sich das Erz dafür.
+  if (s.copy.trait === 'eigensinnig' && s.own >= 2 && s.queue.length < T.queue) {
+    const opt = s.slots.flatMap((_, i) => choices(g, s, i).filter((c) => !c.no && c.cost <= g.ore).map((c) => ({ i, c })));
+    if (opt.length) { const o = rngPick(g.rng, opt); s.own = 0; g.ore -= o.c.cost; enqueue(g, s, o.i, o.c, true); out.push({ kind: 'stubborn', star: s.id, b: o.c.b, lv: o.c.lv, cost: o.c.cost }); }
+  }
+}
+
+/* ---------------- Kopien ---------------- */
+
+export const copyCost = (g, from) => Math.round((g.sys[from]?.copy.trait === 'fernweh' ? T.wanderCost : 1) * (has(g, 'kopf', from) ? T.tech.kopf : 1) * (T.copy.cost + T.copy.grow * g.sent));
+export const flight = (g, from, to) => Math.max(1, Math.ceil(dist(g.stars[from], g.stars[to]) / (has(g, 'antrieb', from) || g.sys[from]?.copy.trait === 'fernweh' ? T.fast : T.speed)));
+/** Eigene Systeme, von denen aus `to` in Sprungweite liegt, die beste zuerst. */
+export function origins(g, to) {
+  const x = g.stars[to];
+  if (!x || g.sys[to] || g.flights.some((f) => f.to === to)) return [];
+  return Object.values(g.sys).filter((s) => near(g, g.stars[s.id], x)).map((s) => ({ from: s.id, cost: copyCost(g, s.id), time: flight(g, s.id, to) })).sort((a, b) => a.cost - b.cost || a.time - b.time || a.from - b.from);
+}
+export function send(g, to, trait, from) {
+  const o = origins(g, to).find((x) => from == null || x.from === from);
+  if (!o || (!paying && !g.cand.includes(trait))) return false;
+  if (g.ore < o.cost || (g.wants.length && !paying)) { if (g.wants.some((w) => w.to === to)) return false; return remember(g, { to, trait, from: o.from }); }
+  g.ore -= o.cost; g.sent++;
+  const n = g.names.pop() || 'Kopie ' + g.nextId;
+  g.flights.push({ id: g.nextId++, from: o.from, to, dep: g.year, arr: g.year + o.time, copy: { name: n, trait, by: g.sys[o.from].copy.name } });
+  g.cand = rngShuffle(g.rng, TRAIT_IDS.filter((t) => t !== trait)).slice(0, 2);
+  return 'ok';
+}
+/** Was ein vorgemerktes Vorhaben kostet, oder null, wenn es nicht mehr geht. */
+export function wantCost(g, w) {
+  if (w.far) return g.far && g.far.sent == null ? T.farCost : null;
+  if (w.horch) return g.sys[w.star].horch == null ? T.horchCost : null;
+  if (w.to != null) return origins(g, w.to).find((o) => o.from === w.from)?.cost ?? null;
+  const c = choices(g, g.sys[w.star], w.slot).find((x) => x.b === w.b);
+  return c && (!c.no || c.no === 'queue') ? c.cost : null;
+}
+function tryWants(g, out) {
+  g.wants = g.wants.filter((w) => wantCost(g, w) != null);
+  paying = true;
+  while (g.wants.length) {
+    const w = g.wants[0];
+    if (g.ore < wantCost(g, w)) break;
+    const r = w.far ? sendFar(g) : w.horch ? listen(g, w.star) : w.to != null ? send(g, w.to, w.trait, w.from) : build(g, w.star, w.slot, w.b);
+    if (r !== 'ok') break; // Bauliste dort noch voll
+    g.wants.shift();
+    out.push({ ...w, kind: 'started' });
+    g.wants = g.wants.filter((x) => wantCost(g, x) != null);
+  }
+  paying = false;
+}
+
+function land(g, f, out) {
+  const s = (g.sys[f.to] = newSys(g, f.to, f.copy));
+  s.askAt = g.year + rngInt(g.rng, ...T.askAfter);
+  look(g);
+  if (f.copy.trait === 'neugierig') { s.busy = g.year + T.look; g.ideas += T.lookIdeas; for (const x of g.stars) if (g.stars.some((m) => g.seen[m.id] && near(g, g.stars[f.to], m) && near(g, m, x))) g.seen[x.id] = 1; }
+  g.ideas += T.ideaLand;
+  out.push({ kind: 'land', star: f.to });
+}
+
+/* ---------------- Schiffe ---------------- */
+
+export const nextShips = (g) => g.ships.filter((s) => s.state === 'dock' || (s.state === 'far' && s.at - g.year <= T.ahead));
+export const wishOk = (g, ship, star) => ({ nah: () => hops(g, HOME)[star] === 1, neu: () => !g.sys[star].pop && !g.sys[star].coming, eins: () => true })[ship.wish]?.() ?? false;
+/** Schickt k Tausend Leute eines wartenden Schiffs auf eine Welt. */
+export function settle(g, shipId, star, k) {
+  const h = g.ships[shipId], s = g.sys[star];
+  if (h?.state !== 'dock' || !s || k < 1 || k > h.n || (h.wish === 'eins' && k < h.all) || hostMax(g, star, k) < k) return false;
+  const wish = h.wish && wishOk(g, h, star);
+  h.n -= k; s.coming += k;
+  if (s.settled == null) s.settled = g.year;
+  if (!h.n) h.state = 'sent';
+  if (wish) g.ideas += (T.ideaWish * k) / h.all;
+  g.trips.push({ id: g.nextId++, ship: shipId, to: star, k, wish: !!wish, dep: g.year, arr: g.year + Math.max(1, Math.ceil(dist(g.stars[star], g.stars[0]) / T.shipSpeed)) });
+  return true;
+}
+
+function harbor(g, out) {
+  for (const h of g.ships) {
+    if (h.state === 'far' && g.year >= h.at && (!g.calm || g.ships.every((o) => o.id >= h.id || !['far', 'dock'].includes(o.state)))) {
+      h.state = 'dock'; h.until = h.id === 0 || g.calm ? null : g.year + (h.guest ? T.guest.wait : Math.max(5, T.wait - g.level * T.levelWait + (g.sky === 'zug' ? T.sky.zug.wait : 0)));
+      out.push({ kind: 'ship', ship: h.id });
+    } else if (h.state === 'dock' && h.until != null && g.year >= h.until) {
+      h.state = 'gone'; g.ore += T.drop;
+      out.push({ kind: 'gone', ship: h.id, n: h.n });
     }
   }
-  if (tr === 'gruendlich') { cost *= T.gruendlichCost; time *= T.gruendlichTime; }
-  if (tr === 'vorsichtig') time *= T.vorsichtigTime;
-  return { cost: Math.round(cost), time: Math.max(1, Math.round(time)), level };
 }
 
-export function flight(g, from, to, trait, yard = 1) {
-  let v = T.speed + (hasTech(g, 'antrieb', from) ? T.speedPlus : 0);
-  if (yard > 1) v *= T.werft2Speed;
-  if (trait === 'fernweh') v *= T.fernwehSpeed;
-  return Math.max(1, Math.ceil(dist(g.stars[from], g.stars[to]) / Math.min(v, 0.95)));
-}
+/* ---------------- Fragen, Ideen, Klopfen ---------------- */
 
-export const places = (g, id, lv) => (g.stars[id].life ? T.cap[g.stars[id].life] * lv : 0);
-
-/** Was die Arche von Hafen aus sieht: nur bekannte Leuchtfeuer und Siedlungen zählen. */
-export function arkView(g) {
-  const lit = new Set(Object.values(g.known).filter((k) => k.feuer).map((k) => k.id));
-  const net = chain(g.stars, lit, range(g));
-  let total = 0;
-  const worlds = [];
-  for (const k of Object.values(g.known)) {
-    if (!k.siedlung) continue;
-    const p = places(g, k.id, k.siedlung), ok = net.seen.has(k.id);
-    worlds.push({ id: k.id, places: p, ok });
-    if (ok) total += p;
-  }
-  return { lit, net, worlds, total: Math.min(total, T.sleepers), raw: total };
-}
-
-/* ---------------- Meldungen ---------------- */
-
-const fill = (t, v) => t.replace(/\{(\w)\}/g, (_, k) => v[k] ?? '');
-const snapshot = (g, s) => ({
-  id: s.id, year: g.year, copy: { ...s.copy }, mandate: s.mandate, fracht: s.fracht ?? null, ore: Math.floor(s.ore), inc: income(g, s), lv: s.lv.slice(), rich: s.rich.slice(),
-  werft: s.werft, feuer: s.feuer, siedlung: s.siedlung, twin: s.twin, matten: s.matten, job: s.job && { ...s.job }, trips: s.trips.map((t) => t.to),
-});
-
-/** Schickt eine Meldung vom Stern in den Hafen. m.stop: Uhr hält an, m.quiet: nur der Stand auf der Karte. */
-function report(g, s, m) {
-  if (s.id === HOME) {
-    g.mail.push({ id: g.nextId++, at: g.year, year: g.year, star: HOME, from: 'Hafen', ...m });
-    return;
-  }
-  g.mail.push({ id: g.nextId++, at: g.year + g.stars[s.id].lag, year: g.year, star: s.id, from: s.copy.name, trait: s.copy.trait, snap: snapshot(g, s), ...m });
-}
-
-const say = (g, s, key, v = {}) => {
-  const set = SAY[key];
-  return fill(rngPick(g.rng, set[s.copy.trait] || set['*']), { n: s.copy.name, s: g.stars[s.id].name, ...v });
+const asksOpen = (g, s, id) => {
+  const has1 = (b) => s.slots.some((x) => x.b === b);
+  if (id === 'ader') return has1('mine');
+  if (id === 'flare') return s.slots.some((x) => x.lv > 1);
+  if (id === 'kometen') return s.slots.some((x) => x.b);
+  return true;
 };
-
-/* ---------------- Arbeit vor Ort ---------------- */
-
-/** Reihenfolge der Kopien je Auftrag. Dieselbe Funktion zeigt der Oberfläche, was als Nächstes kommt. */
-export function nextJob(g, s) {
-  if (s.trips.length) return s.werft ? { k: 'probe', ...s.trips[0] } : { k: 'werft' };
-  const life = !!g.stars[s.id].life;
-  const mines = s.lv.map((l, i) => ({ l, i, r: s.rich[i] })).filter((m) => m.r);
-  const levels = mines.reduce((a, m) => a + m.l, 0);
-  const bestMine = (max) => {
-    let best = null;
-    for (const m of mines) {
-      const p = plan(g, s, { k: 'mine', body: m.i });
-      if (!p || m.l >= max) continue;
-      const v = ((T.mine.out[m.l] - (m.l ? T.mine.out[m.l - 1] : 0)) * m.r) / p.cost;
-      if (!best || v > best.v) best = { v, body: m.i };
-    }
-    return best && { k: 'mine', body: best.body };
-  };
-  const feuer = !s.feuer && { k: 'feuer' };
-  const haus = (n) => life && s.siedlung < n && { k: 'siedlung' };
-  const mine = (n) => levels < n && bestMine(3);
-  const m = s.mandate === 'siedlung' && !life ? 'minen' : s.mandate;
-  const order = {
-    feuer: [mine(1), feuer, mine(3), haus(1), mine(5), haus(3), mine(9)],
-    fracht: [mine(4), feuer, s.fracht != null && s.fracht !== s.id && { k: 'fracht', to: s.fracht }],
-    minen: [mine(4), feuer, haus(1), mine(6), haus(3), mine(9)],
-    siedlung: [mine(1), haus(1), feuer, mine(3), haus(3), mine(9)],
-  }[m];
-  return order.find(Boolean) || null;
-}
-
-function finish(g, s, job) {
-  if (job.k === 'probe') {
-    s.sent++;
-    const trait = job.trait || (chance(g, T.likeParent) && s.copy.trait) || rngPick(g.rng, TRAIT_IDS);
-    const copy = { name: job.name || g.names.pop() || 'Kopie ' + g.nextId, trait };
-    const ship = { id: g.nextId++, from: s.id, to: job.to, dep: g.year, arr: g.year + flight(g, s.id, job.to, trait, s.werft), copy, mandate: job.mandate, knownAt: g.year + g.stars[s.id].lag };
-    g.ships.push(ship);
-    if (s.id !== HOME) {
-      s.trips.shift();
-      report(g, s, { kind: 'launch', text: say(g, s, job.own ? 'wander' : 'launch', { z: g.stars[job.to].name, c: copy.name, t: TRAITS[trait].name }), stop: true });
-    }
-    return;
+function questions(g, s, out) {
+  if (s.id === HOME) return;
+  const id = g.stars[s.id].ask;
+  const open = (x) => { const a = { id: g.nextId++, star: s.id, ask: x, year: g.year, until: g.year + T.askYears, opt: null }; g.asks.push(a); out.push({ kind: 'ask', id: a.id, star: s.id }); };
+  for (const a of g.asks) if (a.star === s.id && a.opt == null && g.year >= a.until) { const o = askCost(a.ask, 0) <= g.ore && a.ask !== 'kometen' && a.ask !== 'allein' ? 0 : 1; answer(g, a.id, askCost(a.ask, o) <= g.ore ? o : 1 - o); out.push({ kind: 'alone', star: s.id, id: a.id }); }
+  if (s.askAt != null && g.year >= s.askAt && asksOpen(g, s, id)) { s.askAt = null; open(id); }
+  if (!s.kids && s.pop && g.year >= s.settled + T.kidsAfter && !g.asks.some((a) => a.ask === 'kinder')) { s.kids = true; open('kinder'); }
+  if (s.fx.aderEnd && g.year >= s.fx.aderEnd) {
+    const i = s.slots.findIndex((x) => x.b === 'mine');
+    delete s.fx.aderEnd; s.fx.ader = 'leer';
+    if (i >= 0) { s.slots[i] = { b: null, lv: 0 }; s.queue = s.queue.filter((j) => j.slot !== i); }
+    out.push({ kind: 'note', star: s.id, key: 'aderLeer' });
   }
-  if (job.k === 'fracht') {
-    g.freight.push({ id: g.nextId++, from: s.id, to: job.to, dep: g.year, arr: g.year + flight(g, s.id, job.to, null, s.werft), knownAt: g.year + g.stars[s.id].lag });
-    if (s.id !== HOME) report(g, s, { quiet: true });
-    return;
-  }
-  if (job.k === 'mine') s.lv[job.body]++;
-  else s[job.k]++;
-  if (s.id === HOME) {
-    if (job.k === 'teleskop') scan(g);
-    if (job.k === 'feuer') g.known[HOME] = { id: HOME, feuer: 0 };
-    return;
-  }
-  if (job.k === 'feuer') {
-    report(g, s, { kind: 'feuer', text: say(g, s, 'feuer'), stop: true });
-    if (s.copy.trait === 'fernweh' && !s.wandered) wander(g, s);
-  } else if (job.k === 'siedlung') {
-    const p = places(g, s.id, s.siedlung) * 1000;
-    report(g, s, { kind: 'siedlung', text: say(g, s, 'siedlung', { p: p.toLocaleString('de-DE') }), stop: true });
-  } else report(g, s, { quiet: true });
 }
-
-/** Fernweh: ungefragt zum nächsten Stern, an dem vor Ort niemand bekannt ist. */
-function wander(g, s) {
-  s.wandered = true;
-  const free = g.stars.filter((x) => x.id && !g.sys[x.id] && !g.ships.some((h) => h.to === x.id)).sort((a, b) => dist(a, g.stars[s.id]) - dist(b, g.stars[s.id]));
-  if (free.length) s.trips.push({ to: free[0].id, mandate: 'feuer', own: true });
-}
-
-/** Vorhaben starten/wechseln: Es spart selbst, bis das Erz reicht. Im Bau befindliches lässt sich nicht tauschen. */
-export function setHomeJob(g, job) {
-  const s = g.sys[HOME];
-  if (s.job?.left > 0 || g.done || !plan(g, s, job)) return false;
-  if (job.k === 'probe') {
-    if (!g.cand.includes(job.trait) || !g.stars[job.to] || job.to === HOME) return false;
-    s.job = { k: 'probe', to: job.to, trait: job.trait, mandate: job.mandate, left: 0 };
-  } else if (job.k === 'fracht' && !g.known[job.to]) return false;
-  else s.job = { k: job.k, body: job.body, to: job.to, left: 0 };
-  pay(g, s);
-  return true;
-}
-export function cancelHomeJob(g) {
-  const s = g.sys[HOME];
-  if (!s.job || s.job.left > 0) return false;
-  s.job = null;
+export const askCost = (id, opt) => ({ wrack1: T.wrackCost, allein0: T.twinCost, kometen0: T.netCost })[id + opt] || 0;
+export function answer(g, askId, opt) {
+  const a = g.asks.find((x) => x.id === askId), s = a && g.sys[a.star];
+  if (!a || a.opt != null || g.ore < askCost(a.ask, opt)) return false;
+  g.ore -= askCost(a.ask, opt);
+  a.opt = opt;
+  const add = (k, n) => { s.fx[k] = (s.fx[k] || 0) + n; };
+  const top = () => s.slots.map((x, i) => ({ ...x, i })).filter((x) => x.b && x.b !== 'haus').sort((x, y) => y.lv - x.lv)[0];
+  const hit = (t, slot) => { if (!t) return; s.queue = s.queue.filter((j) => j.slot !== t.i); s.slots[t.i] = slot; };
+  ({
+    matten: [() => add('ideas', T.mattenIdeas), () => { s.fx.dicht = true; }],
+    wrack: [() => { g.ore += T.wrackOre; }, () => add('freight', T.wrackFreight)],
+    allein: [() => { s.twin = true; }, () => { s.copy.trait = 'eigensinnig'; }],
+    ader: [() => { s.fx.ader = 'tief'; s.fx.aderEnd = g.year + T.aderYears; }, () => add('ore', T.aderPlus)],
+    flare: [() => { s.rest = g.year + T.restYears; }, () => { const t = top(); hit(t, t?.lv > 1 ? { b: t.b, lv: t.lv - 1 } : { b: null, lv: 0 }); }],
+    kometen: [() => {}, () => { const t = top(); hit(t, { b: null, lv: 0 }); s.extra.push('guertel'); s.slots.push({ b: null, lv: 0 }); }],
+    hoehle: [() => { s.fx.hoehle = true; }, () => add('freight', T.caveFreight)],
+    garten: [() => add('food', T.garden), () => add('ore', T.gardenOre)],
+    turm: [() => { for (const x of g.stars) g.seen[x.id] = 1; g.ideas += T.towerIdeas; }, () => add('freight', T.towerFreight)],
+    kinder: [() => add('freight', T.kidsFreight), () => add('ideas', T.kidsIdeas)],
+  })[a.ask][opt]();
   return true;
 }
 
-function pay(g, s) {
-  const p = s.job && !s.job.left && plan(g, s, s.job);
-  if (!p || s.ore < p.cost) return;
-  s.ore -= p.cost;
-  s.job.left = s.job.time = p.time;
-  if (s.id === HOME && s.job.k === 'probe') {
-    s.job.name = g.names.pop() || 'Kopie ' + g.nextId;
-    rollCandidates(g);
-  }
+export const ideaRate = (g, v = supply(g)) => sum(Object.values(g.sys), (s) => output(g, s).ideas + (v.worlds[s.id]?.ok ? s.pop : 0));
+export const ideaGoal = (g) => { const c = T.ideaCost[Object.keys(g.techs).length - (g.sky === 'koepfe' ? 1 : 0)]; return c == null ? null : Math.round(c * (g.sky === 'koepfe' ? T.sky.koepfe.cost : 1)); };
+function think(g, out) {
+  const goal = ideaGoal(g);
+  if (goal == null || g.pick || g.ideas < goal) return;
+  const open = Object.keys(TECH).filter((t) => !g.techs[t]);
+  if (!open.length) return;
+  g.ideas -= goal;
+  g.pick = rngShuffle(g.rng, open).slice(0, 3);
+  out.push({ kind: 'idea' });
 }
-
-function work(g, s) {
-  if (s.rest > 0) { s.rest--; return; }
-  s.ore += income(g, s);
-  const home = s.id === HOME;
-  if (!home && !s.job && g.year >= (s.busy || 0)) {
-    const j = nextJob(g, s);
-    if (j) s.job = { ...j, left: 0 };
-  }
-  if (!s.job) return;
-  if (s.job.left > 0) {
-    s.job.left--;
-    if (s.job.left <= 0) {
-      const j = s.job;
-      s.job = null;
-      finish(g, s, j);
-      if (home) report(g, s, { kind: 'home', job: j, stop: true });
-    }
-  } else {
-    if (!plan(g, s, s.job)) s.job = null; // z. B. Leuchtfeuer inzwischen anders entschieden
-    else pay(g, s);
-  }
-}
-
-/* ---------------- Karten und Einsichten ---------------- */
-
-export const isScanned = (g, id) => id === HOME || !!g.scan?.[id] || !!g.known[id];
-function scan(g) {
-  const r = T.teleskop.reach[g.sys[HOME].teleskop - 1] || 0;
-  g.scan = g.scan || {};
-  for (const s of g.stars) if (dist(s, g.stars[HOME]) <= r) g.scan[s.id] = 1;
-}
-function insightArrives(g) {
-  const open = rngShuffle(g.rng, Object.keys(INSIGHTS).filter((k) => g.tech[k] == null && !g.techPick.flat().includes(k)));
-  if (!open.length) { g.sys[HOME].ore += T.allInsightsOre; return; }
-  g.techPick.push(open.slice(0, 2));
-}
-export function pickInsight(g, id) {
-  if (!g.techPick[0]?.includes(id)) return false;
-  g.techPick.shift();
-  g.tech[id] = g.year;
+/** Neue Technik. Sie entsteht dort, wo die meisten Leute wohnen, und läuft von da als Lichtring über die Karte. */
+export function pickTech(g, id) {
+  if (!g.pick?.includes(id)) return false;
+  g.pick = null;
+  const from = Object.values(g.sys).sort((a, b) => b.pop - a.pop || a.id - b.id)[0].id;
+  g.techs[id] = { year: g.year, from };
   return true;
 }
 
-/* ---------------- Fragen ---------------- */
-
-const riskOf = (s, p) => p * (s.copy.trait === 'vorsichtig' ? T.vorsichtigRisk : 1);
-const hitMine = (s) => { let b = -1; s.lv.forEach((l, i) => { if (l && (b < 0 || l > s.lv[b])) b = i; }); if (b >= 0) s.lv[b]--; };
-export const defaultOf = (id, trait) => T.force?.[id] ?? ASKS[id].dflt[trait] ?? ASKS[id].dflt['*'];
-
-function decide(g, s, id, opt) {
-  const c = (x) => { s.ore = Math.max(0, s.ore - x); };
-  let key = id + opt, insight = false, charts = false;
-  if (id === 'matten') { s.matten = opt ? 'weg' : 'geschont'; if (!opt) s.mattenAt = g.year + T.mattenYears; }
-  if (id === 'wrack') { if (opt) { c(T.wrackCost); charts = true; } else s.ore += T.wrackOre; }
-  if (id === 'signal' && !opt) { if (chance(g, riskOf(s, 1 - T.signalWin))) { key = 'signal2'; s.ore = 0; hitMine(s); } else insight = true; }
-  if (id === 'flare') { if (!opt) s.rest = T.flareRest; else if (chance(g, riskOf(s, T.flareRisk))) { key = 'flare2'; hitMine(s); } }
-  if (id === 'kometen') {
-    if (!opt) c(T.cometCost);
-    else if (chance(g, riskOf(s, T.cometRisk))) { if (s.feuer) { s.feuer = 0; key = 'kometen2'; } else { hitMine(s); key = 'kometen3'; } }
-  }
-  if (id === 'allein') { if (!opt) { c(T.twinCost); s.twin = true; } else { s.lonely = true; if (s.copy.trait !== 'eigensinnig' && chance(g, 0.35)) { s.copy.trait = 'eigensinnig'; key = 'allein2'; } } }
-  if (id === 'ader' && !opt) { if (chance(g, riskOf(s, T.aderRisk))) { key = 'ader2'; s.rest = T.aderYears; } else { let b = 0; s.rich.forEach((r, i) => { if (r > s.rich[b]) b = i; }); s.rich[b]++; } }
-  return { text: RESULTS[key], insight, charts };
+/** Horchposten: braucht keinen Bauplatz. Der erste bringt Frachter, der zweite Ideen, der dritte zeigt das fremde Licht. */
+export const heard = (g) => Object.values(g.sys).filter((s) => s.horch != null && s.horch <= g.year).length;
+export function listen(g, star) {
+  const s = g.sys[star];
+  if (!s || !g.stars[star].klopf || s.horch != null) return false;
+  if (g.ore < T.horchCost || (g.wants.length && !paying)) return remember(g, { star, horch: true });
+  g.ore -= T.horchCost;
+  s.horch = g.year + T.horchTime;
+  return 'ok';
+}
+function hear(g, s, out) {
+  if (s.horch !== g.year) return;
+  const n = heard(g);
+  if (n === 2) g.ideas += ideaGoal(g) ?? 0;
+  if (n === 3) g.far = { x: 1.5, y: T.depth + 3.2, sent: null, arr: null };
+  out.push({ kind: 'klopf', star: s.id, n });
+}
+/** Der letzte Flug: weiter als jeder Sprung, vom nächsten eigenen Stern aus. */
+export function farFlight(g) {
+  const from = Object.values(g.sys).sort((a, b) => dist(g.stars[a.id], g.far) - dist(g.stars[b.id], g.far))[0].id;
+  return { from, time: Math.ceil(dist(g.stars[from], g.far) / T.fast) };
+}
+export function sendFar(g) {
+  if (!g.far || g.far.sent != null) return false;
+  if (g.ore < T.farCost || (g.wants.length && !paying)) return remember(g, { far: true });
+  const f = farFlight(g);
+  g.ore -= T.farCost;
+  Object.assign(g.far, { sent: g.year, arr: g.year + f.time, from: f.from, name: g.names.pop() || 'Kopie ' + g.nextId });
+  return 'ok';
 }
 
-function resolve(g, s, id, opt, answered) {
-  const r = decide(g, s, id, opt);
-  s.ask = null;
-  const quote = `${ASKS[id].title}: ${ASKS[id].opts[opt].label}.`;
-  report(g, s, { kind: 'result', head: quote, text: r.text, answered, insight: r.insight, charts: r.charts, stop: true });
-}
-
-function openAsk(g, s, id) {
-  if (id === 'flare' && !s.lv.some(Boolean)) return;
-  const wait = T.force ? 0 : T.patience[s.copy.trait];
-  if (!wait) return resolve(g, s, id, defaultOf(id, s.copy.trait), false);
-  s.ask = { id, until: g.year + wait };
-  report(g, s, { kind: 'ask', ask: id, until: s.ask.until, stop: true });
-}
-
-/** Antwort auf eine Frage. Gibt zurück, in welchem Jahr sie ankommt. */
-export function answer(g, mailId, opt) {
-  const m = g.inbox.find((x) => x.id === mailId);
-  if (!m || m.kind !== 'ask' || m.sent != null || g.done) return null;
-  const at = g.year + g.stars[m.star].lag;
-  m.sent = opt;
-  if (at <= m.until) g.orders.push({ at, dep: g.year, star: m.star, type: 'answer', ask: m.ask, opt });
-  return at;
-}
-export const answerInTime = (g, m) => g.year + g.stars[m.star].lag <= m.until;
-
-/** Funkspruch: neuer Auftrag oder Kopie zu einem Stern schicken. */
-export function sendOrder(g, star, order) {
-  const k = g.known[star];
-  if (!k || star === HOME || g.done) return null;
-  const at = g.year + g.stars[star].lag;
-  g.orders.push({ at, dep: g.year, star, ...order });
-  if (order.type === 'mandate') g.sent[star] = { mandate: order.mandate, to: order.to ?? null, at };
-  return at;
-}
-
-/** Zuletzt gefunkter Auftrag, solange der Hafen noch nicht weiß, was daraus wurde; sonst null. Er bleibt also auch offen, während die Antwort zurückfliegt. */
-export function openMandate(g, star) {
-  const o = g.sent[star];
-  return o && g.known[star].year < o.at ? o : null;
-}
-
-/** Spielstände von vor `sent`: aus unterwegs befindlichen Funksprüchen und Bestätigungen nachtragen. */
-export function adopt(g) {
-  if (g.sent) return g;
-  g.sent = {};
-  for (const m of g.mail) if (m.kind === 'obey' && m.snap) g.sent[m.star] = { mandate: m.snap.mandate, to: m.snap.fracht ?? null, at: m.year };
-  for (const o of g.orders) if (o.type === 'mandate') g.sent[o.star] = { mandate: o.mandate, to: o.to ?? null, at: o.at };
-  return g;
-}
-
-function receive(g, o) {
-  const s = g.sys[o.star];
-  if (!s) return;
-  if (o.type === 'answer') {
-    if (s.ask?.id === o.ask) resolve(g, s, o.ask, o.opt, true);
-    else report(g, s, { kind: 'letter', text: say(g, s, 'late') });
-    return;
-  }
-  if (s.copy.trait === 'eigensinnig') return report(g, s, { kind: 'refuse', text: say(g, s, 'refuse'), stop: true });
-  if (o.type === 'mandate') {
-    s.mandate = o.mandate;
-    s.fracht = o.to ?? null;
-    if (s.job && !s.job.left && s.job.k !== 'probe') s.job = null;
-    report(g, s, { kind: 'obey', text: say(g, s, 'obey') });
-  }
-  if (o.type === 'trip') {
-    if (g.sys[o.to]) return report(g, s, { kind: 'refuse', text: say(g, s, 'full'), stop: true });
-    s.trips.push({ to: o.to, mandate: o.mandate });
-    if (s.job && !s.job.left) s.job = null;
-    report(g, s, { kind: 'obey', text: say(g, s, 'obey') });
-  }
+/** Fehlt einer Welt fünf Jahre lang etwas, ziehen 1.000 Leute weiter. */
+function hunger(g, s, v, out) {
+  const w = v.worlds[s.id];
+  if (!s.pop || !w || w.ok) { s.hunger = 0; return; }
+  if (++s.hunger === 1) out.push({ kind: 'hunger', star: s.id });
+  if (s.hunger >= T.hungerYears) { s.hunger = 1; s.pop--; g.left = (g.left || 0) + 1; out.push({ kind: 'left', star: s.id }); }
 }
 
 /* ---------------- Ein Jahr ---------------- */
 
-function land(g, h) {
-  const there = g.sys[h.to];
-  if (there) {
-    there.twin = true;
-    there.ore += T.landOre;
-    report(g, there, { kind: 'arrive', from: h.copy.name, trait: h.copy.trait, text: say(g, { ...there, copy: h.copy }, 'join'), stop: true, ship: h.id });
-    return;
-  }
-  const s = (g.sys[h.to] = newSys(g, g.stars[h.to], h.copy, h.mandate));
-  report(g, s, { kind: 'arrive', text: say(g, s, 'arrive'), stop: true, ship: h.id });
-  if (h.copy.trait === 'neugierig') { s.busy = g.year + T.neugierigDelay; s.asks.push({ at: s.busy, id: 'neugier' }); }
-  s.asks.push({ at: g.year + rngInt(g.rng, 2, 5) + (s.busy ? T.neugierigDelay : 0), id: g.stars[h.to].feat });
-  s.asks.push({ at: g.year + rngInt(g.rng, 11, 15), id: 'brief' });
-  s.asks.push({ at: g.year + rngInt(g.rng, 20, 30), id: rngPick(g.rng, ['allein', 'allein', 'flare', 'kometen', 'ader'].filter((x) => x !== g.stars[h.to].feat)) });
-}
-
-function events(g, s) {
-  if (s.ask && g.year >= s.ask.until) resolve(g, s, s.ask.id, defaultOf(s.ask.id, s.copy.trait), false);
-  if (s.mattenAt === g.year) report(g, s, { kind: 'result', text: RESULTS.matten2, insight: true, stop: true });
-  if (s.ask) return;
-  const i = s.asks.findIndex((a) => a.at <= g.year);
-  if (i < 0) return;
-  const [a] = s.asks.splice(i, 1);
-  if (a.id === 'brief') { if (g.letters.length) report(g, s, { kind: 'letter', text: LETTERS[g.letters.pop()] }); }
-  else if (a.id === 'neugier') report(g, s, { kind: 'result', text: say(g, s, 'curious'), insight: true, stop: true });
-  else openAsk(g, s, a.id);
-}
-
-/** Ein Jahr weiter. Gibt die in diesem Jahr im Hafen angekommenen Meldungen zurück. */
+const take = (arr, f) => { const out = arr.filter(f); for (const x of out) arr.splice(arr.indexOf(x), 1); return out; };
+/** Ein Jahr weiter. Gibt zurück, was in diesem Jahr passiert ist. */
 export function step(g) {
-  if (g.done) return [];
   g.year++;
-  const take = (arr, f) => { const out = arr.filter(f); for (const x of out) arr.splice(arr.indexOf(x), 1); return out; };
-  for (const h of g.ships) if (h.arr === g.year) land(g, h);
-  for (const f of take(g.freight, (f) => f.arr <= g.year)) {
-    const s = g.sys[f.to];
-    s.ore += T.fracht.cost;
-    s.loads = (s.loads || 0) + 1;
-    report(g, s, { quiet: true });
+  const out = [], v = supply(g);
+  g.ideas += ideaRate(g, v);
+  g.ore += income(g);
+  for (const f of take(g.flights, (f) => f.arr <= g.year)) land(g, f, out);
+  for (const t of take(g.trips, (t) => t.arr <= g.year)) {
+    const s = g.sys[t.to];
+    s.coming -= t.k; s.pop += t.k; g.ideas += T.ideaShip;
+    out.push({ kind: 'settled', star: t.to, ship: t.ship, k: t.k, wish: t.wish });
   }
-  for (const o of take(g.orders, (o) => o.at <= g.year)) receive(g, o);
-  for (const s of Object.values(g.sys)) {
-    if (s.id !== HOME) events(g, s);
-    work(g, s);
+  for (const s of Object.values(g.sys)) { work(g, s, out); questions(g, s, out); hear(g, s, out); hunger(g, s, v, out); }
+  g.housed = people(g);
+  tryWants(g, out);
+  harbor(g, out);
+  think(g, out);
+  if (g.letters.length && g.year % 17 === 9) { const s = rngPick(g.rng, Object.values(g.sys).filter((x) => x.id)); if (s) out.push({ kind: 'letter', star: s.id, i: g.letters.pop() }); }
+  if (g.far?.arr === g.year) {
+    // Die fremden Lichter haben ein verirrtes Schiff gefunden und schicken es her.
+    g.ships.push({ id: g.ships.length, guest: true, n: T.guest.n, all: T.guest.n, at: g.year + T.guest.after, wish: null, state: 'far', until: null });
+    g.done = null;
+    out.push({ kind: 'far' });
   }
-  const got = take(g.mail, (m) => m.at <= g.year);
-  for (const m of got) {
-    if (m.snap) { if (!g.known[m.star] || g.known[m.star].year <= m.snap.year) g.known[m.star] = m.snap; delete m.snap; }
-    if (m.ship) { const i = g.ships.findIndex((h) => h.id === m.ship); if (i >= 0) g.ships.splice(i, 1); }
-    if (m.insight) insightArrives(g);
-    if (m.charts) {
-      g.scan = g.scan || {};
-      for (const x of g.stars.filter((x) => !isScanned(g, x.id)).sort((a, b) => a.lag - b.lag).slice(0, 3)) g.scan[x.id] = 1;
-    }
-    if (!m.quiet) g.inbox.push(m);
-  }
-  if (g.year >= T.years) end(g);
-  return got.filter((m) => !m.quiet);
+  if (!g.done && g.ships.every((h) => h.state === 'gone' || h.state === 'sent') && !g.trips.length) { g.done = { year: g.year, people: g.housed, rank: T.ranks.filter((r) => g.housed >= r).length }; out.push({ kind: 'end' }); }
+  for (const e of out) if (!['built', 'started'].includes(e.kind)) g.log.push({ ...e, year: g.year });
+  if (g.log.length > 80) g.log.splice(0, g.log.length - 80);
+  return out;
 }
 
-function end(g) {
-  const v = arkView(g);
-  // Was nie rechtzeitig ankam: Feuer und Häuser, die es gibt, von denen der Hafen aber nichts weiß.
-  const late = g.mail.filter((m) => m.star && ['feuer', 'siedlung'].includes(m.kind)).map((m) => ({ kind: m.kind, star: m.star, from: m.from, year: m.year, at: m.at }));
-  g.done = { places: v.total, raw: v.raw, worlds: v.worlds, late, copies: Object.keys(g.sys).length - 1, matten: Object.values(g.sys).filter((s) => s.matten === 'geschont').length, dark: Object.values(g.sys).filter((s) => s.matten === 'weg').length };
+/* ---------------- Was als Nächstes? ---------------- */
+
+/** Der Stand, wenn alles fertig gebaut ist, was schon läuft (für Liste und Vorschläge). */
+function ahead(g) {
+  const sys = {};
+  for (const s of Object.values(g.sys)) {
+    const slots = s.slots.slice();
+    for (const j of s.queue) slots[j.slot] = { b: j.b, lv: j.lv };
+    sys[s.id] = { ...s, slots, queue: [], real: s };
+  }
+  return { ...g, sys };
+}
+const lifeOf = (g) => Object.values(g.sys).filter((s) => g.stars[s.id].life);
+
+/** Wie viele von n Tausend jetzt untergebracht werden könnten. */
+export function canHost(g, n, together = false) {
+  const t = { ...g, sys: Object.fromEntries(Object.entries(g.sys).map(([k, s]) => [k, { ...s }])) };
+  const w = lifeOf(t).sort((a, b) => (t.stars[a.id].life === 'mild' ? 0 : 1) - (t.stars[b.id].life === 'mild' ? 0 : 1) || a.id - b.id);
+  if (together) return Math.max(0, ...w.map((s) => hostMax(t, s.id, n)));
+  let got = 0;
+  for (const s of w) { const k = hostMax(t, s.id, n - got); if (k) { t.sys[s.id].coming += k; t.sys[s.id].settled ??= t.year; got += k; } }
+  return got;
+}
+
+function needs(g, n, together) {
+  const v = supply(g), all = Object.values(g.sys);
+  const mild = lifeOf(g).filter((s) => g.stars[s.id].life === 'mild'), rau = lifeOf(g).filter((s) => g.stars[s.id].life === 'rau');
+  const fm = sum(mild, (s) => free(g, s)), fr = sum(rau, (s) => free(g, s)), best = Math.max(0, ...lifeOf(g).map((s) => free(g, s)));
+  const missing = (k) => sum(Object.values(v.worlds), (w) => w.miss[k]);
+  const left = (k) => sum(all, (s) => v.left[s.id][k]);
+  const inRau = Math.min(fr, Math.max(0, n - fm));
+  return { place: together ? best : fm + fr, food: left('food') - missing('food'), gas: left('gas') - missing('gas'), gasNeed: inRau ? Math.ceil(inRau * (g.techs.waende ? T.tech.waende : 1) * (g.sky === 'kalt' ? T.sky.kalt.gas : 1)) : 0, host: canHost(g, n, together), used: v.used, cap: v.cap };
+}
+/** Gewünschtes Einkommen je Jahr: Richtwert für die Zeile "Erz". */
+export const oreGoal = (g) => Math.min(T.oreMax, Math.round(T.oreBase + g.year * T.oreGrow));
+
+/**
+ * Die Liste zum nächsten Schiff: { ship, lines: [{ k, have, want, state: 'ok'|'soon'|'miss', tip }] }. tip = konkreter Vorschlag
+ * { star, slot, b, cost } oder { to } oder { waitFor }. Dieselbe Funktion führt den Listen-Bot der Simulation.
+ */
+export function tasks(g, extra = 0) {
+  const ship = g.ships.filter((h) => h.state === 'dock').sort((a, b) => (a.until ?? 1e9) - (b.until ?? 1e9))[0] || g.ships.find((h) => h.state === 'far');
+  if (!ship) return null;
+  const n = ship.n + extra, one = ship.wish === 'eins', now = needs(g, n, one), a = ahead(g), then = needs(a, n, one);
+  const line = (k, have, want, h2, w2 = want) => ({ k, have, want, state: have >= want ? 'ok' : h2 >= w2 ? 'soon' : 'miss' });
+  const lines = [line('place', now.place, n, then.place), line('food', now.food, n, then.food)];
+  if (then.gasNeed || now.gasNeed) lines.push(line('gas', now.gas, Math.max(now.gasNeed, then.gasNeed), then.gas));
+  const rest = lines.every((l) => l.state === 'ok'), restSoon = lines.every((l) => l.state !== 'miss');
+  if (now.used || (restSoon && then.host < n)) lines.push({ k: 'freight', have: now.cap - now.used, want: null, state: rest && now.host >= n ? 'ok' : restSoon && then.host >= n ? 'soon' : restSoon ? 'miss' : 'ok' });
+  const inc = income(g), goal = oreGoal(g);
+  if (inc < goal && g.year < T.oreUntil) lines.push({ k: 'ore', have: Math.round(inc), want: goal, state: income(a) >= goal ? 'soon' : 'miss' });
+  for (const l of lines) if (l.state === 'miss') l.tip = tip(g, a, l.k, one);
+  return { ship, lines, ready: now.host >= n, soon: then.host >= n, host: now.host, n };
+}
+
+const GIVES = { place: ['haus'], food: ['feld', 'gewaechs'], gas: ['gas'], freight: ['werft'], ore: ['mine'] };
+const PART = { place: 'places', food: 'food', gas: 'gas', freight: 'freight', ore: 'ore' };
+/** Der günstigste nächste Schritt für einen Mangel. */
+function tip(g, a, k, one) {
+  let best = null, busy = null;
+  const put = (x, gain) => { const v = gain / x.cost; if (gain > 0 && (!best || v > best.v)) best = { ...x, v }; };
+  for (const s of Object.values(g.sys)) {
+    const p = a.sys[s.id];
+    bodies(g, s).forEach((_, i) => {
+      for (const c of choices(g, s, i)) {
+        if (c.no && c.no !== 'queue' && c.no !== 'water') continue;
+        if (!GIVES[k].includes(c.b)) continue;
+        // Milde Welten: Ein Bauplatz bleibt für Felder, solange es sonst keine Nahrung gibt, und umgekehrt.
+        if (c.lv === 1 && ['haus', 'feld'].includes(c.b) && g.stars[s.id].life === 'mild' && p.slots.some((x) => x.b === c.b) && p.slots.filter((x) => !x.b).length <= 1 && !p.slots.some((x) => x.b === (c.b === 'haus' ? 'feld' : 'haus'))) continue;
+        const gain = yields(a, p, i, c.b, c.lv)[PART[k]] - (p.slots[i].b ? yields(a, p, i)[PART[k]] : 0);
+        if (c.no === 'water') { if (s.queue.length >= queueMax(s)) continue; const j = bodies(g, s).findIndex((x, q) => x === 'eis' && !p.slots[q].b); if (j >= 0) put({ star: s.id, slot: j, b: 'pumpe', lv: 1, cost: T.build.pumpe.cost[0] * 2 }, T.build.gewaechs.out[0]); continue; }
+        if (c.no === 'queue') { if (gain > 0) busy ||= { wait: s.id, year: g.year + s.queue[0].left, busy: true }; continue; }
+        put({ star: s.id, slot: i, b: c.b, lv: c.lv, cost: c.cost }, one && k === 'place' ? gain * (1 + free(a, p)) : gain);
+      }
+    });
+  }
+  const want = { place: (s) => (s.life ? (s.life === 'mild' ? 6 : 3) : 0), food: (s) => (s.life === 'mild' || (s.b.includes('eis') && s.b.includes('fels')) ? 5 : 0), gas: (s) => (s.b.includes('gas') ? 6 : 0), freight: (s) => (s.b.includes('guertel') ? 7 : 0), ore: (s) => (s.b.includes('guertel') ? 5 : s.b.includes('fels') ? 3 : 0) }[k];
+  const coming = g.flights.find((f) => want(g.stars[f.to]) > 0);
+  if (coming && k !== 'ore') return best && best.cost <= 70 ? best : { wait: coming.to, year: coming.arr };
+  for (const s of g.stars) {
+    const o = g.seen[s.id] && origins(g, s.id)[0];
+    if (o) put({ to: s.id, cost: o.cost + (k === 'place' ? 45 : 40), price: o.cost }, want(s));
+  }
+  if (!best && busy) return busy;
+  if (!best && k !== 'ore') { // Umbauen: etwas Entbehrliches abreißen (Minen zuerst)
+    for (const s of Object.values(g.sys)) bodies(g, s).forEach((kind, i) => {
+      if (best || s.slots[i].b !== 'mine' || !canClear(g, s, i) || s.queue.length >= queueMax(s)) return;
+      const b = { fels: 'gewaechs', guertel: 'werft' }[kind];
+      if (GIVES[k].includes(b) && (b !== 'gewaechs' || water(g, s))) best = { star: s.id, slot: i, b, lv: 1, swap: true, cost: 1 };
+    });
+  }
+  if (!best && k !== 'ore') { // Nichts Passendes in Sicht: weiter hinaus
+    const o = g.stars.filter((s) => g.seen[s.id] && origins(g, s.id).length).sort((x, y) => y.y - x.y)[0];
+    if (o) best = { to: o.id, cost: origins(g, o.id)[0].cost, scout: true };
+  }
+  return best;
 }
