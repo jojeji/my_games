@@ -108,3 +108,37 @@ test('Balance: Planen zählt, wahlloses Losschicken reicht nicht', () => {
   assert.ok(noSupply.raw < good.raw, 'Nachschub wirkt');
   assert.ok(good.longest <= 18 && good.stops >= 35, `Rhythmus ${good.longest}/${good.stops}`);
 });
+
+test('Widerruf: der bisherige Auftrag lässt sich hinterherfunken, bis die Antwort da ist', () => {
+  const g = L.createGame(8), s = near(g);
+  launch(g, s.id);
+  while (!g.known[s.id]) L.step(g);
+  assert.equal(L.openMandate(g, s.id), null);
+  const at = L.sendOrder(g, s.id, { type: 'mandate', mandate: 'minen' });
+  L.step(g);
+  assert.equal(L.openMandate(g, s.id).mandate, 'minen');
+  const back = L.sendOrder(g, s.id, { type: 'mandate', mandate: 'feuer' });
+  assert.equal(back, at + 1);
+  while (g.year < at) L.step(g);
+  assert.equal(g.sys[s.id].mandate, 'minen', 'der erste Funkspruch gilt zunächst');
+  while (g.year < back) L.step(g);
+  assert.equal(g.sys[s.id].mandate, 'feuer');
+  assert.ok(L.openMandate(g, s.id), 'offen, bis die Bestätigung im Hafen ist');
+  while (g.year < back + s.lag) L.step(g);
+  assert.equal(L.openMandate(g, s.id), null);
+  assert.equal(g.known[s.id].mandate, 'feuer');
+});
+
+test('laufende Spielstände ohne `sent` werden übernommen, auch wenn nur noch die Bestätigung fliegt', () => {
+  const g = L.createGame(8), s = near(g);
+  launch(g, s.id);
+  while (!g.known[s.id]) L.step(g);
+  const at = L.sendOrder(g, s.id, { type: 'mandate', mandate: 'minen' });
+  const old = () => { const o = parse(stringify(g)); delete o.sent; return L.adopt(o); };
+  assert.equal(L.openMandate(old(), s.id).mandate, 'minen');
+  while (g.year < at) L.step(g);
+  const o = old();
+  assert.equal(L.openMandate(o, s.id).mandate, 'minen');
+  L.sendOrder(o, s.id, { type: 'mandate', mandate: 'feuer' });
+  while (!o.done) L.step(o);
+});

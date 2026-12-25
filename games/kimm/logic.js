@@ -72,7 +72,7 @@ export function createGame(seed) {
   let stars = null;
   while (!stars) stars = tryMap(rng);
   const g = {
-    v: SAVE_VERSION, seed: toSeed(seed), rng, year: 0, stars, sys: {}, known: {}, ships: [], freight: [], orders: [], mail: [], inbox: [], nextId: 1,
+    v: SAVE_VERSION, seed: toSeed(seed), rng, year: 0, stars, sys: {}, known: {}, ships: [], freight: [], orders: [], sent: {}, mail: [], inbox: [], nextId: 1,
     tech: {}, techPick: [], names: rngShuffle(rng, COPY_NAMES), letters: rngShuffle(rng, LETTERS.map((_, i) => i)), cand: null, done: null, intro: false,
   };
   g.sys[HOME] = newSys(g, stars[HOME], { name: 'Du', trait: null }, null);
@@ -390,7 +390,23 @@ export function sendOrder(g, star, order) {
   if (!k || star === HOME || g.done) return null;
   const at = g.year + g.stars[star].lag;
   g.orders.push({ at, dep: g.year, star, ...order });
+  if (order.type === 'mandate') g.sent[star] = { mandate: order.mandate, to: order.to ?? null, at };
   return at;
+}
+
+/** Zuletzt gefunkter Auftrag, solange der Hafen noch nicht weiß, was daraus wurde; sonst null. Er bleibt also auch offen, während die Antwort zurückfliegt. */
+export function openMandate(g, star) {
+  const o = g.sent[star];
+  return o && g.known[star].year < o.at ? o : null;
+}
+
+/** Spielstände von vor `sent`: aus unterwegs befindlichen Funksprüchen und Bestätigungen nachtragen. */
+export function adopt(g) {
+  if (g.sent) return g;
+  g.sent = {};
+  for (const m of g.mail) if (m.kind === 'obey' && m.snap) g.sent[m.star] = { mandate: m.snap.mandate, to: m.snap.fracht ?? null, at: m.year };
+  for (const o of g.orders) if (o.type === 'mandate') g.sent[o.star] = { mandate: o.mandate, to: o.to ?? null, at: o.at };
+  return g;
 }
 
 function receive(g, o) {

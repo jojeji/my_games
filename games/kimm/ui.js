@@ -151,8 +151,9 @@ export function mount({ root, game, store }) {
     const j = s.job, p = L.plan(g, s, j), building = j.left > 0;
     const q = building ? 1 - j.left / j.time : Math.min(1, s.ore / p.cost);
     const wait = Math.ceil((p.cost - s.ore) / Math.max(0.1, L.income(g, s)));
-    return h('div', { class: 'job' }, h('div', { class: 'row' }, h('b', { text: jobName(j) }), h('span', { class: 'num', text: building ? `noch ${years(j.left)}` : `spart, noch etwa ${years(Math.max(1, wait))}` })),
+    return h('div', { class: 'job' }, h('div', { class: 'row' }, h('b', { text: jobName(j) }), h('span', { class: 'num', text: building ? `im Bau, noch ${years(j.left)}` : `spart, noch etwa ${years(Math.max(1, wait))}` })),
       h('div', { class: 'bar' }, h('i', { style: { width: Math.round(q * 100) + '%' } })),
+      h('small', { class: 'muted', text: building ? 'Das Erz ist bezahlt. Der Hafen baut immer nur eins, danach kannst du wieder wählen.' : `${num(s.ore)} von ${p.cost} Erz. Der Bau beginnt von selbst, sobald es reicht. Bis dahin kannst du noch wechseln.` }),
       building ? null : btn('Doch nicht', () => { L.cancelHomeJob(g); save(); refresh(); }, 'btn-ghost'));
   }
   function buildHome() {
@@ -161,7 +162,7 @@ export function mount({ root, game, store }) {
       const p = L.plan(g, s, job);
       const on = s.job && s.job.k === job.k && s.job.body === job.body && s.job.to === job.to;
       return h('li', { class: 'build' + (on ? ' on' : '') }, h('div', {}, h('b', { text: title }), max ? pips(lv, max) : null, h('small', { text: desc })),
-        p ? h('button', { class: 'btn', type: 'button', disabled: locked || on, onClick: act(job), 'aria-label': `${title} für ${p.cost} Erz` }, h('b', { class: 'num', text: p.cost + ' Erz' }), h('small', { text: years(p.time) })) : h('span', { class: 'muted', text: 'fertig' }));
+        p ? h('button', { class: 'btn', type: 'button', disabled: locked || on, onClick: act(job), 'aria-label': `${title} für ${p.cost} Erz` }, h('b', { class: 'num', text: p.cost + ' Erz' }), h('small', { text: `Bau ${years(p.time)}` }), locked || on ? null : h('small', { text: s.ore >= p.cost ? 'startet sofort' : `erst sparen, ${Math.ceil((p.cost - s.ore) / L.income(g, s))} J` })) : h('span', { class: 'muted', text: 'fertig' }));
     };
     const mult = L.hasTech(g, 'bohrer') ? T.bohrer : 1;
     const mines = g.stars[0].bodies.map((b, i) => ({ b, i })).filter((x) => x.b.rich).map(({ b, i }) => {
@@ -179,7 +180,7 @@ export function mount({ root, game, store }) {
   }
 
   const traitCard = (id, on, onClick) => h('button', { class: 'trait' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), onClick }, face(id), h('div', {}, h('b', { text: TRAITS[id].name[0].toUpperCase() + TRAITS[id].name.slice(1) }), h('span', { class: 'plus', text: TRAITS[id].plus }), h('span', { class: 'minus', text: TRAITS[id].minus })));
-  const mandates = (cur, pick, list = ['feuer', 'minen', 'siedlung']) => h('div', { class: 'mandates' }, list.map((m) => h('button', { class: 'btn seg' + (m === cur ? ' on' : ''), type: 'button', 'aria-pressed': String(m === cur), text: MANDATES[m].name, onClick: () => pick(m) })));
+  const mandates = (cur, pick, list = ['feuer', 'minen', 'siedlung'], tag = () => null) => h('div', { class: 'mandates' }, list.map((m) => h('button', { class: 'btn seg' + (m === cur ? ' on' : ''), type: 'button', 'aria-pressed': String(m === cur), onClick: () => pick(m) }, MANDATES[m].name, tag(m))));
 
   function bodiesOf(id, k) {
     const s = g.stars[id];
@@ -234,16 +235,22 @@ export function mount({ root, game, store }) {
     const life = Object.values(g.known).filter((x) => x.id && x.id !== s.id && g.stars[x.id].life);
     const order = (o) => { const at = L.sendOrder(g, s.id, o); save(); toast(`Kommt im Jahr ${at} bei ${k.copy.name} an.`, { title: 'Funkspruch gesendet' }); refresh(); };
     const t = TRAITS[k.copy.trait];
+    // Solange ein Auftrag offen ist, lässt sich auch der bisherige wieder anklicken: Dann fliegt ein Widerruf hinterher.
+    const open = L.openMandate(g, s.id), cur = open || { mandate: k.mandate, to: k.fracht };
+    const same = (a, m, to = null) => a.mandate === m && (m !== 'fracht' || a.to === to);
+    const tag = (m, to) => (open && (same(open, m, to) ? h('small', { text: 'zuletzt gefunkt' }) : same({ mandate: k.mandate, to: k.fracht }, m, to) ? h('small', { text: 'bisher bekannt' }) : null)) || null;
+    const about = (o) => (o.type === 'answer' ? 'Deine Antwort' : o.type === 'trip' ? `„Schick jemanden nach ${g.stars[o.to].name}“` : `„${MANDATES[o.mandate].name}“`);
     return [head(face(k.copy.trait), `${k.copy.name} bei ${s.name}`, `Stand Jahr ${k.year}` + (age ? `, also vor ${inYears(age)}` : '')),
       h('p', { class: 'who' }, h('b', { text: t.name[0].toUpperCase() + t.name.slice(1) + '. ' }), `${t.plus} ${t.minus}`),
       h('p', { class: 'num', text: `Damals ${num(k.ore)} Erz im Lager, +${one(k.inc)} im Jahr` + (k.twin ? ', zu zweit' : '') + '.' }),
       bodiesOf(s.id, k),
       h('div', { class: 'tags' }, h('span', { class: k.feuer ? 'on' : '', text: k.feuer ? 'Leuchtfeuer brennt' : 'kein Leuchtfeuer' }), h('span', { class: k.werft ? 'on' : '', text: k.werft ? 'Werft' : 'keine Werft' }), k.matten === 'geschont' ? h('span', { class: 'on', text: 'Matten leuchten' }) : null),
       h('p', { class: 'note', text: chainNote(s.id) }),
-      ...next.map((o) => h('p', { class: 'note', text: `Funkspruch unterwegs, kommt im Jahr ${o.at} an.` })),
+      ...next.map((o) => h('p', { class: 'note', text: `${about(o)} ist unterwegs und kommt im Jahr ${o.at} an.` })),
       ...(g.done ? [] : [h('h3', { text: 'Funkspruch: neuer Auftrag' }),
-        mandates(k.mandate, (m) => { if (m !== k.mandate) order({ type: 'mandate', mandate: m }); }, g.stars[s.id].life ? ['feuer', 'minen', 'siedlung'] : ['feuer', 'minen']),
-        ...life.map((x) => h('button', { class: 'btn seg wide' + (k.mandate === 'fracht' && k.fracht === x.id ? ' on' : ''), type: 'button', text: `Nachschub an ${g.stars[x.id].name} liefern`, onClick: () => order({ type: 'mandate', mandate: 'fracht', to: x.id }) })),
+        mandates(cur.mandate, (m) => { if (m !== cur.mandate) order({ type: 'mandate', mandate: m }); }, g.stars[s.id].life ? ['feuer', 'minen', 'siedlung'] : ['feuer', 'minen'], tag),
+        ...life.map((x) => h('button', { class: 'btn seg wide' + (same(cur, 'fracht', x.id) ? ' on' : ''), type: 'button', 'aria-pressed': String(same(cur, 'fracht', x.id)), onClick: () => { if (!same(cur, 'fracht', x.id)) order({ type: 'mandate', mandate: 'fracht', to: x.id }); } }, `Nachschub an ${g.stars[x.id].name} liefern`, tag('fracht', x.id))),
+        open ? h('p', { class: 'note', text: 'Vertippt? Zurückholen geht nicht, aber du kannst einen anderen Auftrag hinterherfunken, auch den bisherigen. Bis der ankommt, gilt der erste.' }) : null,
         h('p', { class: 'muted small', text: `Funk braucht ${years(s.lag)} hin und ${years(s.lag)} zurück.` + (k.copy.trait === 'eigensinnig' ? ` ${k.copy.name} wird sich vermutlich nicht daran halten.` : '') })])];
   }
   function buildPost() {
