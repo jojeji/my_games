@@ -375,3 +375,20 @@ Anlass: Probe am echten Klavier (Abschnitt „Probe: zwei Töne gleichzeitig“)
   Stücke mit liegendem Bass: 0 falsche Tasten; überhört bei 0,7 s je Note 0 von 120, bei 0,55 s 2 von 120,
   bei 0,45 s 7 von 120. Künstliche Sprache, je 2 min: 0 Griffe, 1 Einzelton, 0 falsche Tasten.
   **Nicht am Tablet geprüft**; dessen Mikrofon entscheidet.
+
+## Weihnachtsheft (2026-12-24)
+
+Karte im Liederbuch, die 13 schon vorhandene Winterlieder aus Inseln, Buchten und Rhythmusmeer bündelt (`world.js WEIHNACHTSHEFT`), leichte
+zuerst. **Ohne Freischaltung spielbar**; je Lied steht da, wie viele Noten noch nicht gelernt sind. Sterne zählen für dasselbe Lied auf seiner
+Insel, aber es öffnet keine Insel und gilt nicht als gelernte Note (Test). Von 15.11. bis 6.1. steht die Karte oben (`heftSaison`), sonst unten.
+
+## Zweites Ohr: leise Töne unter lautem Nachklang (2026-12-24)
+
+- **Problem:** Der Verfolger hört nur den lautesten Ton. Klingt der vorige weiter (Pedal, liegende Taste) und der nächste ist leise, wurde er
+  überhört und teils ein falscher Ton gemeldet: ungerecht verlorene Sterne.
+- **Lösung:** `duo.js createSecondEar` prüft neben dem Verfolger alle 50 ms nur den GESUCHTEN Ton (im Klang enthalten UND lauter geworden). Es meldet nur
+  Treffer, nie Fehlgriffe, und nur solange ein erkannter Ton nachklingen kann (2,5 s). `tracker.heard` verhindert Doppelmeldungen.
+  Aus im Takt-Modus (`timed`: antwortet zu spät), auf der Spielwiese (kein gesuchter Ton) und in Stücken für beide Hände (dort hört `createDuo`).
+- **Gemessen (künstliche Klaviertöne, 24 Fälle à 40 Töne):** vorher im schlimmsten Fall 24 von 40 überhört und 12 falsche Meldungen, jetzt in den
+  18 Fällen mit Nachklang 0 und 0. Falsche Taste statt der gesuchten: 5 von 384 angenommen, alle nur bei leisem Spiel (meist die Oktave darüber).
+  Sprache im Nachklang, 4 Minuten: 1 zusätzlicher Treffer. **Nicht am Tablet geprüft.**

@@ -417,3 +417,4 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Pausenlos zuhören braucht strengere Schwellen als einmal prüfen:** mit den Werten der Probe hielt es Sprache in 2 min 24-mal für einen Ton, mit 4 Prüfungen in Folge und Verhältnis 3 einmal.
 - **Feste Pegel-Schwellen gehören ans Grundrauschen gebunden:** ein leise aufnehmendes Handy lag mit echten Griffen unter dem festen Tor.
 - **Tonsatz der Technik anpassen:** Paare, die physikalisch nicht trennbar sind (Oktave, Duodezime), nicht komponieren und per Test verbieten.
+- **„Lauter geworden“ braucht das richtige Vorher** (Inselmelodie, zweites Ohr): Reicht das Vergleichsfenster in die Zeit vor dem letzten Anschlag, zählt das Leck dieses Anschlags als Anstieg des Nachbartons. Vergleich erst nach dem letzten erkannten Anschlag beginnen (`DUO.after`).

@@ -1,7 +1,7 @@
 // Mikrofon-Eingabe: dieselbe Erkennung wie die Probe (pitch.js + tracker.js), meldet Anschläge als MIDI-Nummern.
 import { detectPitch, rms } from './pitch.js';
 import { createTracker } from './tracker.js';
-import { createDuo, DUO } from './duo.js';
+import { createDuo, createSecondEar, DUO } from './duo.js';
 
 export function createMic() {
   let ctx = null;
@@ -22,6 +22,14 @@ export function createMic() {
   let duoOn = false;
   let duoAt = 0;
   let onDuo = null;
+  let ear = null; // zweites Ohr für leise Töne unter einem lauten Nachklang
+
+  function grab() {
+    if (!longAn) return null;
+    const b = new Float32Array(longAn.fftSize);
+    longAn.getFloatTimeDomainData(b);
+    return { buf: b, sr: ctx.sampleRate };
+  }
 
   function loop() {
     if (!stream || !ctx) return; // gestoppt (auch mitten in einem Durchlauf, z. B. am Ende eines Stücks)
@@ -30,9 +38,7 @@ export function createMic() {
     if (duoOn) { // die bekannten Töne prüfen statt einer Tonhöhe verfolgen
       if (t > mutedUntil && t - duoAt >= DUO.every) {
         duoAt = t;
-        const b = new Float32Array(longAn.fftSize);
-        longAn.getFloatTimeDomainData(b);
-        const ev = duo.push({ t, buf: b, sr: ctx.sampleRate });
+        const ev = duo.push({ t, ...grab() });
         if (ev) onDuo?.(ev);
       }
       if (stream) raf = requestAnimationFrame(loop);
@@ -42,7 +48,11 @@ export function createMic() {
     const f = { t, rms: rms(buf), freq: p.freq, clarity: p.clarity };
     const ev = tracker.push(f);
     onFrame?.(f, tracker);
-    if (ev && t > mutedUntil) onNote?.(ev.midi, ev);
+    if (ev && t > mutedUntil) { ear.heard(ev.midi, t); onNote?.(ev.midi, ev); } else if (ear.on && t > mutedUntil && t - duoAt >= DUO.every) {
+      duoAt = t;
+      const soft = ear.push({ t, ...grab() });
+      if (soft) onNote?.(soft.midi, soft);
+    }
     if (stream) raf = requestAnimationFrame(loop); // onNote kann das Mikrofon gestoppt haben
   }
 
@@ -52,6 +62,8 @@ export function createMic() {
     async start(offsetCents = 0) {
       tracker = createTracker({ offsetCents, noteOffsets, ...tol });
       tracker.setContext(context);
+      ear = createSecondEar(tracker, { offsetCents });
+      ear.setContext(context);
       duo.setOffset(offsetCents);
       if (stream) return null;
       try {
@@ -83,17 +95,12 @@ export function createMic() {
       longAn = null;
     },
     /** Die letzten 8192 Werte (bei 48 kHz 170 ms) für die Zwei-Töne-Probe, oder null. */
-    grab() {
-      if (!longAn) return null;
-      const b = new Float32Array(longAn.fftSize);
-      longAn.getFloatTimeDomainData(b);
-      return { buf: b, sr: ctx.sampleRate };
-    },
+    grab,
     /** Meldungen für ms ignorieren (z. B. während die App selbst einen Ton spielt). */
     mute(ms) { mutedUntil = performance.now() + ms; },
     set onNote(fn) { onNote = fn; },
     set onFrame(fn) { onFrame = fn; },
-    setOffset(c) { tracker.setOffset(c); duo.setOffset(c); },
+    setOffset(c) { tracker.setOffset(c); duo.setOffset(c); ear?.setOffset(c); },
     /** Verfolger-Optionen für die Toleranz (TOLERANCE in tracker.js); gilt ab dem nächsten start() */
     setTolerance(t) { tol = t || {}; },
     /** Klavier-Check: gemessene Abweichung je Taste {midi: Cent} relativ zur Grundstimmung */
@@ -103,6 +110,6 @@ export function createMic() {
     /** Ereignisse von duo.js: hit | part | wrong | none */
     set onDuo(fn) { onDuo = fn; },
     /** Spielkontext für die Störfestigkeit: {want, lo, hi} (gesuchte Note, Tastenbereich) oder null. */
-    setContext(c) { context = c; tracker.setContext(c); },
+    setContext(c) { context = c; tracker.setContext(c); ear?.setContext(c); },
   };
 }
