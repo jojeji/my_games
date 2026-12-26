@@ -3,7 +3,8 @@
 import { h } from '../../engine/ui/dom.js';
 import { createNet, createWebSocketTransport, ROOM_SERVER, makeCode, makeClientId, cleanCode, CODE_RE } from '../../engine/party/net.js';
 import { createClient, createLocalSession } from '../../engine/party/client.js';
-import { createHostSession, MAX_NAME, GAME_ID } from './host.js';
+import { createTakeover } from '../../engine/party/takeover.js';
+import { createHostSession, adoptSnapshot, MAX_NAME, GAME_ID } from './host.js';
 import { FFA_MIN, isSharedSettings } from './logic.js';
 import { createMpViews, viewSignature } from './mp-views.js';
 import { qrSvg } from '../../engine/party/qr.js';
@@ -11,6 +12,7 @@ import { topbar, field, switchRow, section, sheet, segmented } from '../../engin
 import { TEAM_COLORS } from './store.js';
 
 const RESUME_MAX_AGE = 3 * 3600 * 1000;
+const FROZEN_MS = 6000; // host: neither a tick nor a message for this long = the phone froze the app in the background
 const STATUS_TEXT = {
   ok: 'Online',
   connecting: 'Verbinde …',
@@ -54,7 +56,7 @@ const countText = (n, shared) => (shared ? `${n} ${n === 1 ? 'Handy' : 'Handys'}
 
 export function createMultiplayer(A) {
   const { store } = A;
-  const M = { role: null, code: null, net: null, client: null, host: null, session: null, join: null, tick: null, sig: '', pending: false };
+  const M = { role: null, code: null, net: null, client: null, host: null, session: null, join: null, tick: null, takeover: null, sig: '', pending: false };
   const server = () => {
     try {
       return globalThis.PSST_ROOM_URL || localStorage.getItem('psst:server') || ROOM_SERVER;
@@ -99,7 +101,7 @@ export function createMultiplayer(A) {
     dot.lastChild.textContent = c === 'ok' ? '' : STATUS_TEXT[c];
     banner.hidden = !active || c === 'ok' || c === 'connecting';
     banner.className = 'mp-conn-banner ' + kind;
-    banner.textContent = STATUS_TEXT[c] + (c === 'offline' ? ' – ohne Internet geht Mehrspieler nicht.' : '');
+    banner.textContent = STATUS_TEXT[c] + (c === 'offline' ? ' – ohne Internet geht Mehrspieler nicht.' : c === 'waiting-host' && M.takeover && M.takeover.possible() ? ' Sonst übernimmt gleich ein anderes Handy.' : '');
     const tvMode = !!(M.session && M.session.view && M.session.view.you && (M.session.view.role === 'anzeige' || M.session.view.you.display));
     document.documentElement.classList.toggle('tv-mode', tvMode && active);
   }
@@ -122,11 +124,12 @@ export function createMultiplayer(A) {
 
   function teardown({ keepScreen = false } = {}) {
     if (M.tick) clearInterval(M.tick);
+    if (M.takeover) M.takeover.stop();
     if (M.host) M.host.stop();
     if (M.client) M.client.stop();
     if (M.net) M.net.close();
     views.stop();
-    Object.assign(M, { role: null, code: null, net: null, client: null, host: null, session: null, join: null, tick: null, sig: '', pending: false });
+    Object.assign(M, { role: null, code: null, net: null, client: null, host: null, session: null, join: null, tick: null, takeover: null, sig: '', pending: false });
     ss.del('psst:mp-guest');
     updateChrome();
     if (!keepScreen) A.wake.off();
@@ -166,6 +169,13 @@ export function createMultiplayer(A) {
 
   function startHost({ code, hostKey, hostId, snapshot = null, name, tries = 0 }) {
     const net = createNet({ transport: transport(), code, clientId: hostId, isHost: true, expectTraffic: () => !!(M.host && Object.values(M.host.S.players).some((p) => !p.isHost && p.connected)) });
+    let alive = Date.now();
+    const beat = () => {
+      const t = Date.now();
+      if (t - alive > FROZEN_MS && M.net === net) M.host.thaw(alive);
+      alive = t;
+    };
+    net.on('message', beat); // before the host session reads the message
     const labels = () => (A.index || []).filter((p) => A.selection.has(p.id)).map((p) => p.name);
     const host = createHostSession({
       net, code, hostKey, hostId,
@@ -188,6 +198,7 @@ export function createMultiplayer(A) {
       onUpdate: refresh,
       onJubel: (m) => views.jubel(m, M.session),
       onTaken: () => {
+        if (snapshot || host.S.phase === 'game') return demoted(host);
         // the code is used by another host: take a new one
         if (tries > 6) return exit();
         teardown({ keepScreen: true });
@@ -198,7 +209,7 @@ export function createMultiplayer(A) {
     Object.assign(M, { role: 'host', code, net, host, session: createLocalSession(host) });
     M.session.host = host;
     if (!snapshot) host.addSelf(name, 0);
-    M.tick = setInterval(() => host.tick(), 100);
+    M.tick = setInterval(() => { beat(); host.tick(); }, 100);
     net.on('status', refresh);
     net.connect();
     return snapshot ? host.restore(snapshot) : Promise.resolve();
@@ -231,6 +242,38 @@ export function createMultiplayer(A) {
     }
   }
 
+  /** Our phone was gone and another one went on as Gastgeber: come back as a normal player on the same seat. */
+  function demoted(host) {
+    const me = host.S.players[host.id];
+    ss.set('psst:mp-cid', host.id);
+    store.clearMpHost();
+    openJoin(host.code, { auto: { name: me ? me.name : store.mpName() }, demoted: true });
+  }
+
+  /** The Gastgeber is gone and the room gave us his game: go on with it as the new Gastgeber. */
+  async function takeOver(left, hostKey) {
+    const { code } = M;
+    const id = M.net.id;
+    const snap = adoptSnapshot(left, id);
+    if (!snap) return;
+    const old = left.players.find((p) => p.isHost);
+    Object.assign(A.settings, snap.settings); // the lobby and "Nochmal" go on with the rules and Kartenpakete of this room
+    A.selection = new Set(snap.packIds);
+    teardown({ keepScreen: true });
+    try {
+      const ready = startHost({ code, hostKey, hostId: id, snapshot: snap });
+      A.go('mp-room');
+      await ready;
+      A.render();
+      A.toast(`${old ? old.name : 'Der Gastgeber'} ist weg. Du bist jetzt Gastgeber.`, { kind: 'good', ms: 6000 });
+    } catch {
+      // e.g. the Kartenpakete could not be loaded: stay a player, the next device tries it
+      const me = snap.players.find((p) => p.id === id);
+      store.clearMpHost();
+      openJoin(code, { auto: { name: me.name } });
+    }
+  }
+
   async function rematch() {
     try { await M.host.rematch(); } catch (e) { A.toast(e.message || 'Neustart fehlgeschlagen.', { kind: 'warn' }); }
   }
@@ -247,11 +290,19 @@ export function createMultiplayer(A) {
 
   /* ---------- guest ---------- */
 
-  function openJoin(code, { kind = 'player', auto = null } = {}) {
+  function openJoin(code, { kind = 'player', auto = null, demoted = false } = {}) {
     teardown({ keepScreen: true });
     const net = createNet({ transport: transport(), code, clientId: clientId() });
     const client = createClient({ net });
     Object.assign(M, { role: 'guest', code, net, client, join: { stage: 'connecting', info: null, error: null, kind, auto } });
+    if (kind === 'player') {
+      M.takeover = createTakeover({
+        net,
+        active: () => client.st.stage === 'joined' && client.view.kind === 'game' && document.visibilityState !== 'hidden',
+        makeKey: randomKey,
+        onGrant: takeOver,
+      });
+    }
     net.on('status', refresh);
     client.onUpdate(refresh);
     net.on('message', (m) => { if (m.t === 'jubel' && m.by !== net.id && M.client === client) views.jubel(m, client); });
@@ -268,6 +319,7 @@ export function createMultiplayer(A) {
         }
         M.join.stage = 'info';
         M.join.info = info;
+        if (demoted && info.hostName) A.toast(`Du warst zu lange weg: ${info.hostName} ist jetzt Gastgeber. Du spielst weiter mit.`, { ms: 6000 });
         if (kind === 'display') return doJoin({ kind: 'display' });
         if (auto && auto.name && !info.running) return doJoin({ name: auto.name, team: auto.team, kind: 'player' });
         if (auto && auto.name && info.running && info.rejoin.some((n) => n.toLowerCase() === auto.name.toLowerCase())) return doJoin({ name: auto.name, kind: 'player' });
@@ -474,7 +526,7 @@ export function createMultiplayer(A) {
           field('Regeln', `${s.turnSecs} s pro Zug · ${modeText} · Buzzer ${s.buzzPause ? 'pausiert' : 'zählt sofort'}`,
             h('button', { class: 'btn', type: 'button', text: 'Weitere Regeln ›', onClick: () => { A.back = 'mp-room'; A.go('settings'); } })),
           ffa ? null : switchRow('Nur ein Wächter pro Zug', shared ? 'Sonst zeigen alle Handys der anderen Teams Karte und Buzzer. Mit der Option ist es reihum nur eins.' : 'Sonst passen alle Spieler der anderen Teams auf. Mit der Option wechselt ein einzelner Wächter reihum.', S.options.oneGuard, (v) => L.setOptions({ oneGuard: v }))),
-        h('p', { class: 'note', text: 'Tipp: Bildschirm anlassen. Wenn ein Handy sich sperrt, trennt es die Verbindung und kommt erst beim Entsperren zurück.' }),
+        h('p', { class: 'note', text: 'Tipp: Bildschirm anlassen. Wenn ein Handy sich sperrt, trennt es die Verbindung und kommt erst beim Entsperren zurück. Bist du im laufenden Spiel länger weg, wird automatisch ein anderes Handy Gastgeber.' }),
       ),
       h('footer', { class: 'actionbar' },
         // one line is enough: the first problem that blocks the start, else the first hint
@@ -584,6 +636,11 @@ export function createMultiplayer(A) {
     const code = cleanCode(params.get('raum') || '');
     let guest = null;
     try { guest = JSON.parse(ss.get('psst:mp-guest') || 'null'); } catch { guest = null; }
+    const snap = store.mpHost();
+    if (snap && snap.code === code && Date.now() - snap.savedAt < RESUME_MAX_AGE) {
+      resume(); // came by the link as a guest and became Gastgeber since
+      return true;
+    }
     if (CODE_RE.test(code)) {
       const auto = guest && guest.code === code ? guest : null;
       if (auto && auto.kind === 'display') openJoin(code, { kind: 'display' });
@@ -594,7 +651,6 @@ export function createMultiplayer(A) {
       openJoin(guest.code, guest.kind === 'display' ? { kind: 'display' } : { auto: guest });
       return true;
     }
-    const snap = store.mpHost();
     if (snap && Date.now() - snap.savedAt < RESUME_MAX_AGE) {
       resume();
       return true;

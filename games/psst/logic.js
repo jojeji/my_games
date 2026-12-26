@@ -96,6 +96,11 @@ export function createDeck(cards, { played = new Set(), rng = Math.random, onRes
   const deck = {
     cards: all,
     played: playedSet,
+    /** Cards another device already showed (a new Gastgeber goes on with the game): never draw them again. */
+    markPlayed(ids) {
+      for (const id of ids) playedSet.add(id);
+      queue = queue.filter((c) => !playedSet.has(c.id));
+    },
     reshuffles: 0,
     get size() {
       return all.length;
@@ -261,9 +266,9 @@ function makeGame(state, { deck, now = () => Date.now(), onChange = null, onEven
     return Math.max(0, z.timeLeftMs);
   }
   /** Fold the elapsed running time into timeLeftMs and stop the clock. */
-  function stopClock() {
+  function stopClock(at = now()) {
     const z = S.zug;
-    if (S.phase === 'laeuft') z.timeLeftMs = Math.max(0, z.timeLeftMs - (now() - z.runSince));
+    if (S.phase === 'laeuft') z.timeLeftMs = Math.max(0, z.timeLeftMs - Math.max(0, at - z.runSince));
     z.runSince = null;
   }
   function startClock() {
@@ -503,10 +508,10 @@ function makeGame(state, { deck, now = () => Date.now(), onChange = null, onEven
       startClock();
       changed();
     },
-    /** Manual pause (also used when the app goes to the background). */
-    pausieren() {
+    /** Manual pause (also used when the app goes to the background). `at` = the clock stopped back then (the device was frozen since). */
+    pausieren(at) {
       if (S.phase !== 'laeuft') return;
-      stopClock();
+      stopClock(at);
       S.phase = 'pausiert';
       S.zug.pause = 'app';
       changed();

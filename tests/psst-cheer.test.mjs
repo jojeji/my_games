@@ -90,7 +90,7 @@ test('Jeder gegen jeden: names who guessed; the best player wins, the others los
   assert.deepEqual(outcomes(D, ['Hanna', 'Ben', 'Anna', 'Cleo', 'TV']), { Hanna: 'win', Ben: 'win', Anna: 'lose', Cleo: 'lose', TV: null });
 });
 
-test('Jubel: a winner taps, every other device gets it at the same spot; losers, the Anzeige and bad frames are ignored', async () => {
+test('Jubel and Trost: a tap reaches every other device at the same spot; winners and losers have their own pictures, the Anzeige and bad frames are ignored', async () => {
   const T = await startedGame();
   const D = tools(T);
   const pos = { e: 'herzen', x: 0.25, y: 0.75 };
@@ -104,7 +104,8 @@ test('Jubel: a winner taps, every other device gets it at the same spot; losers,
   const got = [];
   for (const [n, g] of Object.entries(T.guests)) g.net.on('message', (m) => m.t === 'jubel' && got.push([n, m.by, m.unit, m.e, m.x, m.y]));
   const from = (n, m) => T.host.intentFrom(T.guests[n].net.id, 'jubel', m);
-  assert.equal(from('Ben', pos), false, 'loser');
+  assert.equal(from('Ben', pos), false, 'a loser has no Jubel');
+  assert.equal(from('Anna', { ...pos, e: 'traenen' }), false, 'a winner has no Trost');
   assert.equal(from('TV', pos), false, 'Anzeige');
   for (const bad of [{ ...pos, e: 'x' }, { ...pos, x: 1.2 }, { ...pos, y: '0.5' }, {}]) assert.equal(from('Anna', bad), false);
   assert.equal(from('Anna', pos), true);
@@ -115,4 +116,9 @@ test('Jubel: a winner taps, every other device gets it at the same spot; losers,
   assert.deepEqual(got[0].slice(1), [id, 0, 'herzen', 0.25, 0.75]);
   T.clock.t += 100;
   assert.equal(from('Anna', pos), true);
+  await settle();
+  got.length = 0;
+  assert.equal(from('Ben', { ...pos, e: 'traenen' }), true);
+  await settle();
+  assert.deepEqual(got.find((x) => x[0] === 'Anna').slice(1), [T.guests.Ben.net.id, 1, 'traenen', 0.25, 0.75]);
 });

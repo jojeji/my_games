@@ -37,6 +37,18 @@ export const JUBEL = [
   { id: 'pokal', name: 'Pokal', icon: '\u{1F3C6}', bits: ['\u{1F947}', '\u2B50'] },
 ];
 
+/** What the losers can tap at the Spielende (same rules as the Jubel, other pictures). */
+export const TROST = [
+  { id: 'traenen', name: 'Tränen', icon: '\u{1F62D}', bits: ['\u{1F4A7}', '\u{1F4A6}'] },
+  { id: 'tomate', name: 'Tomate', icon: '\u{1F345}', bits: ['\u{1F4A5}', '\u{1F345}'] },
+  { id: 'wut', name: 'Wut', icon: '\u{1F624}', bits: ['\u{1F4A2}', '\u{1F4A8}'] },
+  { id: 'schreck', name: 'Schreck', icon: '\u{1F631}', bits: ['\u2757', '\u2753'] },
+  { id: 'revanche', name: 'Revanche', icon: '\u{1F4AA}', bits: ['\u{1F525}', '\u26A1'] },
+  { id: 'respekt', name: 'Respekt', icon: '\u{1F91D}', bits: ['\u{1F44F}', '\u{1F44D}'] },
+];
+/** The pictures a device may tap on the final screen, by its outcome. */
+export const tapKinds = (outcome) => (outcome === 'win' ? JUBEL : outcome === 'lose' ? TROST : []);
+
 /** Did the player behind device `id` win the finished game? 'win' | 'lose' | null (Anzeige, no team, game not over). Several winners (Gleichstand) all win. */
 export function outcomeOf(S, id) {
   const P = S.players[id];
@@ -133,6 +145,7 @@ export function buildView(S, id, nowMs) {
     code: S.code,
     form: isFfa(g) ? 'ffa' : 'teams',
     shared: isShared(g),
+    hostName: (S.players[S.hostId] || {}).name || '',
     you: { name: P.name, team: isFfa(g) ? null : P.team ?? null, isHost: !!P.isHost },
     teams: g.teams.map((t, i) => ({ name: t.name, color: t.color, score: g.scores[i], players: t.players.slice() })),
     turn: {

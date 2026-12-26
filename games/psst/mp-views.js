@@ -5,6 +5,7 @@
 // `session` = { view, act(t, extra), remaining() -> ms, connection(), isHost, host? } (client.js)
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
+import { tapKinds } from './views.js';
 import { sheet } from '../../engine/party/widgets.js';
 import { zugFlash, showFlash, clearFlash, rainCloud, teamConfetti, jubelPicker, showJubel, clearJubel } from './cheer.js';
 
@@ -491,21 +492,21 @@ export function createMpViews(ctx) {
     );
   }
 
-  /** Somebody else cheered: show it at the same spot of this display. */
+  /** Somebody else tapped a Jubel or a Trost: show it at the same spot of this display. */
   function jubel(m, session) {
     const v = session && session.view;
     if (!v || v.kind !== 'game' || v.phase !== 'ende') return;
     showJubel(m, (v.teams[m.unit] || v.teams[v.winners[0]]).color);
   }
 
-  /** A winner taps anywhere on the final screen (except on a button). */
-  let jubelKind = 'konfetti'; // kept for the next games
+  /** A player taps anywhere on the final screen (except on a button). */
+  const tapKind = { win: 'konfetti', lose: 'traenen' }; // kept for the next games
   let jubelAt = 0;
   function onCheerTap(ev, v, session) {
     if (ev.target.closest('button') || performance.now() - jubelAt < 120) return;
     jubelAt = performance.now();
     fb().unlock();
-    const pos = { e: jubelKind, x: ev.clientX / window.innerWidth, y: ev.clientY / window.innerHeight };
+    const pos = { e: tapKind[v.outcome], x: ev.clientX / window.innerWidth, y: ev.clientY / window.innerHeight };
     const mine = v.teams[v.form === 'ffa' ? v.teams.findIndex((t) => t.players[0] === v.you.name) : v.you.team];
     showJubel(pos, (mine || v.teams[v.winners[0]]).color);
     session.act('jubel', pos);
@@ -527,14 +528,14 @@ export function createMpViews(ctx) {
         h('td', {}, h('span', { class: 'dot' }), ' ', r.name), h('td', { text: String(r.score) }), h('td', { text: String(r.guessed) }),
         ffa ? h('td', { text: String(r.solved || 0) }) : null, h('td', { text: String(r.skipped) }), h('td', { text: String(r.buzzed) })))));
     const head = lost ? `Diesmal nicht! Gewonnen ${many ? 'haben' : 'hat'}` : many ? 'Unentschieden' : won ? (ffa ? 'Du hast gewonnen!' : 'Ihr habt gewonnen!') : 'Gewonnen!';
-    return h('main', { class: 'finale' + (lost ? ' lost' : ''), style: { '--tc': color }, onPointerdown: won ? (ev) => onCheerTap(ev, v, session) : null },
+    return h('main', { class: 'finale' + (lost ? ' lost' : ''), style: { '--tc': color }, onPointerdown: v.outcome ? (ev) => onCheerTap(ev, v, session) : null },
       lost ? null : canvas,
       h('div', { class: 'ho-main' },
         lost ? rainCloud() : h('p', { class: 'trophy', 'aria-hidden': 'true', text: '\u{1F3C6}' }),
         h('p', { class: 'eyebrow', text: head }),
         h('h1', { text: names.join(' & ') }),
-        won ? jubelPicker(jubelKind, (id) => { jubelKind = id; }) : null,
-        won ? h('p', { class: 'jubel-hint', text: 'Jubel aussuchen und aufs Display tippen: Die anderen sehen ihn genau dort.' }) : null,
+        v.outcome ? jubelPicker(tapKinds(v.outcome), tapKind[v.outcome], (id) => { tapKind[v.outcome] = id; }) : null,
+        v.outcome ? h('p', { class: 'jubel-hint', text: won ? 'Jubel aussuchen und aufs Display tippen: Die anderen sehen ihn genau dort.' : 'Lass es raus: Bild aussuchen und aufs Display tippen. Die anderen sehen es genau dort.' }) : null,
         h('p', { class: 'final-score', text: `${v.teams[v.winners[0]].score} Punkte` }),
         v.best ? h('p', { class: 'best', text: ffa ? `Bester Erklärer: ${v.best.name} mit ${v.best.guessed} richtigen Karten` : `Bester Erklärer: ${v.best.name} (${teamName(v, v.best.team)}) mit ${v.best.guessed} richtigen Karten` }) : null,
         table,

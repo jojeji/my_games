@@ -81,7 +81,7 @@ Einstellung der Lobby (nur in Teams) für weniger Handys als Personen. Ein Handy
 _Avoid_: Team-Handy, Gerätemodus
 
 **Gastgeber**:
-Der Spieler, der den Raum eröffnet. Sein Handy führt das Spiel, er verwaltet Teams und Regeln und spielt wie alle anderen mit.
+Der Spieler, der den Raum eröffnet. Sein Handy führt das Spiel, er verwaltet Teams und Regeln und spielt wie alle anderen mit. Ist sein Handy im laufenden Spiel zu lange weg, wird automatisch ein anderer Spieler Gastgeber; er selbst spielt nach der Rückkehr normal weiter.
 _Avoid_: Host, Spielleiter
 
 **Rater**:
@@ -97,4 +97,8 @@ _Avoid_: Bildschirm, Display, TV-Modus
 
 **Jubel**:
 Ein Bild (Konfetti, Feuerwerk, Herzen, Applaus, Party, Pokal), das ein Sieger am Spielende aussucht und per Tippen setzt. Es erscheint auf allen anderen Geräten im Raum an derselben Stelle.
+_Avoid_: Reaktion, Emoji
+
+**Trost**:
+Das Gegenstück zum Jubel für die Verlierer (Tränen, Tomate, Wut, Schreck, Revanche, Respekt), gleich bedient.
 _Avoid_: Reaktion, Emoji
