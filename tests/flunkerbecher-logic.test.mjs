@@ -182,3 +182,125 @@ test('Vorrang: Herzklopfen und Gebote unterbrechen das Flüstern nie', () => {
     else delete globalThis.navigator;
   }
 });
+
+/* ---------- Punktlandung und Geister ---------- */
+const player = (g, name) => g.state.players.find((p) => p.name === name);
+
+test('Punktlandung: genau bringt einen Würfel zurück (nie über den Anfang), zu viel und zu wenig kosten genau einen', () => {
+  const hands = { Anna: [5, 5, 2], Ben: [5, 3], Cleo: [4, 4] };
+  const call = (n, settings) => {
+    const g = game(hands, { spot: true, dice: 3, loss: 'abstand', ...settings });
+    g.bid('Anna', { n, f: 5 });
+    g.spot('Ben');
+    return g;
+  };
+  let g = call(3);
+  assert.deepEqual([g.state.result.loser, g.state.result.gain, player(g, 'Ben').dice], [null, 1, 3]);
+  g.next();
+  assert.equal(g.state.starter, 'Ben');
+  for (const n of [2, 6]) {
+    g = call(n);
+    assert.deepEqual([g.state.result.loser, g.state.result.lost, player(g, 'Ben').dice], ['Ben', 1, 1]);
+  }
+  g = game({ Anna: [5, 5, 2], Ben: [5, 3, 3] }, { spot: true, dice: 3 });
+  g.bid('Anna', { n: 3, f: 5 });
+  assert.throws(() => g.spot('Anna'), 'nicht am Zug');
+  g.spot('Ben');
+  assert.deepEqual([g.state.result.gain, player(g, 'Ben').dice], [0, 3]);
+  assert.deepEqual(awards(g.state).punkt, { names: ['Ben'], n: 1 });
+  assert.equal(awards(g.state).spuernase, null);
+  assert.throws(() => call(3, { spot: false }));
+});
+
+/** Vier Personen, Anna ist nach Runde 1 raus. */
+function haunted(settings = {}) {
+  const g = game({ Anna: [2], Ben: [3, 3, 3, 3, 3], Cleo: [4, 4, 4, 4, 4], Dora: [6, 6, 6, 6, 6] }, { ghosts: true, dice: 5, ...settings });
+  g.bid('Anna', { n: 16, f: 5 });
+  g.doubt('Ben');
+  return g;
+}
+const rollAll = (g) => g.alive().forEach((p) => g.roll(p.name));
+/** Nächste Runde bis zum Aufdecken; Anna tippt `right` ? richtig : falsch. */
+function ghostRound(g, right) {
+  g.next();
+  rollAll(g);
+  const n = g.total();
+  g.bid(g.state.turn, { n, f: 2 });
+  const truth = g.alive().every((p) => g.state.hands[p.name].every((d) => d === 1 || d === 2));
+  g.tip('Anna', right ? truth : !truth);
+  g.doubt(g.state.turn);
+}
+
+test('Geister: ein Tipp und ein Schreck pro Runde, nur ausgeschieden und nur beim Bieten', () => {
+  const g = haunted();
+  assert.throws(() => g.tip('Anna', true), 'nicht beim Aufdecken');
+  g.next();
+  rollAll(g);
+  assert.throws(() => g.tip('Anna', true), 'erst nach einem Gebot');
+  assert.throws(() => g.spook('Ben', 'Cleo'), 'Lebende spuken nicht');
+  assert.throws(() => g.spook('Anna', 'Anna'));
+  g.spook('Anna', 'Ben');
+  assert.throws(() => g.spook('Anna', 'Cleo'));
+  g.bid(g.state.turn, { n: 1, f: 2 });
+  assert.throws(() => g.tip('Ben', true));
+  assert.throws(() => g.tip('Anna', 'ja'));
+  g.tip('Anna', false);
+  assert.throws(() => g.tip('Anna', true));
+  // der Tipp gilt für das letzte Gebot, nicht für das, bei dem getippt wurde
+  g.bid(g.state.turn, { n: g.total(), f: 6 });
+  g.doubt(g.state.turn);
+  assert.equal(g.state.result.tips[0].ok, !g.state.result.truth);
+  const off = haunted({ ghosts: false });
+  off.next();
+  rollAll(off);
+  assert.throws(() => off.spook('Anna', 'Ben'));
+});
+
+test('Geister: genug richtige Tipps bringen einmal zurück, Plätze bleiben eindeutig; wer nach Hause geht, spukt nicht', () => {
+  const g = haunted();
+  ghostRound(g, false);
+  assert.equal(player(g, 'Anna').right || 0, 0);
+  ghostRound(g, true);
+  assert.deepEqual(g.state.result.back, []);
+  ghostRound(g, true);
+  assert.deepEqual(g.state.result.back, ['Anna']);
+  g.remove('Dora'); // Platz 3, Anna hatte 4
+  assert.equal(player(g, 'Dora').place, 3);
+  g.next();
+  assert.deepEqual([player(g, 'Anna').dice, player(g, 'Anna').place, player(g, 'Dora').place], [1, null, 4]);
+  rollAll(g);
+  g.bid(g.state.turn, { n: 1, f: 2 });
+  assert.throws(() => g.tip('Dora', true));
+  // zweites Mal raus: spukt, kommt aber nicht wieder
+  player(g, 'Anna').dice = 0;
+  player(g, 'Anna').place = 3;
+  g.tip('Anna', true);
+  g.doubt(g.state.turn);
+  assert.deepEqual(g.state.result.back, []);
+});
+
+test('Geister und Punktlandung: Zufallsspiele enden immer, mit eindeutigen Plätzen', () => {
+  let back = 0;
+  for (let k = 0; k < 150; k++) {
+    const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].slice(0, 2 + (k % 6));
+    const g = createGame({ players: names, seed: k, settings: { dice: 3, curse: !!(k & 1), loss: k & 2 ? 'abstand' : 'eins' } });
+    const S = g.state;
+    let i = 0;
+    while (!g.over && i++ < 5000) {
+      if (g.phase === 'wuerfeln') rollAll(g);
+      else if (g.phase === 'aufdecken') g.next();
+      else {
+        if (S.bid) S.players.filter((p) => !p.dice && !(p.name in S.tips)).forEach((p) => g.tip(p.name, bidChance(S.bid.n, g.total(), true) > 0.4));
+        const low = lowestBid(S.bid, g.total(), true);
+        if (S.bid && i % 11 === 0) g.spot(S.turn);
+        else if (S.bid && (!low || bidChance(S.bid.n, g.total(), true) < 0.4)) g.doubt(S.turn);
+        else g.bid(S.turn, low);
+      }
+      assert.ok(S.players.every((p) => p.dice <= 3));
+    }
+    assert.ok(g.over, 'Spiel ' + k);
+    assert.deepEqual(S.players.map((p) => p.place).sort(), names.map((_, j) => j + 1));
+    back += S.players.filter((p) => p.returned).length;
+  }
+  assert.ok(back > 10);
+});
