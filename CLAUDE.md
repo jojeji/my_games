@@ -268,5 +268,6 @@ Probeversion: Aufbau und Erkundung mit Kopien des eigenen Geistes, Meldungen bra
 ## Flunkerbecher (games/flunkerbecher, Spec: docs/flunkerbecher.md, Begriffe: GLOSSARY.md)
 Bluff-Würfelspiel, jeder am eigenen Handy über denselben Spielraum-Worker (`engine/party/`), mit Vibration. Kein `engine/kit`. Hub-Status `beta` bis zum ersten echten Spielabend.
 - `logic.js` (pure: `wuerfeln -> bieten -> aufdecken -> ende`), `views.js buildView` = einzige Stelle für Sichtbarkeit (fremde Würfel, Geflüstertes, Besitz des Fluchs nie vor dem Aufdecken), `host.js` Intents mit `ref` (`whisper` mit `round`), `tune.js` alle Zahlen.
+- Geister (`settings.ghosts`, `isGhost`, Rolle `geist`): `tip`/`spook` mit `round`, der Tipp gilt für das letzte Gebot und bleibt in den Views der anderen bis zum Aufdecken geheim. Punktlandung (`settings.spot`): `result.loser` ist dann null, `result.doubter` fängt an.
 - `feel.js`: Vibrationen nur über `vib(pattern, prio)`; Flüstern hat immer Vorrang. Das Herzklopfen rechnet nur mit öffentlichen Zahlen. Geheimes gehört unter den Becher (`cup-dice`), nie in Text daneben.
 - Tests: `tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs`.

@@ -3,7 +3,7 @@
 //
 // Host -> Gerät (immer mit `to` = eine Client-ID): view {epoch, seq, view} | info {...} | rejected {reason}; an alle: host-hello | room-closed
 // Gerät -> Host: join {name, kind, game}, info, leave, resync, ping und die Spielaktionen, jede mit `ref` = view.ref:
-//   roll, bid {n, f}, doubt, next, whisper {round} (ohne ref); nur Gastgeber: remove {name}, end.
+//   roll, bid {n, f}, doubt, spot, next; ohne ref, für die ganze Runde: whisper {round}, tip {round, truth}, spook {round, name}; nur Gastgeber: remove {name}, end.
 import { createGame, restoreGame, DEFAULT_SETTINGS, MIN_PLAYERS, MAX_PLAYERS } from './logic.js';
 import { buildView, idOfName, nextWho } from './views.js';
 
@@ -215,6 +215,18 @@ export function createHostSession(deps) {
         case 'doubt':
           if (!refOk) return false;
           g.doubt(P.name);
+          return true;
+        case 'spot':
+          if (!refOk) return false;
+          g.spot(P.name);
+          return true;
+        case 'tip': // Geister: die Logik prüft, ob jemand spukt
+          if (m.round !== g.state.round) return false;
+          g.tip(P.name, m.truth);
+          return true;
+        case 'spook':
+          if (m.round !== g.state.round) return false;
+          g.spook(P.name, m.name);
           return true;
         case 'whisper': // gilt für die ganze Runde: ein Gebot zwischendurch macht den Tipp nicht ungültig
           if (m.round !== g.state.round) return false;

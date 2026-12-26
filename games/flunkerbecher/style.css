@@ -66,6 +66,7 @@ a { color: var(--primary); }
 .btn:disabled { opacity: .45; }
 .btn-primary { background: var(--primary); color: var(--primary-ink); box-shadow: 0 3px 0 #a87412; }
 .btn-danger { background: #5a2a24; color: var(--bad); box-shadow: 0 2px 0 #86463c, 0 0 0 1.5px #86463c inset; }
+.btn-exact { background: #23424f; color: #9fdcf5; box-shadow: 0 2px 0 #3d6b7e, 0 0 0 1.5px #3d6b7e inset; }
 .btn-ghost { background: transparent; box-shadow: 0 0 0 1.5px var(--line) inset; }
 .btn.small { min-height: 44px; font-size: 14px; padding: 8px 12px; }
 .btn-xl { min-height: 56px; font-size: 18px; width: 100%; }
@@ -162,6 +163,9 @@ a { color: var(--primary); }
 .cup-dice .die:nth-child(2n) { transform: rotate(8deg); }
 .cup-dice .die:nth-child(3n) { transform: rotate(-11deg); }
 
+/* Mit Punktlandung ist die Fußleiste höher: auf kleinen Handys bleibt der Flüsterwürfel so trotzdem sichtbar. */
+@media (max-height: 800px) { .tight .cup-area { height: clamp(140px, 24dvh, 200px); } }
+
 /* ---------- Spiel ---------- */
 .play-hdr { display: flex; align-items: center; gap: 8px; padding: var(--pad-t) var(--pad-r) 6px var(--pad-l); position: sticky; top: 0; z-index: 5; background: var(--bg); }
 .hdr-info { flex: 1; font-size: 14px; color: var(--muted); font-weight: 700; }
@@ -187,6 +191,18 @@ a { color: var(--primary); }
 @keyframes beat { 0%, 45%, 100% { transform: scale(1); } 12% { transform: scale(1.35); } 24% { transform: scale(1.05); } 34% { transform: scale(1.22); } }
 .secret { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .secret small { color: var(--muted); font-size: 12.5px; max-width: 42ch; }
+.strip li.ghost { opacity: .8; border-left-style: dashed; }
+.ghost-score { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pts { display: inline-flex; gap: 6px; }
+.pts i { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px var(--muted) inset; }
+.pts i.on { background: var(--good); box-shadow: none; }
+.ghost-box { width: 100%; background: var(--paper); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.ghost-box .row2 { width: 100%; }
+.targets { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.targets .btn { border-left: 5px solid var(--pc); }
+.boo { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; font-size: 24px; background: radial-gradient(circle, rgba(8, 26, 22, .92) 25%, rgba(8, 26, 22, .35) 75%); }
+.boo span { font-size: 170px; line-height: 1; animation: boo .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes boo { from { transform: scale(.1) rotate(-20deg); } }
 .whisper-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 .blink { width: 26px; height: 26px; border-radius: 50%; background: #0d2823; box-shadow: 0 0 0 1.5px var(--line) inset; }
 .blink.on { background: var(--primary); }
@@ -220,6 +236,7 @@ a { color: var(--primary); }
 .verdict { text-align: center; padding: 10px 14px; border-radius: var(--radius); background: #1f5a3c; display: flex; flex-direction: column; gap: 2px; }
 .verdict.bad { background: #6b2b20; }
 .verdict strong { font-size: 24px; }
+.verdict .ghost-note { font-weight: 700; }
 .verdict .curse-note { color: #e3ccff; font-weight: 700; }
 .actionbar .wait { padding: 6px 0; font-size: 15px; }
 
@@ -261,6 +278,7 @@ html.tv-mode .view.play { max-width: 1200px; }
 html.tv-mode .play .instr { font-size: 48px; }
 html.tv-mode .play .strip li { font-size: 24px; padding: 10px 16px; }
 html.tv-mode .play .strip .cnt i { width: 14px; height: 14px; }
+html.tv-mode .play .strip .cnt { font-size: 20px; }
 html.tv-mode .play .bid-big { font-size: 110px; --d: 120px; }
 html.tv-mode .play .heart { font-size: 90px; }
 html.tv-mode .play .counter { font-size: 90px; }
@@ -269,6 +287,6 @@ html.tv-mode .play .hands li { --d: 56px; }
 @media (max-width: 760px) { .tv-lobby { grid-template-columns: 1fr; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .pounding .heart, .covered .hands, .die.spin, .btn-help.attention { animation: none; }
+  .pounding .heart, .covered .hands, .die.spin, .btn-help.attention, .boo span { animation: none; }
   .cup { transition: none; }
 }
