@@ -62,5 +62,13 @@
     "path": "games/kimm/",
     "icon": "games/kimm/icons/icon.svg",
     "status": "beta"
+  },
+  {
+    "id": "flunkerbecher",
+    "title": "Flunkerbecher",
+    "description": "Würfeln und bluffen, jeder am eigenen Handy: schütteln wie einen Würfelbecher, heimlich nachsehen, frech bieten. Mit Vibration, Flüsterwürfel, Herzklopfen und einem verfluchten Würfel.",
+    "path": "games/flunkerbecher/",
+    "icon": "games/flunkerbecher/icons/icon-192.png",
+    "status": "beta"
   }
 ]

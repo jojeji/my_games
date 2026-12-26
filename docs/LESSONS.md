@@ -140,6 +140,12 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - Feld (zwei Achsen) auf 360×740: das quadratische SVG muss nach der Höhe begrenzt werden (`max-width: min(520px, 100dvh - 470px)`), sonst verschwinden die x-Pole unter der Aktionsleiste.
 - Mengentexte immer mit Singular prüfen („1 Punkt“): fällt erst im Durchlauf mit wenigen Spielern auf.
 
+## Nachtrag: Flunkerbecher (Vibration und Bewegungssensor)
+- **`DeviceMotionEvent.requestPermission` ist kein Zeichen für iOS mehr**: Chromium hat die Funktion auch. Wer daraus „erst fragen“ ableitet, hört dort nie zu. Erst zuhören, den Erlaubnis-Knopf nur zeigen, wenn keine Messwerte kommen.
+- **iPhones vibrieren aus Webseiten nicht**, der Schalter-Trick ist seit iOS 26.5 zu. Jede Information, die nur im Brummen steckt, braucht einen stillen Ersatz (Blinken).
+- Mehrere Vibrationsquellen brauchen einen Vorrang: `navigator.vibrate` ersetzt das laufende Muster, ein Herzschlag bricht sonst das zählbare Brummen ab.
+- Geheimnisse prüfen heißt auch den Bildschirm prüfen: Der Hinweis „dein Würfel ist verflucht“ stand zuerst offen neben dem geschlossenen Becher. Im Frame-Test fällt das nicht auf, im Screenshot schon.
+
 ## Nachtrag: Replikator Paket 0 (Messungen mit `tools/runlength-replikator.mjs`, `tools/simulate.mjs --offline`)
 - **Laufdauer Replikator ist gesund, die Hypothese „Softcap drückt zu Mikro-Läufen“ stimmte nicht.** Der Materie-Ertrag wächst mit hohem Polynomgrad in der Laufzeit (~t^6–9, 8 Stufen),
   Blaupausen pro Sekunde steigen deshalb bis mindestens 20 min Laufdauer; 15–60-s-Läufe liegen bei < 1 % des Optimums. Weil die Blaupausen zusätzlich in die Produktion zurückfließen,
