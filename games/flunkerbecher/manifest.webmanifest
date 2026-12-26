@@ -1,0 +1,20 @@
+{
+  "id": "./?app=flunkerbecher",
+  "name": "Flunkerbecher",
+  "short_name": "Flunkerbecher",
+  "description": "Würfeln und bluffen, jeder mit seinem Handy. Schütteln wie einen Würfelbecher, heimlich nachsehen, frech bieten.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12352f",
+  "theme_color": "#12352f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

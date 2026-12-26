@@ -263,3 +263,9 @@ Probeversion: Aufbau und Erkundung mit Kopien des eigenen Geistes, Meldungen bra
 - `logic.js` (DOM-frei, `step(g)` = ein Jahr): `g.sys` = Wahrheit vor Ort, `g.known` = was im Hafen angekommen ist. Die Oberfläche und der Bot lesen nur `known`, `scan`, `hope` und `sys[0]`. Neue Meldungen immer über `report()`, neue Befehle über `sendOrder()`, damit der Funkweg gilt.
 - Texte nur in `data.js`, Zahlen nur in `tune.js`. Eigene Welt: keine Namen, Figuren oder Handlung aus Büchern.
 - Sim `node tools/sim-kimm.mjs [--seeds N] [--asks]`, Tests `tests/kimm.test.mjs` (Funkweg, Balance „Planen zählt“). Hub-Status `beta`.
+
+## Flunkerbecher (games/flunkerbecher, Spec: docs/flunkerbecher.md, Begriffe: GLOSSARY.md)
+Bluff-Würfelspiel, jeder am eigenen Handy über denselben Spielraum-Worker (`engine/party/`), mit Vibration. Kein `engine/kit`. Hub-Status `beta` bis zum ersten echten Spielabend.
+- `logic.js` (pure: `wuerfeln -> bieten -> aufdecken -> ende`), `views.js buildView` = einzige Stelle für Sichtbarkeit (fremde Würfel, Geflüstertes, Besitz des Fluchs nie vor dem Aufdecken), `host.js` Intents mit `ref` (`whisper` mit `round`), `tune.js` alle Zahlen.
+- `feel.js`: Vibrationen nur über `vib(pattern, prio)`; Flüstern hat immer Vorrang. Das Herzklopfen rechnet nur mit öffentlichen Zahlen. Geheimes gehört unter den Becher (`cup-dice`), nie in Text daneben.
+- Tests: `tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs`.
