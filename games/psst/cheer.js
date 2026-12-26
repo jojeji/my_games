@@ -3,7 +3,7 @@
 import { h } from '../../engine/ui/dom.js';
 import { confetti } from '../../engine/party/confetti.js';
 import { formatPoints } from './logic.js';
-import { JUBEL } from './views.js';
+import { JUBEL, TROST } from './views.js';
 
 /**
  * What changed in the running Zug between two views of a device: { kind:'plus'|'minus', text, label } or null.
@@ -50,13 +50,13 @@ export const rainCloud = () => h('p', { class: 'rain-cloud', 'aria-hidden': 'tru
 /** Long confetti in the colours of the winning team(s). */
 export const teamConfetti = (canvas, colors) => confetti(canvas, { ms: 5000, loop: true, colors: [...colors, ...colors, '#ffb02e', '#ffe27a', '#fff'] });
 
-/** Row of buttons: with what do I cheer? Exactly one is chosen. */
-export function jubelPicker(current, onPick) {
-  const btns = JUBEL.map((j) => h('button', { type: 'button', class: 'jubel-btn', 'aria-pressed': String(j.id === current), 'aria-label': j.name, text: j.icon, onClick: () => {
-    btns.forEach((b, i) => b.setAttribute('aria-pressed', String(JUBEL[i].id === j.id)));
+/** Row of buttons: what do I tap onto the displays? Exactly one of `kinds` (JUBEL or TROST) is chosen. */
+export function jubelPicker(kinds, current, onPick) {
+  const btns = kinds.map((j) => h('button', { type: 'button', class: 'jubel-btn', 'aria-pressed': String(j.id === current), 'aria-label': j.name, text: j.icon, onClick: () => {
+    btns.forEach((b, i) => b.setAttribute('aria-pressed', String(kinds[i].id === j.id)));
     onPick(j.id);
   } }));
-  return h('div', { class: 'jubel-pick', role: 'group', 'aria-label': 'Jubel aussuchen' }, btns);
+  return h('div', { class: 'jubel-pick', role: 'group', 'aria-label': 'Bild aussuchen' }, btns);
 }
 
 /** One Jubel at x, y (0..1 of the display). The layer lies on <body> and lets every tap through. */
@@ -67,7 +67,7 @@ export function clearJubel() {
   jubelLayer = null;
 }
 export function showJubel({ e, x, y }, color) {
-  const j = JUBEL.find((k) => k.id === e);
+  const j = [...JUBEL, ...TROST].find((k) => k.id === e);
   if (!j || !Number.isFinite(x) || !Number.isFinite(y)) return;
   if (!jubelLayer) document.body.append((jubelLayer = h('div', { class: 'jubel-layer', 'aria-hidden': 'true' })));
   while (jubelLayer.children.length >= JUBEL_MAX) jubelLayer.firstChild.remove();

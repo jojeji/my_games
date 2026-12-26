@@ -97,6 +97,7 @@ export function createNet({ transport, code, clientId, isHost = false, now = () 
     id: clientId,
     isHost,
     status: 'connecting', // connecting | online | reconnecting | offline | full | closed
+    takeover: false, // the room can hand a lost host's game to another device (welcome.v >= 3, see takeover.js)
     routing: null, // true = routing room, false = plain relay, null = not known yet
     hosted: null,
     hostPresent: null,
@@ -290,6 +291,7 @@ export function createNet({ transport, code, clientId, isHost = false, now = () 
     if (msg.t === 'welcome') {
       net.routing = true;
       net.hosted = !!msg.hosted;
+      net.takeover = msg.v >= 3;
       net.hostPresent = !!msg.hostPresent;
       if (typeof msg.id === 'string' && msg.id) net.id = msg.id;
       if (net.status !== 'online') {

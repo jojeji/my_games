@@ -2,7 +2,7 @@
 // The Room routes envelopes ({to?, t, ...}) between the devices (see routing.js); the game logic stays on the host device.
 // Hibernation API: the room sleeps between messages and costs nothing while idle (per-socket data lives in the attachment).
 import { DurableObject } from 'cloudflare:workers';
-import { MAX_SOCKETS, normalizeClientId, parseEnvelope, route, presence, hostGone, welcomeFrame, errorFrame } from './routing.js';
+import { MAX_SOCKETS, normalizeClientId, parseEnvelope, route, presence, hostGone, welcomeFrame, errorFrame, refuseClaim, grantFrame } from './routing.js';
 
 const ALLOWED_ORIGINS = ['https://jojeji.github.io', 'http://localhost:8765'];
 const CODE = /^[A-Z0-9]{4,8}$/;
@@ -31,6 +31,10 @@ const safeSend = (ws, data) => {
 };
 
 export class Room extends DurableObject {
+  // in memory only: guests ping every few seconds, so the room does not hibernate while somebody waits for the host
+  hostSeen = Date.now();
+  claimedAt = -Infinity;
+
   /** Every live socket as {id, host, ws} (the attachment survives hibernation). */
   peers() {
     return this.ctx.getWebSockets().map((ws) => ({ ...(ws.deserializeAttachment() || {}), ws })).filter((p) => p.id && !p.replaced);
@@ -78,16 +82,45 @@ export class Room extends DurableObject {
     if (!me || !me.id || me.replaced) return;
     const env = parseEnvelope(message);
     if (!env) return;
+    if (me.host) this.hostSeen = Date.now();
+    if (env.t === 'vault') {
+      if (!me.host) return;
+      if (env.snap) await this.ctx.storage.put('vault', env.snap);
+      else await this.ctx.storage.delete('vault');
+      return;
+    }
+    if (env.t === 'host-claim') return this.claim(ws, me, env);
     const peers = this.peers();
     const key = env.t === 'host-hello' ? (await this.ctx.storage.get('hostKey')) || null : null;
     const res = route(env, me.id, peers, key);
     if (res.becomeHost) {
       for (const p of peers) if (p.host && p.id !== me.id) p.ws.serializeAttachment({ id: p.id, host: false });
       ws.serializeAttachment({ id: me.id, host: true });
+      this.hostSeen = Date.now();
       await this.ctx.storage.put('hostKey', res.becomeHost.key);
       await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
     }
     this.deliver(res.deliver, peers);
+  }
+
+  /** A device wants to go on in place of a host that is gone (see routing.js). */
+  async claim(ws, me, env) {
+    const snap = await this.ctx.storage.get('vault');
+    const now = Date.now();
+    const old = this.peers().filter((p) => p.host && p.id !== me.id);
+    const code = refuseClaim(env, { hasVault: !!snap, hostPresent: me.host || old.length > 0, silentMs: now - this.hostSeen, sinceClaimMs: now - this.claimedAt });
+    if (code) return safeSend(ws, errorFrame(code));
+    this.claimedAt = now;
+    await this.ctx.storage.put('hostKey', env.hostKey);
+    for (const p of old) {
+      p.ws.serializeAttachment({ id: p.id, host: false, replaced: true });
+      try {
+        p.ws.close(4003, 'taken over');
+      } catch {
+        /* already closed */
+      }
+    }
+    safeSend(ws, grantFrame(snap));
   }
 
   async webSocketClose(ws, code) {

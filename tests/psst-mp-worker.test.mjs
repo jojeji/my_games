@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseEnvelope, route, presence, hostGone, normalizeClientId, MAX_BYTES, MAX_SOCKETS } from '../workers/psst-room/src/routing.js';
+import { parseEnvelope, route, presence, hostGone, normalizeClientId, MAX_BYTES, MAX_VAULT_BYTES, MAX_SOCKETS, refuseClaim, HOST_SILENT_MS, CLAIM_HOLD_MS } from '../workers/psst-room/src/routing.js';
 
 const peers = [
   { id: 'hostaaaaaa', host: true },
@@ -66,6 +66,22 @@ test('host-hello: first one becomes host, the same hostKey takes over again, ano
   assert.equal(body(r).code, 'host-taken');
   r = route({ t: 'host-hello', hostKey: 'x' }, 'guestbbbbbb', peers, null);
   assert.equal(body(r).code, 'bad-host-key');
+});
+
+test('host takeover: only the deposit may be big; a claim needs a deposit, a host that is gone or silent, and no other claim just before', () => {
+  const big = (t, n) => parseEnvelope(JSON.stringify({ t, to: 'host', snap: 'a'.repeat(n) }));
+  assert.ok(big('vault', MAX_BYTES * 2));
+  assert.equal(big('vault', MAX_VAULT_BYTES), null);
+  assert.equal(big('view', MAX_BYTES * 2), null);
+  assert.equal(parseEnvelope(JSON.stringify({ t: 'vault-grant', snap: {} })), null, 'only the room grants');
+  const env = { t: 'host-claim', hostKey: 'new-key-123456' };
+  const ok = { hasVault: true, hostPresent: false, silentMs: 0, sinceClaimMs: Infinity };
+  assert.equal(refuseClaim(env, ok), null);
+  assert.equal(refuseClaim(env, { ...ok, hostPresent: true, silentMs: HOST_SILENT_MS }), null, 'frozen host with an open socket');
+  assert.equal(refuseClaim(env, { ...ok, hostPresent: true, silentMs: HOST_SILENT_MS - 1 }), 'claim-refused');
+  assert.equal(refuseClaim(env, { ...ok, hasVault: false }), 'claim-refused');
+  assert.equal(refuseClaim(env, { ...ok, sinceClaimMs: CLAIM_HOLD_MS - 1 }), 'claim-refused');
+  assert.equal(refuseClaim({ t: 'host-claim' }, ok), 'bad-host-key');
 });
 
 test('presence: join/leave go to the host only; host-gone to all others', () => {

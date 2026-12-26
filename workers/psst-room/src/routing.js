@@ -2,12 +2,20 @@
 //
 // Envelope (JSON text frame):  { to?: "<clientId>" | "host" | "all", t: "<type>", ...payload }
 // The room overwrites `from` with the sender's client id. Default target = all other sockets.
-// Reserved types (welcome, peer-join, peer-leave, host-gone, error) are created by the room only; client frames with these types are dropped.
+// Reserved types (welcome, peer-join, peer-leave, host-gone, vault-grant, error) are created by the room only; client frames with these types are dropped.
 // Card secrecy is the client's job: cards are only ever sent with `to` = a concrete client id.
+//
+// Host takeover (welcome.v >= 3): the host deposits its state with {to:"host", t:"vault", snap} (null = clear); the room keeps it and forwards it to nobody.
+// When the host is gone (no socket, or silent for HOST_SILENT_MS) a device may send {to:"host", t:"host-claim", hostKey}: the first one gets
+// {t:"vault-grant", snap}, its hostKey replaces the old one (the old host is refused with `host-taken` when it comes back), later ones get `claim-refused`.
+// (`to:"host"` so that an older room without these types drops the deposit instead of broadcasting it.)
 
 export const MAX_SOCKETS = 20;
 export const MAX_BYTES = 16 * 1024;
-export const RESERVED_TYPES = new Set(['welcome', 'peer-join', 'peer-leave', 'host-gone', 'error']);
+export const MAX_VAULT_BYTES = 96 * 1024;
+export const HOST_SILENT_MS = 8000; // a live host answers the pings of the others every few seconds
+export const CLAIM_HOLD_MS = 8000; // after a grant: time for the new host to come up before the next claim
+export const RESERVED_TYPES = new Set(['welcome', 'peer-join', 'peer-leave', 'host-gone', 'vault-grant', 'error']);
 export const CLIENT_ID = /^[A-Za-z0-9]{6,24}$/;
 export const HOST_KEY = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -30,7 +38,9 @@ const byteLength = (s) => {
 
 /** Parse a raw frame. Returns the envelope object or null (not a string, too big, not JSON, no string `t`, reserved type). */
 export function parseEnvelope(raw) {
-  if (typeof raw !== 'string' || byteLength(raw) > MAX_BYTES) return null;
+  if (typeof raw !== 'string') return null;
+  const size = byteLength(raw);
+  if (size > MAX_VAULT_BYTES) return null;
   let env;
   try {
     env = JSON.parse(raw);
@@ -39,6 +49,7 @@ export function parseEnvelope(raw) {
   }
   if (!env || typeof env !== 'object' || Array.isArray(env)) return null;
   if (typeof env.t !== 'string' || !env.t || env.t.length > 40 || RESERVED_TYPES.has(env.t)) return null;
+  if (size > MAX_BYTES && env.t !== 'vault') return null;
   if (env.to !== undefined && typeof env.to !== 'string') return null;
   return env;
 }
@@ -82,6 +93,14 @@ export function route(env, senderId, peers, storedHostKey = null) {
   return { deliver };
 }
 
+/** May this device take over as host? null = yes, else the error code. */
+export function refuseClaim(env, { hasVault, hostPresent, silentMs, sinceClaimMs }) {
+  if (typeof env.hostKey !== 'string' || !HOST_KEY.test(env.hostKey)) return 'bad-host-key';
+  if (!hasVault || sinceClaimMs < CLAIM_HOLD_MS || (hostPresent && silentMs < HOST_SILENT_MS)) return 'claim-refused';
+  return null;
+}
+export const grantFrame = (snap) => frame({ t: 'vault-grant', snap });
+
 /** Presence notes for the host (peer-join / peer-leave), `id` = the socket that came or went. */
 export function presence(kind, id, peers) {
   const host = peers.find((p) => p.host && p.id !== id);
@@ -94,5 +113,5 @@ export function hostGone(id, peers) {
   return peers.filter((p) => p.id !== id).map((p) => ({ id: p.id, data }));
 }
 
-export const welcomeFrame = (id, { hosted, hostPresent, count }) => frame({ t: 'welcome', id, v: 2, hosted, hostPresent, count });
+export const welcomeFrame = (id, { hosted, hostPresent, count }) => frame({ t: 'welcome', id, v: 3, hosted, hostPresent, count });
 export const errorFrame = (code) => frame({ t: 'error', code });

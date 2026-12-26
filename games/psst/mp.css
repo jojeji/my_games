@@ -174,7 +174,7 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 @keyframes flash-out { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes flash-pop { from { transform: scale(0.4); } 65% { transform: scale(1.12); } }
 
-/* ---------- Jubel: winners tap, all other devices show it at the same spot ---------- */
+/* ---------- Jubel / Trost: winners and losers tap, all other devices show it at the same spot ---------- */
 .jubel-pick { display: flex; gap: 6px; justify-content: center; }
 .jubel-btn { width: 48px; height: 48px; padding: 0; border-radius: 14px; border: 3px solid transparent; background: var(--paper); font-size: 26px; line-height: 1; }
 .jubel-btn[aria-pressed='true'] { border-color: var(--tc); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2); }
@@ -195,3 +195,4 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 @keyframes jubel-fly { from { transform: none; } }
 .finale:has(.jubel-pick) .trophy { font-size: 52px; }
 .finale:has(.jubel-pick) .ho-main { gap: 8px; }
+.finale:has(.jubel-pick) .rain-cloud { zoom: 0.65; }

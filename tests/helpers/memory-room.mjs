@@ -1,10 +1,13 @@
 // In-memory stand-in for the psst-room worker: same pure routing code as the real worker, no network.
 // `legacy: true` behaves like the first relay-only deployment (plain broadcast, no welcome frame).
-import { MAX_SOCKETS, normalizeClientId, parseEnvelope, route, presence, hostGone, welcomeFrame, errorFrame } from '../../workers/psst-room/src/routing.js';
+import { MAX_SOCKETS, normalizeClientId, parseEnvelope, route, presence, hostGone, welcomeFrame, errorFrame, refuseClaim, grantFrame } from '../../workers/psst-room/src/routing.js';
 
-export function createMemoryRoom({ legacy = false, delay = 0 } = {}) {
+export function createMemoryRoom({ legacy = false, delay = 0, silentMs = null } = {}) {
   const socks = new Set(); // {id, host, deliver(text), closeWith(code), dead}
   let hostKey = null;
+  let vault = null;
+  let hostSeen = Date.now();
+  let claimedAt = -Infinity;
   const later = (fn) => (delay ? setTimeout(fn, delay) : setImmediate(fn));
   const peers = () => [...socks].filter((s) => !s.replaced).map((s) => ({ id: s.id, host: s.host, s }));
   const push = (list) => {
@@ -14,7 +17,28 @@ export function createMemoryRoom({ legacy = false, delay = 0 } = {}) {
     }
   };
 
+  function claim(s, env) {
+    const now = Date.now();
+    const old = [...socks].filter((o) => o.host && o !== s);
+    // `silentMs`: how long this room waits for a silent host (scaled to the real limit, tests have no 8 s)
+    const silent = now - hostSeen;
+    const code = refuseClaim(env, { hasVault: !!vault, hostPresent: s.host || old.length > 0, silentMs: silentMs === null ? silent : silent >= silentMs ? Infinity : 0, sinceClaimMs: now - claimedAt });
+    if (code) return later(() => s.deliver(errorFrame(code)));
+    claimedAt = now;
+    hostKey = env.hostKey;
+    for (const o of old) {
+      o.host = false;
+      o.replaced = true;
+      socks.delete(o);
+      if (!o.dead) later(() => o.closeWith(4003));
+    }
+    later(() => s.deliver(grantFrame(vault)));
+  }
+
   const room = {
+    get vault() {
+      return vault;
+    },
     log: [], // every frame that reached a socket: {to, text}
     get sockets() {
       return peers().length;
@@ -85,10 +109,17 @@ export function createMemoryRoom({ legacy = false, delay = 0 } = {}) {
                 }
                 const env = parseEnvelope(text);
                 if (!env) return;
+                if (s.host) hostSeen = Date.now();
+                if (env.t === 'vault') {
+                  if (s.host) vault = env.snap ? JSON.parse(JSON.stringify(env.snap)) : null;
+                  return;
+                }
+                if (env.t === 'host-claim') return claim(s, env);
                 const res = route(env, s.id, peers(), env.t === 'host-hello' ? hostKey : null);
                 if (res.becomeHost) {
                   for (const o of socks) o.host = false;
                   s.host = true;
+                  hostSeen = Date.now();
                   hostKey = res.becomeHost.key;
                 }
                 push(res.deliver);

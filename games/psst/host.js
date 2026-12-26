@@ -6,11 +6,11 @@
 //   view {epoch, seq, view}      the device's current screen model (views.js)
 //   info {teams, running, rejoin, full}   answer to `info`
 //   rejected {reason}            full | running | name | kicked | wrong-game
-//   jubel {by, unit, e, x, y}   a winner tapped the final screen (to all; `by` = sender's client id); x, y = 0..1 of the display
+//   jubel {by, unit, e, x, y}   somebody tapped the final screen: winners a Jubel, losers a Trost (to all; `by` = sender's client id); x, y = 0..1 of the display
 //   pong / host-hello / room-closed
 // Messages devices -> host: join {name, team, kind}, info, leave, resync, ping, and the game intents
 //   bereit, richtig, ueberspringen, buzzer, buzzer-bestaetigen, einspruch-weiter, einspruch-neu, pause, fortsetzen,
-//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only), jubel {e, x, y} (winners, Spielende).
+//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only), jubel {e, x, y} (Spielende; winners and losers have their own pictures).
 // Geteilte Handys (settings.shared, only in Teams): a device stands for its team, so a team needs just one. `hier-erklaeren {ref: name of the current
 //   Erklärer device}` lets another device of the explaining team take the Zug before it starts.
 // Jeder gegen jeden: `richtig` carries `guesser` (name of the Rater who guessed it; optional with exactly one Rater) and `korrektur` may name
@@ -18,7 +18,7 @@
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
 // (buzzer-bestaetigen, einspruch-*). The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
 import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings, OPEN } from './logic.js';
-import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, JUBEL } from './views.js';
+import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, tapKinds } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
 export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games share the room server; a join without `game` is an older Psst! client
@@ -26,10 +26,18 @@ export const MAX_NAME = 16;
 const OFFLINE_MS = 12000; // no sign of life (ping) from a device for this long -> shown as offline
 const ERKLAERER_GRACE_MS = 8000; // the Erklärer's device is gone for this long -> the Zug is paused
 const JUBEL_MS = 60; // shortest gap between two Jubel of one device
+const MAX_PLAYED = 300; // the last drawn cards go along when another device takes over
 const RESULTS = ['richtig', 'uebersprungen', 'buzzer'];
 
 export const cleanName = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 const sameName = (a, b) => a.toLocaleLowerCase('de') === b.toLocaleLowerCase('de');
+
+/** The state a lost host left with the room, rewritten for the device `id` that goes on as Gastgeber. null = `id` does not play in it. */
+export function adoptSnapshot(snap, id) {
+  const me = snap && Array.isArray(snap.players) && snap.players.find((p) => p.id === id);
+  if (!me || me.kind !== 'player' || !snap.game) return null;
+  return { ...snap, hostId: id, players: snap.players.map((p) => ({ ...p, isHost: p.id === id })) };
+}
 
 /**
  * @param {object} deps
@@ -41,7 +49,7 @@ export function createHostSession(deps) {
   const now = deps.now || (() => Date.now());
   const rng = deps.rng || Math.random;
   const hostId = deps.hostId || net.id;
-  const epoch = now();
+  let epoch = now(); // devices only accept views of the newest epoch, so it has to grow with every new host session
   let seq = 0;
   let lastSweep = 0;
   const lastJubel = {}; // per device: time of the last Jubel (a stream of taps must not flood the room)
@@ -121,7 +129,18 @@ export function createHostSession(deps) {
       if (P && P.connected && id !== hostId) sendView(id);
     }
   }
+  /** Leave the running game with the room, so another device can go on when this one is gone (takeover.js). */
+  let deposited = false;
+  function deposit() {
+    if (!net.takeover) return;
+    const playing = S.phase === 'game' && !S.closed;
+    if (!playing && !deposited) return;
+    deposited = playing;
+    const { hostKey, ...snap } = playing ? host.snapshot() : {};
+    send({ to: 'host', t: 'vault', snap: playing ? { ...snap, played: [...S.game.deck.played].slice(-MAX_PLAYED) } : null });
+  }
   function persist() {
+    deposit();
     if (storage && !S.closed) {
       try {
         storage.save(host.snapshot());
@@ -343,7 +362,7 @@ export function createHostSession(deps) {
           g.beenden();
           return true;
         case 'jubel': {
-          if (g.phase !== 'ende' || outcomeOf(S, from) !== 'win' || !JUBEL.some((j) => j.id === m.e)) return false;
+          if (g.phase !== 'ende' || !tapKinds(outcomeOf(S, from)).some((j) => j.id === m.e)) return false;
           if (![m.x, m.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1) || now() - (lastJubel[from] ?? -Infinity) < JUBEL_MS) return false;
           lastJubel[from] = now();
           const msg = { t: 'jubel', by: from, unit: isFfa(g) ? g.teams.findIndex((t) => t.players[0] === P.name) : P.team, e: m.e, x: m.x, y: m.y };
@@ -569,6 +588,7 @@ export function createHostSession(deps) {
   function endRoom() {
     send({ t: 'room-closed' });
     S.closed = true;
+    deposit(); // clears it
     if (storage) storage.clear();
     if (onUpdate) onUpdate(host);
     setTimeout(() => net.close(), 50);
@@ -600,6 +620,11 @@ export function createHostSession(deps) {
     if (dirty) changed();
   }
 
+  /** This device was frozen (app in the background) since `at`: everybody's taps got lost meanwhile, so the running Zug goes on from there, paused. */
+  function thaw(at) {
+    if (S.game && S.phase === 'game' && !restoring) S.game.pausieren(at);
+  }
+
   /* ---------- persistence ---------- */
 
   function snapshot() {
@@ -608,6 +633,7 @@ export function createHostSession(deps) {
       code: S.code,
       hostKey: deps.hostKey,
       hostId,
+      epoch,
       savedAt: now(),
       phase: S.phase,
       teams: S.teams,
@@ -636,6 +662,7 @@ export function createHostSession(deps) {
     if (net.status === 'online') announce(); // devices that tried to join meanwhile were ignored: call them back
   }
   async function loadSnapshot(snap) {
+    epoch = Math.max(epoch, (snap.epoch || 0) + 1); // the clock of the previous host may be ahead
     S.phase = snap.phase;
     S.teams = snap.teams;
     S.players = {};
@@ -653,6 +680,7 @@ export function createHostSession(deps) {
     S.game = null;
     if (snap.game) {
       const deck = await deckFactory(S.packIds);
+      if (snap.played) deck.markPlayed(snap.played);
       S.game = restoreGame(snap.game, { deck, now, onChange: changed, onEvent: null });
     }
     if (onUpdate) onUpdate(host);
@@ -663,6 +691,7 @@ export function createHostSession(deps) {
   function announce() {
     if (restoring) return; // restore() announces when it is done
     send({ t: 'host-hello', hostKey: deps.hostKey });
+    deposit(); // the last change may have happened while we were offline
     pushAll();
   }
   const offs = [
@@ -678,7 +707,9 @@ export function createHostSession(deps) {
     id: hostId,
     code: S.code,
     net,
-    epoch,
+    get epoch() {
+      return epoch;
+    },
     lobby,
     check,
     startGame,
@@ -687,6 +718,7 @@ export function createHostSession(deps) {
     substitute,
     endRoom,
     tick,
+    thaw,
     snapshot,
     restore,
     handle,

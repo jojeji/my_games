@@ -124,6 +124,11 @@ und Offline-Zusammenfassung sind Kernfeatures, keine Extras. Idle-Pacing (z. B. 
 - **Playwright**: `text=Raum erstellen` trifft auch die Überschrift „Neuen Raum erstellen“ (Teilstring). Für Buttons `getByRole('button', {name, exact:true})` nehmen.
 
 
+## Nachtrag: Psst! Gastgeber minimiert die App
+- Eine Webseite kann nicht verhindern, dass das Handy sie im Hintergrund einfriert (iPhone nach Sekunden, Android nach Minuten). Lösung: Zustand im Raum hinterlegen, ein anderes Gerät macht weiter (`engine/party/takeover.js`).
+- **Einfrieren testen**: CDP `Page.setWebLifecycleState: frozen` hielt die Seite headless nicht an (Pings wurden weiter beantwortet). `SIGSTOP`/`SIGCONT` auf den Renderer-Prozess eines eigenen Browsers bildet es echt nach: Socket offen, keine Antwort.
+- Gemessen (lokaler Worker): Übernahme 18 s nach dem Einfrieren (11 s bis die Stille auffällt + 5-6,5 s Karenz); schließt der Socket, entfallen die 11 s.
+
 ## Nachtrag: Psst! Jeder gegen jeden und Teamgrößen
 - **Ein Team mit einem Spieler ist kein Team**: Wenn es erklärt, rät niemand. Die Lobby warnte vorher nur; jetzt ist „jedes Team ≥ 2“ eine harte Regel (`host.check()`), bei genau 3 Spielern bietet die Lobby „Jeder gegen jeden“ an. Spieler ohne Team zählen als verfügbar (werden beim Start auf die kleinsten Teams verteilt), die Prüfung simuliert diese Verteilung.
 - **Wächter-Rotation fair und ohne Zusatzzustand**: Wächter = Spieler `1 + (Runde mod (n−1))` Plätze nach dem Erklärer. Pro Runde ist jeder genau einmal Wächter, nie der Erklärer, und nach n−1 Runden kam jedes Paar (Erklärer, Wächter) genau einmal dran (Test für n = 3..6).
