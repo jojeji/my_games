@@ -18,6 +18,8 @@ export const TUNE = {
   whisper: { onMs: 170, offMs: 300 },
   // Herzklopfen: ab einer Chance unter `from` schlägt es, von minBpm bis maxBpm (Chance 0)
   heart: { from: 0.5, minBpm: 60, maxBpm: 150, vibrateMs: 7000 },
+  // So viele richtige Tipps bringen einen Geist (einmal pro Spiel) mit `dice` Würfeln zurück; in großen Runden bleibt mehr Zeit, deshalb mehr (Messung: docs)
+  ghost: { need: 2, needBig: 3, bigFrom: 6, dice: 1, booMs: 1100 },
   curseMs: 1300, // Pause beim Aufdecken, in der der verfluchte Würfel umspringt
   reveal: { drumMs: 1900, firstMs: 420, stepMs: 330, minStepMs: 130, countMaxMs: 3600, verdictMs: 550 },
 };

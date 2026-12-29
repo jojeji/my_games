@@ -183,3 +183,57 @@ test('Ansicht bleibt mit 12 Spielern und 6 Würfeln weit unter der Grenze des Wo
   g.doubt(g.state.turn);
   assert.ok(JSON.stringify(buildView(S, 'i1')).length < 8000);
 });
+
+test('Geister über den Draht: der Tipp bleibt bis zum Aufdecken geheim, der Schreck erreicht nur ein Handy, fremde Würfel nie', async () => {
+  const H = await started();
+  const { host, guests, room } = H;
+  const G = host.S.game.state;
+  const anna = G.players.find((p) => p.name === 'Anna');
+  anna.dice = 0;
+  anna.place = 4;
+  if (G.starter === 'Anna') G.starter = G.turn = 'Ben';
+  if (G.curse.name === 'Anna') G.curse = { name: 'Ben', i: 0 };
+  const from = room.log.length;
+  rollAll(H);
+  assert.equal(act(H, 'Ben', 'spook', { name: 'Cleo' }), false, 'wer Würfel hat, spukt nicht');
+  assert.equal(act(H, 'TV', 'spook', { name: 'Cleo' }), false);
+  assert.equal(act(H, 'Anna', 'tip', { truth: true }), false, 'noch kein Gebot');
+  assert.equal(act(H, 'Anna', 'spook', { name: 'Ben' }), true);
+  act(H, G.turn, 'bid', { n: 2, f: 5 });
+  assert.equal(act(H, 'Anna', 'tip', { truth: true, round: G.round - 1 }), false, 'alte Runde');
+  assert.equal(act(H, 'Anna', 'tip', { truth: true }), true);
+  assert.equal(act(H, 'Anna', 'bid', { n: 3, f: 5 }), false);
+  await until(() => guests.Cleo.client.view.players.find((p) => p.name === 'Anna').tipped, 1000, 'Tipp gemeldet');
+  assert.equal(guests.Anna.client.view.role, 'geist');
+  assert.equal(guests.Anna.client.view.ghost.tip, true);
+  assert.deepEqual(guests.Ben.client.view.boo, { n: 1, by: 'Anna' });
+  for (const { view: v } of room.log.slice(from).map((f) => JSON.parse(f.text)).filter((m) => m.t === 'view')) {
+    assert.equal(v.hands, undefined);
+    assert.equal(v.tips, undefined);
+    if (v.you.name !== 'Anna') assert.equal(v.ghost, undefined);
+    else assert.equal(v.hand, null);
+    if (v.you.name !== 'Ben') assert.equal(v.boo, undefined);
+  }
+  assert.equal(act(H, G.turn, 'spot'), true);
+  await until(() => guests.TV.client.view.phase === 'aufdecken', 1000, 'aufdecken');
+  assert.equal(guests.TV.client.view.result.tips[0].name, 'Anna');
+  assert.equal(guests.TV.client.view.result.spot, true);
+});
+
+test('Spielstand von vor den Geistern lädt weiter', async () => {
+  const { restoreGame } = await import('../games/flunkerbecher/logic.js');
+  const { createGame } = await import('../games/flunkerbecher/logic.js');
+  const old = JSON.parse(JSON.stringify(createGame({ players: ['Anna', 'Ben'], seed: 3 }).state));
+  delete old.tips;
+  delete old.spooks;
+  delete old.settings.spot;
+  delete old.settings.ghosts;
+  const g = restoreGame(old, {});
+  g.roll('Anna');
+  g.roll('Ben');
+  g.bid(g.state.turn, { n: 1, f: 2 });
+  assert.throws(() => g.spot(g.state.turn));
+  g.doubt(g.state.turn);
+  g.next();
+  assert.equal(g.phase, 'wuerfeln');
+});

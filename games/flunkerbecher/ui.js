@@ -431,7 +431,9 @@ export function mountApp({ root, store, feel, wake }) {
     section('Zutaten',
       switchRow('👂 Flüsterwürfel', 'Einmal pro Runde brummt dir dein Handy einen fremden Würfel zu.', s.whisper, (v) => set('whisper', v)),
       switchRow('♥ Herzklopfen', 'Je unwahrscheinlicher das Gebot, desto schneller pochen alle Handys.', s.heart, (v) => set('heart', v)),
-      switchRow('🟣 Verfluchter Würfel', 'Ein Würfel springt beim Aufdecken auf eine andere Zahl um. Nur wer ihn hat, weiß es.', s.curse, (v) => set('curse', v)))];
+      switchRow('🟣 Verfluchter Würfel', 'Ein Würfel springt beim Aufdecken auf eine andere Zahl um. Nur wer ihn hat, weiß es.', s.curse, (v) => set('curse', v)),
+      switchRow('🎯 Punktlandung', '„Stimmt genau!“ bringt einen Würfel zurück, wenn es wirklich genau stimmt. Sonst kostet es einen.', s.spot, (v) => set('spot', v)),
+      switchRow('👻 Geister', 'Wer raus ist, spukt weiter: tippen, erschrecken und vielleicht zurückkommen.', s.ghosts, (v) => set('ghosts', v)))];
   }
 
   function hostLobby() {
@@ -479,7 +481,7 @@ export function mountApp({ root, store, feel, wake }) {
 
   const wuerfel = (n) => `${n} Würfel pro Person`;
   function settingsSummary(s) {
-    return [wuerfel(s.dice), s.joker ? 'Joker' : 'ohne Joker', s.loss === 'abstand' ? 'Verlust nach Abstand' : null, s.whisper ? 'Flüsterwürfel' : null, s.heart ? 'Herzklopfen' : null, s.curse ? 'Verfluchter Würfel' : null].filter(Boolean).join(' · ');
+    return [wuerfel(s.dice), s.joker ? 'Joker' : 'ohne Joker', s.loss === 'abstand' ? 'Verlust nach Abstand' : null, s.whisper ? 'Flüsterwürfel' : null, s.heart ? 'Herzklopfen' : null, s.curse ? 'Verfluchter Würfel' : null, s.spot ? 'Punktlandung' : null, s.ghosts ? 'Geister' : null].filter(Boolean).join(' · ');
   }
 
   function guestLobby(v) {

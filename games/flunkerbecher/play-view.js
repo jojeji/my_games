@@ -39,11 +39,11 @@ export function createPlayView(ctx) {
         sig = s;
         el.replaceChildren(...v.players.map((p) => {
           const turn = v.turn === p.name;
-          const mark = v.phase === 'wuerfeln' && p.dice ? (p.rolled ? '✓' : '…') : p.whispered ? '👂' : '';
-          return h('li', { class: (turn ? 'turn ' : '') + (p.dice ? '' : 'out ') + (p.connected ? '' : 'off'), style: { '--pc': p.color } },
+          const mark = v.phase === 'wuerfeln' && p.dice ? (p.rolled ? '✓' : '…') : p.whispered ? '👂' : p.tipped ? '✓' : '';
+          return h('li', { class: (turn ? 'turn ' : '') + (p.dice ? '' : p.ghost ? 'ghost ' : 'out ') + (p.connected ? '' : 'off'), style: { '--pc': p.color } },
             h('span', { class: 'nm', text: p.me ? 'Du' : p.name }),
-            h('span', { class: 'mark', text: mark, title: mark === '👂' ? 'hat gelauscht' : '' }),
-            h('span', { class: 'cnt', 'aria-label': p.dice ? wuerfel(p.dice) : 'ausgeschieden' }, p.dice ? Array.from({ length: p.dice }, () => h('i')) : 'raus'));
+            h('span', { class: 'mark', text: mark, title: mark === '👂' ? 'hat gelauscht' : p.tipped ? 'hat getippt' : '' }),
+            h('span', { class: 'cnt', 'aria-label': p.dice ? wuerfel(p.dice) : p.ghost ? 'Geist' : 'ausgeschieden' }, p.dice ? Array.from({ length: p.dice }, () => h('i')) : p.ghost ? '👻' : 'raus'));
         }));
       },
     };
@@ -113,6 +113,7 @@ export function createPlayView(ctx) {
 
   function roundScreen(v0, session) {
     const spieler = v0.role === 'spieler';
+    const geist = v0.role === 'geist';
     const hdr = header();
     const strip = playerStrip();
     const head = h('h2', { class: 'instr' });
@@ -122,8 +123,9 @@ export function createPlayView(ctx) {
     const C = spieler ? cup() : null;
     const askBtn = h('button', { class: 'btn', type: 'button', text: 'Schütteln und Ankippen erlauben', onClick: () => { fb.unlock(); motion.ask(); } });
     const secret = h('div', { class: 'secret' });
+    const boo = h('div', { class: 'boo', role: 'status', hidden: true });
     const foot = h('footer', { class: 'actionbar' });
-    const el = h('main', { class: 'view play' }, hdr.el, h('div', { class: 'scroll' }, strip.el, h('div', { class: 'stage' }, head, bidBox, C && C.el, sub, askBtn, secret)), foot);
+    const el = h('main', { class: 'view play' + (v0.settings.spot ? ' tight' : '') }, hdr.el, h('div', { class: 'scroll' }, strip.el, h('div', { class: 'stage' }, head, bidBox, C && C.el, sub, askBtn, secret)), foot, boo);
     const shake = createShake();
     const tilt = createTilt();
     let dead = false;
@@ -138,6 +140,8 @@ export function createPlayView(ctx) {
     let secretSig = '';
     let bidSig = '';
     let pick = null; // gewähltes Gebot
+    let booN = v0.boo ? v0.boo.n : 0; // nach einem Neuladen nicht noch einmal erschrecken
+    let booT = null;
 
     /* Schütteln */
     const canRoll = () => spieler && !dead && !rolled && session.view.phase === 'wuerfeln' && !session.view.hand;
@@ -237,6 +241,48 @@ export function createPlayView(ctx) {
       heard = v.whisper;
     }
 
+    /* Geister */
+    function updGhost(v) {
+      const G = v.ghost;
+      const on = v.phase === 'bieten';
+      const targets = v.players.filter((p) => p.dice);
+      const sig = JSON.stringify([on, G, !!v.bid, targets.map((p) => p.name)]);
+      if (sig === secretSig) return;
+      secretSig = sig;
+      const once = (t, extra) => (e) => {
+        fb.unlock();
+        const b = e.currentTarget;
+        b.disabled = true;
+        setTimeout(() => (b.disabled = false), 2500);
+        session.act(t, { round: v.round, ...extra });
+      };
+      const left = G.need - G.right;
+      const score = G.returned
+        ? 'Du warst schon einmal zurück. Deine Tipps zählen noch für die Auszeichnung.'
+        : left > 0 ? `Noch ${left} ${left === 1 ? 'richtiger Tipp' : 'richtige Tipps'}, dann kommst du mit einem Würfel zurück.` : 'Du kommst in der nächsten Runde zurück!';
+      secret.replaceChildren(...[
+        h('div', { class: 'ghost-score' }, G.returned ? null : h('span', { class: 'pts', 'aria-hidden': 'true' }, Array.from({ length: G.need }, (_, i) => h('i', { class: i < G.right ? 'on' : '' }))), h('small', { text: score })),
+        on && h('div', { class: 'ghost-box' }, h('b', { text: 'Dein Tipp' }),
+          G.tip === null
+            ? [h('small', { text: 'Stimmt das Gebot, bei dem aufgedeckt wird? Ein Tipp pro Runde. Wartest du zu lange, ist es zu spät.' }),
+              v.bid ? h('div', { class: 'row2' }, h('button', { class: 'btn', type: 'button', text: 'Geflunkert', onClick: once('tip', { truth: false }) }), h('button', { class: 'btn', type: 'button', text: 'Stimmt', onClick: once('tip', { truth: true }) })) : h('small', { text: 'Gleich nach dem ersten Gebot.' })]
+            : h('small', { text: G.tip ? 'Das letzte Gebot stimmt.' : 'Das letzte Gebot ist geflunkert.' })),
+        on && h('div', { class: 'ghost-box' }, h('b', { text: 'Jemanden erschrecken' }),
+          G.spooked
+            ? h('small', { text: `Buh! ${G.spooked} hat sich hoffentlich erschreckt.` })
+            : h('div', { class: 'targets' }, targets.map((p) => h('button', { class: 'btn small', type: 'button', style: { '--pc': p.color }, text: p.name, onClick: once('spook', { name: p.name }) })))),
+      ].filter(Boolean));
+    }
+    function updBoo(v) {
+      if (!v.boo || v.boo.n <= booN) return;
+      booN = v.boo.n;
+      boo.replaceChildren(h('span', { 'aria-hidden': 'true', text: '👻' }), h('b', { text: `Buh! ${v.boo.by} spukt.` }));
+      boo.hidden = false;
+      fb.boo();
+      clearTimeout(booT);
+      booT = setTimeout(() => (boo.hidden = true), TUNE.ghost.booMs);
+    }
+
     /* Gebot */
     function updBid(v) {
       const sig = JSON.stringify([v.bid, v.bids]);
@@ -262,9 +308,12 @@ export function createPlayView(ctx) {
       });
       const go = h('button', { class: 'btn btn-primary btn-xl', type: 'button', onClick: () => { fb.unlock(); lock(); session.act('bid', { ref: v.ref, ...pick }); } });
       const no = v.bid ? h('button', { class: 'btn btn-danger btn-xl', type: 'button', text: 'Geflunkert!', onClick: () => { fb.unlock(); lock(); session.act('doubt', { ref: v.ref }); } }) : null;
+      const exact = v.bid && v.settings.spot ? h('button', { class: 'btn btn-exact btn-xl', type: 'button', text: 'Stimmt genau!', onClick: () => { fb.unlock(); lock(); session.act('spot', { ref: v.ref }); } }) : null;
+      const all = [go, no, exact];
+      const calls = exact ? h('div', { class: 'row2' }, no, exact) : no;
       const lock = () => {
-        [go, no].forEach((b) => b && (b.disabled = true));
-        setTimeout(() => [go, no].forEach((b) => b && (b.disabled = false)), 2000);
+        all.forEach((b) => b && (b.disabled = true));
+        setTimeout(() => all.forEach((b) => b && (b.disabled = false)), 2000);
       };
       const minN = low ? low.n : 0;
       const step = (d) => {
@@ -287,9 +336,9 @@ export function createPlayView(ctx) {
         }
         txt(go, `${pick.n} × ${faceName(pick.f, pick.n)} bieten`);
       }
-      if (!low) return [h('p', { class: 'hint center', text: 'Höher geht es nicht mehr.' }), no];
+      if (!low) return [h('p', { class: 'hint center', text: 'Höher geht es nicht mehr.' }), calls];
       sync();
-      return [h('div', { class: 'picker' }, h('div', { class: 'stepper' }, less, num, more), h('div', { class: 'faces' }, fs.map((x) => x.b))), h('div', { class: no ? 'row2' : '' }, no, go)];
+      return [h('div', { class: 'picker' }, h('div', { class: 'stepper' }, less, num, more), h('div', { class: 'faces' }, fs.map((x) => x.b))), ...(exact ? [calls, go] : [h('div', { class: no ? 'row2' : '' }, no, go)])];
     }
     function updFoot(v) {
       const mine = spieler && v.phase === 'bieten' && v.turn === v.you.name;
@@ -313,17 +362,19 @@ export function createPlayView(ctx) {
           txt(head, 'Schüttle deinen Becher!');
           txt(sub, motion.state === 'wait' || motion.state === 'on' ? 'Handy schütteln und dann ruhig hinlegen. Oder den Becher gedrückt halten und loslassen.' : 'Den Becher gedrückt halten, dann loslassen.');
         } else {
-          txt(head, spieler ? 'Sieh heimlich nach' : 'Es wird gewürfelt');
+          txt(head, spieler ? 'Sieh heimlich nach' : geist ? 'Du bist ein Geist 👻' : 'Es wird gewürfelt');
           txt(sub, (spieler ? peekHint() + ' ' : '') + (open.length ? `Warten auf ${open.join(', ')}.` : ''));
         }
       } else {
-        txt(head, mine ? (v.bid ? 'Höher bieten oder anzweifeln?' : 'Du fängst an: dein Gebot') : `${v.turn} ist dran`);
+        txt(head, mine ? (v.bid ? (v.settings.spot ? 'Bieten oder aufdecken?' : 'Höher bieten oder anzweifeln?') : 'Du fängst an: dein Gebot') : `${v.turn} ist dran`);
         txt(sub, spieler ? peekHint() : v.role === 'zuschauer' ? 'Du schaust zu.' : '');
       }
       setHidden(askBtn, !(spieler && motion.state === 'ask'));
       if (C) C.setHand(v.hand, v.curse);
       updBid(v);
-      updSecret(v);
+      if (geist) updGhost(v);
+      else updSecret(v);
+      updBoo(v);
       updFoot(v);
       setCls(el, 'mine', mine);
       if (v.phase === 'bieten' && v.ref !== lastRef) {
@@ -346,6 +397,7 @@ export function createPlayView(ctx) {
         clearInterval(holdIv);
         clearTimeout(beatT);
         clearTimeout(blinkT);
+        clearTimeout(booT);
         fb.stop();
       },
     };
@@ -358,7 +410,7 @@ export function createPlayView(ctx) {
     const J = v0.settings.joker;
     const T = TUNE.reveal;
     const hdr = header();
-    const head = h('h2', { class: 'instr', text: R.doubter === v0.you.name ? 'Du glaubst es nicht!' : `${R.doubter} glaubt es nicht!` });
+    const head = h('h2', { class: 'instr', text: R.spot ? `${R.doubter === v0.you.name ? 'Du sagst' : R.doubter + ' sagt'}: Stimmt genau!` : R.doubter === v0.you.name ? 'Du glaubst es nicht!' : `${R.doubter} glaubt es nicht!` });
     const counter = h('b', { class: 'counter', text: '?' });
     const verdict = h('div', { class: 'verdict', role: 'status', hidden: true });
     const foot = h('footer', { class: 'actionbar', hidden: true });
@@ -410,13 +462,19 @@ export function createPlayView(ctx) {
     at(t, () => {
       rows.forEach((r) => !matches(r.v, R.f, J) && r.el.classList.add('miss'));
       const du = R.loser === own;
+      const wer = R.doubter === own ? 'Du bekommst' : R.doubter + ' bekommt';
       verdict.append(
-        h('strong', { text: R.truth ? 'Das Gebot stimmt!' : 'Geflunkert!' }),
-        h('p', { text: `${du ? 'Du verlierst' : R.loser + ' verliert'} ${R.lost === 1 ? 'einen' : R.lost} Würfel${R.out ? ` und ${du ? 'bist' : 'ist'} raus` : ''}.` }));
+        h('strong', { text: R.spot ? (R.loser ? 'Daneben!' : 'Punktlandung!') : R.truth ? 'Das Gebot stimmt!' : 'Geflunkert!' }),
+        h('p', { text: !R.loser ? (R.gain ? `${wer} einen Würfel zurück.` : `${wer} nichts dazu, der Becher ist noch voll.`) : `${du ? 'Du verlierst' : R.loser + ' verliert'} ${R.lost === 1 ? 'einen' : R.lost} Würfel${R.out ? ` und ${du ? 'bist' : 'ist'} raus` : ''}.` }));
       if (R.curse) {
         const whose = R.curse.name === own ? 'Dein' : `Der`;
         verdict.append(h('p', { class: 'curse-note', text: `${whose} verfluchte Würfel${R.curse.name === own ? '' : ` von ${R.curse.name}`} wurde von ${R.curse.from} zu ${R.curse.to}${R.curse.turned ? ' und hat alles gedreht!' : '.'}` }));
       }
+      const tips = R.tips || [];
+      const good = tips.filter((x) => x.ok).map((x) => (x.name === own ? 'du' : x.name));
+      if (tips.length) verdict.append(h('p', { class: 'ghost-note', text: good.length ? `👻 Richtig getippt: ${good.join(', ')}.` : '👻 Kein Geist lag richtig.' }));
+      for (const n of R.back || []) verdict.append(h('p', { class: 'ghost-note', text: n === own ? 'Du kommst zurück ins Spiel!' : `${n} kommt zurück ins Spiel!` }));
+      if (du && R.out && v0.players.some((p) => p.me && p.ghost) && v0.players.filter((p) => p.dice).length > 1) verdict.append(h('p', { class: 'ghost-note', text: '👻 Ab jetzt spukst du.' }));
       setCls(verdict, 'bad', du);
       verdict.hidden = false;
       if (du) fb.lose();
@@ -424,7 +482,7 @@ export function createPlayView(ctx) {
       foot.hidden = false;
       const last = v0.players.filter((p) => p.dice).length <= 1;
       if (v0.canNext) foot.append(h('button', { class: 'btn btn-primary btn-xl', type: 'button', text: last ? 'Zum Ergebnis' : 'Nächste Runde', onClick: (e) => { fb.unlock(); const b = e.currentTarget; b.disabled = true; setTimeout(() => (b.disabled = false), 2000); session.act('next', { ref: v0.ref }); } }));
-      else foot.append(h('p', { class: 'wait', text: `Weiter geht es, wenn ${R.loser} tippt.` }));
+      else foot.append(h('p', { class: 'wait', text: `Weiter geht es, wenn ${R.loser || R.doubter} tippt.` }));
     });
     hdr.update(v0);
     return {
@@ -448,6 +506,8 @@ export function createPlayView(ctx) {
     const aw = [
       a.spuernase && ['👃', 'Spürnase', `${names(a.spuernase)}: ${a.spuernase.n} ${a.spuernase.n === 1 ? 'Lüge' : 'Lügen'} entlarvt`],
       a.frech && ['🎭', 'Dreisteste Lüge', `${a.frech.by} bot in Runde ${a.frech.round} ${a.frech.n} × ${faceName(a.frech.f, a.frech.n)}, hatte selbst keine und kam damit durch`],
+      a.punkt && ['🎯', 'Punktlandung', `${names(a.punkt)}: ${a.punkt.n}-mal genau richtig`],
+      a.geist && ['👻', 'Bester Geist', `${names(a.geist)}: ${a.geist.n} ${a.geist.n === 1 ? 'richtiger Tipp' : 'richtige Tipps'}`],
       a.ertappt && ['🙈', 'Am öftesten ertappt', `${names(a.ertappt)}: ${a.ertappt.n}-mal`],
     ].filter(Boolean);
     const hdr = header();

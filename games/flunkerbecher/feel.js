@@ -31,6 +31,7 @@ export function whisperPattern(value, W = TUNE.whisper) {
   for (let i = 0; i < value; i++) p.push(...(i ? [W.offMs] : []), W.onMs);
   return p;
 }
+export const booPattern = [70, 40, 70, 40, 320];
 export const heartPattern = [35, 95, 55];
 export const duration = (p) => p.reduce((a, b) => a + b, 0);
 
@@ -162,6 +163,12 @@ export function createFeel(prefs, now = () => performance.now()) {
       vib([20, 40, 20, 40, 20, 40, 240]);
       tone(620, 0.9, { type: 'sawtooth', gain: 0.06, slideTo: 70 });
       tone(655, 0.9, { type: 'sine', gain: 0.1, slideTo: 74 });
+    },
+    /** Ein Geist erschreckt dich. Unterbricht das Flüstern nicht. */
+    boo() {
+      vib(booPattern);
+      tone(330, 0.75, { gain: 0.16, slideTo: 760 });
+      tone(338, 0.75, { type: 'triangle', gain: 0.08, slideTo: 740 });
     },
     lose() {
       vib([350, 90, 500]);

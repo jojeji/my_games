@@ -17,7 +17,21 @@ Grundregel ist das alte, freie Bluff-Würfelprinzip (verdeckt würfeln, reihum h
 - **Flüsterwürfel:** einmal pro Runde und Person ein zufälliger fremder Würfel als Brummen (Augenzahl = Zahl der Schläge), ohne Namen und ohne Ton. Darf wiederholt werden, solange die Runde läuft: Verzählen soll nicht am Motor liegen. Ohne Vibration blinkt es. Alle anderen sehen nur 👂.
 - **Herzklopfen:** Chance des Gebots aus Zahl der Würfel und Joker-Regel (`bidChance`, exakt binomial), **nie** aus den echten Würfeln. Unter 50 % pocht es, 60 bis 150 Schläge/min; Vibration und Ton nur 7 s nach jedem Gebot, das Bild pocht weiter.
 - **Verfluchter Würfel:** pro Runde ein zufälliger Würfel; nur die Person, die ihn hat, sieht ihn (lila, nur unter dem offenen Becher). Beim Aufdecken springt er auf eine andere Zahl, gezählt wird danach.
+- **Punktlandung:** Wer dran ist, sagt statt „Geflunkert!“ auch „Stimmt genau!“. Genau getroffen: einen Würfel zurück, nie mehr als am Anfang; sonst immer genau einen verloren (auch bei „So viele, wie fehlen“). Wer gerufen hat, fängt an. Gezählt wird nach dem Fluch.
+- **Geister:** Wer ausscheidet, spukt weiter. Pro Runde je einmal: jemanden erschrecken (nur dessen Handy rüttelt, Flüstern hat Vorrang) und tippen, ob das Gebot stimmt, bei dem aufgedeckt wird. Der Tipp gilt für das **letzte** Gebot, sonst wäre „1 × Drei stimmt“ ein sicherer Punkt; wer zu lange wartet, geht leer aus. 2 richtige Tipps (ab 6 Spielern 3) bringen einmal pro Spiel mit einem Würfel zurück. Ein Geist sieht nur, was alle sehen. Wer herausgenommen wurde, spukt nicht. Ist nur noch eine Person übrig, ist Schluss, auch wenn gerade ein Geist zurückkäme.
 - **Zusammen:** Kein Ausschluss. Flüstern hat Vorrang vor jeder anderen Vibration (`feel.js PRIO`), sonst wäre es nicht zählbar. Der Flüsterwürfel darf den verfluchten Würfel treffen, der Tipp ist dann beim Aufdecken falsch (Absicht, steht in der Anleitung).
+
+## Warum diese beiden (Recherche 26.12.2026)
+Fans stört das Zuschauen nach dem Ausscheiden ([unknowns.de](https://unknowns.de/forum/thread/20392-15-11-21-11-2021/?pageNo=3), [H@LL9000](https://www.hall9000.de/html/spiel/bluff)) und die Lage, in der Erhöhen und Anzweifeln beide schlecht sind. Zurückkehren ist begrenzt, weil lange Partien ebenfalls kritisiert werden. Nächste Kandidatin: Würfel offen hinlegen und den Rest neu würfeln (auf H@LL9000 mehrfach empfohlen, anderen zu lang). BoardGameGeek und Reddit waren nicht lesbar.
+
+Gemessen mit einfachen Bots (300 Spiele je Zeile, 5 Würfel; Menschen spielen anders):
+
+| Spieler | Runden ohne Geister | Runden mit Geistern | Rückkehrer je Spiel | Rückkehrer gewinnt |
+|---|---|---|---|---|
+| 3 (2 Tipps) | 12,8 | 13,0 | 0,15 | 2 % |
+| 4 (2 Tipps) | 18,1 | 19,2 | 0,8 | 5 % |
+| 6 (3 Tipps) | 28,2 | 30,1 | 1,6 | 10 % |
+| 10 (3 Tipps) | 48,5 | 54,5 | 5,5 | 19 % (alle zusammen) |
 
 ## Haptik: was Browser können (Stand 26.12.2026)
 - Android Chrome: `navigator.vibrate`, Muster an/aus, keine Stärke. Stärke wird über die Länge nachgebildet (8–38 ms je Anschlag).
@@ -31,5 +45,5 @@ Grundregel ist das alte, freie Bluff-Würfelprinzip (verdeckt würfeln, reihum h
 - Verbindung weg: beim Würfeln fallen die Würfel von selbst, beim Bieten kann der Gastgeber die Person herausnehmen (Runde wird neu gewürfelt). Wer während des Spiels dazukommt, schaut bis zum nächsten Spiel zu.
 
 ## Geprüft
-`tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs` (alle Frames auf Geheimnisse). Browser: 3 Handys (390×844, 360×740) + Fernseher über den echten Worker lokal, ganzes Spiel ohne Konsolenfehler, Sensor und Motor nachgestellt.
+`tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs` (alle Frames auf Geheimnisse). Browser: 3 Handys (390×844, 360×740) + Fernseher über den echten Worker lokal, ganzes Spiel ohne Konsolenfehler, Sensor und Motor nachgestellt. Punktlandung und Geister ebenso mit 4 Handys + Fernseher.
 **Offen, nur an echten Geräten zu klären:** Schwellen in `T.shake` und `T.tilt`, Gefühl der Muster, ob das Flüstern gut zählbar ist. Hub-Status `beta` bis dahin.
