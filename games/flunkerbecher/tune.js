@@ -2,6 +2,7 @@
 export const TUNE = {
   minPlayers: 2,
   maxPlayers: 12,
+  jokerWorth: 2, // Rang eines Gebots auf Joker: so viele andere Würfel ist ein Joker wert
   // Schütteln (m/s², Zeiten in ms)
   shake: {
     hit: 9, // so stark muss sich die Beschleunigung zwischen zwei Messungen ändern, damit ein Würfel anschlägt

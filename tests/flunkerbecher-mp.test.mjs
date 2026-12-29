@@ -100,7 +100,7 @@ test('Rollen und veraltete Aktionen: nur wer dran ist, nur mit aktueller ref, Ra
   const other = G.players.find((p) => p.name !== G.turn).name;
   assert.equal(act(H, other, 'bid', { n: 1, f: 2 }), false);
   assert.equal(act(H, G.turn, 'doubt'), false, 'ohne Gebot nichts anzuzweifeln');
-  for (const bad of [{ n: 1, f: 1 }, { n: 0, f: 3 }, { n: 99, f: 3 }, { n: 1.5, f: 3 }, { n: '2', f: 3 }, {}]) assert.equal(act(H, G.turn, 'bid', bad), false);
+  for (const bad of [{ n: 1, f: 7 }, { n: 0, f: 3 }, { n: 99, f: 3 }, { n: 1.5, f: 3 }, { n: '2', f: 3 }, {}]) assert.equal(act(H, G.turn, 'bid', bad), false);
   const ref = G.move;
   const first = G.turn;
   assert.equal(act(H, first, 'bid', { n: 3, f: 4 }), true);

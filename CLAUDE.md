@@ -269,5 +269,6 @@ Probeversion: Aufbau und Erkundung mit Kopien des eigenen Geistes, Meldungen bra
 Bluff-Würfelspiel, jeder am eigenen Handy über denselben Spielraum-Worker (`engine/party/`), mit Vibration. Kein `engine/kit`. Hub-Status `beta` bis zum ersten echten Spielabend.
 - `logic.js` (pure: `wuerfeln -> bieten -> aufdecken -> ende`), `views.js buildView` = einzige Stelle für Sichtbarkeit (fremde Würfel, Geflüstertes, Besitz des Fluchs nie vor dem Aufdecken), `host.js` Intents mit `ref` (`whisper` mit `round`), `tune.js` alle Zahlen.
 - Geister (`settings.ghosts`, `isGhost`, Rolle `geist`): `tip`/`spook` mit `round`, der Tipp gilt für das letzte Gebot und bleibt in den Views der anderen bis zum Aufdecken geheim. Punktlandung (`settings.spot`): `result.loser` ist dann null, `result.doubter` fängt an.
+- Gebot auf Joker (`f: 1` mit Joker-Regel): nur echte Einsen zählen; Rangfolge NUR in `logic.js bidRank` (n Joker direkt über 2n × Sechs), kleinste Anzahl je Augenzahl `minCount`, Name „Joker“ über `faceName(f, n, joker)`.
 - `feel.js`: Vibrationen nur über `vib(pattern, prio)`; Flüstern hat immer Vorrang. Das Herzklopfen rechnet nur mit öffentlichen Zahlen. Geheimes gehört unter den Becher (`cup-dice`), nie in Text daneben.
 - Tests: `tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs`.

@@ -427,7 +427,7 @@ export function mountApp({ root, store, feel, wake }) {
       field('Würfel pro Person', 'Weniger Würfel, kürzeres Spiel.', segmented(DICE_OPTS, s.dice, (v) => set('dice', v), { label: 'Würfel pro Person' })),
       field('Verlorene Würfel pro Runde', s.loss === 'abstand' ? 'Je weiter das Gebot danebenlag, desto mehr Würfel sind weg. Schnell, gut für große Runden.' : 'Wer die Runde verliert, gibt einen Würfel ab.',
         segmented(LOSS_OPTS, s.loss, (v) => set('loss', v), { label: 'Verlorene Würfel pro Runde' })),
-      switchRow('Einsen sind Joker', 'Jede Eins zählt für jede Augenzahl mit.', s.joker, (v) => set('joker', v))),
+      switchRow('Einsen sind Joker', 'Jede Eins zählt für jede Augenzahl mit. Man kann auch auf Joker bieten.', s.joker, (v) => set('joker', v))),
     section('Zutaten',
       switchRow('👂 Flüsterwürfel', 'Einmal pro Runde brummt dir dein Handy einen fremden Würfel zu.', s.whisper, (v) => set('whisper', v)),
       switchRow('♥ Herzklopfen', 'Je unwahrscheinlicher das Gebot, desto schneller pochen alle Handys.', s.heart, (v) => set('heart', v)),

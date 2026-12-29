@@ -186,6 +186,7 @@ a { color: var(--primary); }
 .bid-row { display: flex; align-items: center; gap: 16px; }
 .bid-big { display: inline-flex; align-items: center; gap: 8px; font-size: 40px; line-height: 1.1; font-weight: 900; --d: 46px; }
 .bid-big span { font-weight: 700; }
+.bid-big .joker-tag { font-size: .5em; }
 .heart { display: none; color: #ff5b4a; font-size: 34px; line-height: 1; }
 .pounding .heart { display: inline-block; animation: beat 1s ease-in-out infinite; }
 @keyframes beat { 0%, 45%, 100% { transform: scale(1); } 12% { transform: scale(1.35); } 24% { transform: scale(1.05); } 34% { transform: scale(1.22); } }
@@ -211,8 +212,9 @@ a { color: var(--primary); }
 .step-btn { width: 44px; height: 48px; border: 0; border-radius: 12px; background: var(--soft); font-size: 24px; font-weight: 800; }
 .step-btn:disabled { opacity: .35; }
 .num { min-width: 34px; text-align: center; font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.faces { display: flex; gap: 3px; flex: 1; justify-content: flex-end; min-width: 0; }
-.face-btn { flex: 1 1 0; max-width: 48px; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; display: grid; place-items: center; --d: min(34px, 100%); }
+.picker .btn-xl { flex: 1; width: auto; min-width: 0; font-size: 17px; padding: 8px; }
+.faces { display: flex; gap: 4px; justify-content: center; }
+.face-btn { flex: 1 1 0; max-width: 64px; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; display: grid; place-items: center; --d: 38px; }
 .face-btn .die { height: auto; aspect-ratio: 1; }
 .face-btn.on { background: var(--primary); }
 .face-btn:disabled { opacity: .25; }
