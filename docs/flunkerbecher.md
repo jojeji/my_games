@@ -10,7 +10,9 @@ Grundregel ist das alte, freie Bluff-Würfelprinzip (verdeckt würfeln, reihum h
 ## Regeln
 - 2–12 Spieler, je 3–6 Würfel (Standard 5). Phasen `wuerfeln -> bieten -> aufdecken`, am Ende `ende`.
 - Höher bieten: mehr Würfel (Augenzahl beliebig) oder gleich viele mit höherer Augenzahl. Nur wer dran ist, bietet oder zweifelt an („Geflunkert!“).
-- Joker (Standard an): Eins zählt für alles, auf Einsen kann man dann nicht bieten.
+- Joker (Standard an): Eins zählt für alles. **Gebot auf Joker** (Joey, 29.12.2026): auch als Eröffnung erlaubt, dann zählen nur echte Einsen (auch bei „Stimmt genau!“, Herzklopfen mit 1/6 statt 1/3, Verlust nach Abstand = fehlende Joker). Rang (`logic.js bidRank`, einzige Stelle): ein Joker = zwei Würfel (`T.jokerWorth`), 3 × Joker liegt zwischen 6 × Sechs und 7 × Zwei.
+- Die feste Rangfolge entspricht der Wahrscheinlichkeit nur ungefähr: Bei 10 Würfeln hat 3 × Joker 22,5 %, 6 × Sechs 7,7 %; bei 20 Würfeln 67,1 % gegen 70,3 %. Bei wenigen Würfeln ist der Joker also das leichtere Gebot.
+- Auswahl: Eine Augenzahl antippen stellt die kleinste mögliche Anzahl ein (`minCount`); mit + gewählte Anzahlen bleiben beim Wechsel zwischen Zahlen erhalten, nicht zwischen Zahl und Joker.
 - Verlust: ein Würfel (Standard) oder so viele, wie das Gebot danebenlag (mindestens einer). Wer verliert, fängt an; wer als Letzter Würfel hat, gewinnt.
 
 ## Zutaten
@@ -45,5 +47,5 @@ Gemessen mit einfachen Bots (300 Spiele je Zeile, 5 Würfel; Menschen spielen an
 - Verbindung weg: beim Würfeln fallen die Würfel von selbst, beim Bieten kann der Gastgeber die Person herausnehmen (Runde wird neu gewürfelt). Wer während des Spiels dazukommt, schaut bis zum nächsten Spiel zu.
 
 ## Geprüft
-`tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs` (alle Frames auf Geheimnisse). Browser: 3 Handys (390×844, 360×740) + Fernseher über den echten Worker lokal, ganzes Spiel ohne Konsolenfehler, Sensor und Motor nachgestellt. Punktlandung und Geister ebenso mit 4 Handys + Fernseher.
+`tests/flunkerbecher-logic.test.mjs`, `tests/flunkerbecher-mp.test.mjs` (alle Frames auf Geheimnisse). Browser: 3 Handys (390×844, 360×740) + Fernseher über den echten Worker lokal, ganzes Spiel ohne Konsolenfehler, Sensor und Motor nachgestellt. Punktlandung und Geister ebenso mit 4 Handys + Fernseher. Gebot auf Joker und Auswahl: 3 Handys (360×640, 360×740, 390×844) + Fernseher, eine Runde.
 **Offen, nur an echten Geräten zu klären:** Schwellen in `T.shake` und `T.tilt`, Gefühl der Muster, ob das Flüstern gut zählbar ist. Hub-Status `beta` bis dahin.

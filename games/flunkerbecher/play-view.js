@@ -4,7 +4,7 @@
 // session = { view, act(t, extra), connection(), isHost } (engine/party/client.js)
 import { h, txt, setCls, setHidden } from '../../engine/ui/dom.js';
 import { TUNE } from './tune.js';
-import { bidChance, bidOk, faces, heartBpm, lowestBid, matches } from './logic.js';
+import { bidChance, bidOk, faces, heartBpm, isJokerBid, lowestBid, matches, minCount } from './logic.js';
 import { cupSvg, die, faceName, setDie } from './dice.js';
 import { createMotion, createShake, createTilt } from './sensor.js';
 import { duration, whisperPattern } from './feel.js';
@@ -49,7 +49,7 @@ export function createPlayView(ctx) {
     };
   }
 
-  const bidLine = (b, cls = '') => h('div', { class: 'bid-big ' + cls, 'aria-label': `${b.n} mal ${faceName(b.f, 1)}` }, h('b', { text: String(b.n) }), h('span', { text: '×' }), die(b.f));
+  const bidLine = (b, joker) => h('div', { class: 'bid-big', 'aria-label': `${b.n} mal ${faceName(b.f, 1, joker)}` }, h('b', { text: String(b.n) }), h('span', { text: '×' }), die(b.f), isJokerBid(b.f, joker) ? h('span', { class: 'joker-tag', text: 'Joker' }) : null);
 
   /** Becher mit den eigenen Würfeln. Nachsehen: Finger auf den Becher oder Handy ankippen. */
   function cup() {
@@ -189,7 +189,7 @@ export function createPlayView(ctx) {
     /* Herzklopfen: nur aus Gebot und Zahl der Würfel, die alle kennen */
     function heart(v) {
       clearTimeout(beatT);
-      const bpm = v.settings.heart && v.bid && v.phase === 'bieten' ? heartBpm(bidChance(v.bid.n, v.total, v.settings.joker)) : 0;
+      const bpm = v.settings.heart && v.bid && v.phase === 'bieten' ? heartBpm(bidChance(v.bid.n, v.total, v.settings.joker && !isJokerBid(v.bid.f, v.settings.joker))) : 0;
       setCls(el, 'pounding', bpm > 0);
       if (!bpm) return;
       const gap = 60000 / bpm;
@@ -292,8 +292,8 @@ export function createPlayView(ctx) {
       setHidden(bidBox, !v.bid);
       if (!v.bid) return;
       const older = v.bids.slice(0, -1).slice(-3);
-      bidBox.append(h('small', { text: v.bid.by === v.you.name ? 'Dein Gebot' : `${v.bid.by} bietet` }), h('div', { class: 'bid-row' }, bidLine(v.bid), heartEl));
-      if (older.length) bidBox.append(h('small', { class: 'older', text: 'Davor: ' + older.map((b) => `${b.n} × ${faceName(b.f, b.n)}`).join(', ') }));
+      bidBox.append(h('small', { text: v.bid.by === v.you.name ? 'Dein Gebot' : `${v.bid.by} bietet` }), h('div', { class: 'bid-row' }, bidLine(v.bid, v.settings.joker), heartEl));
+      if (older.length) bidBox.append(h('small', { class: 'older', text: 'Davor: ' + older.map((b) => `${b.n} × ${faceName(b.f, b.n, v.settings.joker)}`).join(', ') }));
     }
     function picker(v) {
       const { joker } = v.settings;
@@ -303,7 +303,7 @@ export function createPlayView(ctx) {
       const less = h('button', { class: 'step-btn', type: 'button', 'aria-label': 'weniger', text: '−' });
       const more = h('button', { class: 'step-btn', type: 'button', 'aria-label': 'mehr', text: '+' });
       const fs = faces(joker).map((f) => {
-        const b = h('button', { class: 'face-btn', type: 'button', 'aria-label': faceName(f), onClick: () => { pick = { ...pick, f }; sync(); } }, die(f));
+        const b = h('button', { class: 'face-btn', type: 'button', 'aria-label': faceName(f, 2, joker), onClick: () => choose(f) }, die(f));
         return { f, b };
       });
       const go = h('button', { class: 'btn btn-primary btn-xl', type: 'button', onClick: () => { fb.unlock(); lock(); session.act('bid', { ref: v.ref, ...pick }); } });
@@ -315,30 +315,37 @@ export function createPlayView(ctx) {
         all.forEach((b) => b && (b.disabled = true));
         setTimeout(() => all.forEach((b) => b && (b.disabled = false)), 2000);
       };
-      const minN = low ? low.n : 0;
+      const min = Object.fromEntries(faces(joker).map((f) => [f, minCount(f, v.bid, v.total, joker)]));
+      // Mit + gewählte Anzahl, getrennt für Zahlen und Joker: 6 × Fünf soll beim Wechsel nicht 6 × Joker werden.
+      const want = { zahl: 0, joker: 0 };
+      const kind = (f) => (isJokerBid(f, joker) ? 'joker' : 'zahl');
+      const choose = (f) => {
+        pick = { n: Math.max(min[f], want[kind(f)]), f };
+        sync();
+      };
       const step = (d) => {
         const n = pick.n + d;
-        if (n < minN || n > v.total) return;
+        if (n < min[pick.f] || n > v.total) return;
+        want[kind(pick.f)] = n;
         pick = { n, f: pick.f };
-        if (!bidOk(pick, v.bid, v.total, joker)) pick.f = low.f;
         sync();
       };
       less.addEventListener('click', () => step(-1));
       more.addEventListener('click', () => step(1));
       function sync() {
         txt(num, String(pick.n));
-        less.disabled = pick.n <= minN;
+        less.disabled = pick.n <= min[pick.f];
         more.disabled = pick.n >= v.total;
         for (const { f, b } of fs) {
-          b.disabled = !bidOk({ n: pick.n, f }, v.bid, v.total, joker);
+          b.disabled = !min[f];
           setCls(b, 'on', f === pick.f);
           b.setAttribute('aria-pressed', String(f === pick.f));
         }
-        txt(go, `${pick.n} × ${faceName(pick.f, pick.n)} bieten`);
+        txt(go, `${pick.n} × ${faceName(pick.f, pick.n, joker)} bieten`);
       }
       if (!low) return [h('p', { class: 'hint center', text: 'Höher geht es nicht mehr.' }), calls];
       sync();
-      return [h('div', { class: 'picker' }, h('div', { class: 'stepper' }, less, num, more), h('div', { class: 'faces' }, fs.map((x) => x.b))), ...(exact ? [calls, go] : [h('div', { class: no ? 'row2' : '' }, no, go)])];
+      return [h('div', { class: 'faces' }, fs.map((x) => x.b)), h('div', { class: 'picker' }, h('div', { class: 'stepper' }, less, num, more), go), calls];
     }
     function updFoot(v) {
       const mine = spieler && v.phase === 'bieten' && v.turn === v.you.name;
@@ -424,7 +431,7 @@ export function createPlayView(ctx) {
     }));
     const el = h('main', { class: 'view play reveal covered' }, hdr.el,
       h('div', { class: 'scroll' }, head,
-        h('div', { class: 'bid-box' }, h('small', { text: R.by === v0.you.name ? 'Dein Gebot' : `Gebot von ${R.by}` }), h('div', { class: 'bid-row' }, bidLine(R), h('span', { class: 'found' }, 'Gefunden ', counter))),
+        h('div', { class: 'bid-box' }, h('small', { text: R.by === v0.you.name ? 'Dein Gebot' : `Gebot von ${R.by}` }), h('div', { class: 'bid-row' }, bidLine(R, J), h('span', { class: 'found' }, 'Gefunden ', counter))),
         verdict, list), foot);
     const timers = [];
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
@@ -468,7 +475,7 @@ export function createPlayView(ctx) {
         h('p', { text: !R.loser ? (R.gain ? `${wer} einen Würfel zurück.` : `${wer} nichts dazu, der Becher ist noch voll.`) : `${du ? 'Du verlierst' : R.loser + ' verliert'} ${R.lost === 1 ? 'einen' : R.lost} Würfel${R.out ? ` und ${du ? 'bist' : 'ist'} raus` : ''}.` }));
       if (R.curse) {
         const whose = R.curse.name === own ? 'Dein' : `Der`;
-        verdict.append(h('p', { class: 'curse-note', text: `${whose} verfluchte Würfel${R.curse.name === own ? '' : ` von ${R.curse.name}`} wurde von ${R.curse.from} zu ${R.curse.to}${R.curse.turned ? ' und hat alles gedreht!' : '.'}` }));
+        verdict.append(h('p', { class: 'curse-note', text: `${whose} verfluchte${R.curse.name === own ? 'r' : ''} Würfel${R.curse.name === own ? '' : ` von ${R.curse.name}`} wurde von ${R.curse.from} zu ${R.curse.to}${R.curse.turned ? ' und hat alles gedreht!' : '.'}` }));
       }
       const tips = R.tips || [];
       const good = tips.filter((x) => x.ok).map((x) => (x.name === own ? 'du' : x.name));
@@ -505,7 +512,7 @@ export function createPlayView(ctx) {
     const names = (x) => x.names.join(' und ');
     const aw = [
       a.spuernase && ['👃', 'Spürnase', `${names(a.spuernase)}: ${a.spuernase.n} ${a.spuernase.n === 1 ? 'Lüge' : 'Lügen'} entlarvt`],
-      a.frech && ['🎭', 'Dreisteste Lüge', `${a.frech.by} bot in Runde ${a.frech.round} ${a.frech.n} × ${faceName(a.frech.f, a.frech.n)}, hatte selbst keine und kam damit durch`],
+      a.frech && ['🎭', 'Dreisteste Lüge', `${a.frech.by} bot in Runde ${a.frech.round} ${a.frech.n} × ${faceName(a.frech.f, a.frech.n, v0.settings.joker)}, hatte selbst keine und kam damit durch`],
       a.punkt && ['🎯', 'Punktlandung', `${names(a.punkt)}: ${a.punkt.n}-mal genau richtig`],
       a.geist && ['👻', 'Bester Geist', `${names(a.geist)}: ${a.geist.n} ${a.geist.n === 1 ? 'richtiger Tipp' : 'richtige Tipps'}`],
       a.ertappt && ['🙈', 'Am öftesten ertappt', `${names(a.ertappt)}: ${a.ertappt.n}-mal`],

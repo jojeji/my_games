@@ -8,6 +8,8 @@
 | **Anzweifeln** (Knopf „Geflunkert!“) | das letzte Gebot nicht glauben, alle decken auf | |
 | **Aufdecken** | alle Würfel sichtbar, zählen, wer verliert | Auflösung |
 | **Joker** | die Eins, zählt für jede Augenzahl | |
+| **Gebot auf Joker** | „mindestens n Joker“, nur echte Einsen zählen; n Joker liegen im Rang direkt über 2n × Sechs | Einsen bieten (nur ohne Joker-Regel) |
+| **Rang** (`bidRank`) | Reihenfolge der Gebote, höher bieten heißt höherer Rang | Wert, Wertigkeit |
 | **Zutat** | zuschaltbare Zusatzregel: Flüsterwürfel, Herzklopfen, Verfluchter Würfel, Punktlandung, Geister | Modus |
 | **Flüsterwürfel** (`whisper`) | ein zufälliger fremder Würfel, nur durch Brummen verraten | |
 | **Herzklopfen** (`heart`) | Puls aus der öffentlichen Chance des Gebots | |

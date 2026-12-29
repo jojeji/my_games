@@ -1,7 +1,7 @@
 // Flunkerbecher: Regeln, Zutaten, Sensor-Erkenner und Vibrationsmuster.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, bidOk, lowestBid, bidChance, heartBpm, countFace, awards } from '../games/flunkerbecher/logic.js';
+import { createGame, bidOk, bidRank, faces, lowestBid, minCount, bidChance, heartBpm, countFace, awards } from '../games/flunkerbecher/logic.js';
 import { createShake, createTilt } from '../games/flunkerbecher/sensor.js';
 import { createFeel, drumPattern, whisperPattern, landPattern, duration, PRIO } from '../games/flunkerbecher/feel.js';
 import { TUNE } from '../games/flunkerbecher/tune.js';
@@ -18,16 +18,49 @@ function game(hands, settings = {}) {
   return g;
 }
 
-test('Gebote: mehr Würfel oder gleich viele mit höherer Augenzahl; Joker kann man nicht bieten', () => {
+test('Gebote: mehr Würfel oder gleich viele mit höherer Augenzahl', () => {
   assert.ok(bidOk({ n: 3, f: 2 }, { n: 2, f: 6 }, 10, true));
   assert.ok(bidOk({ n: 2, f: 6 }, { n: 2, f: 5 }, 10, true));
   assert.ok(!bidOk({ n: 2, f: 5 }, { n: 2, f: 5 }, 10, true));
   assert.ok(!bidOk({ n: 1, f: 6 }, { n: 2, f: 2 }, 10, true));
   assert.ok(!bidOk({ n: 11, f: 2 }, null, 10, true));
-  assert.ok(!bidOk({ n: 1, f: 1 }, null, 10, true));
   assert.ok(bidOk({ n: 1, f: 1 }, null, 10, false));
-  assert.deepEqual(lowestBid({ n: 2, f: 6 }, 10, true), { n: 3, f: 2 });
-  assert.equal(lowestBid({ n: 10, f: 6 }, 10, true), null);
+  assert.deepEqual(lowestBid({ n: 2, f: 6 }, 10, false), { n: 3, f: 1 });
+  assert.equal(lowestBid({ n: 10, f: 6 }, 10, false), null);
+  assert.equal(minCount(2, { n: 3, f: 5 }, 10, true), 4); // kleinere Augenzahl: ein Würfel mehr
+  assert.equal(minCount(6, { n: 3, f: 5 }, 10, true), 3);
+});
+
+test('Gebot auf Joker: ein Joker ist zwei Würfel wert, auch als Eröffnung', () => {
+  assert.ok(bidOk({ n: 1, f: 1 }, null, 10, true));
+  assert.ok(bidOk({ n: 3, f: 1 }, { n: 6, f: 6 }, 10, true));
+  assert.ok(!bidOk({ n: 3, f: 1 }, { n: 7, f: 2 }, 10, true));
+  assert.ok(!bidOk({ n: 6, f: 6 }, { n: 3, f: 1 }, 10, true));
+  assert.deepEqual(lowestBid({ n: 6, f: 6 }, 10, true), { n: 3, f: 1 });
+  assert.deepEqual(lowestBid({ n: 3, f: 1 }, 10, true), { n: 7, f: 2 });
+  assert.deepEqual(lowestBid({ n: 10, f: 6 }, 10, true), { n: 5, f: 1 }); // über allen Würfeln geht es nur noch mit Jokern weiter
+  assert.equal(lowestBid({ n: 10, f: 1 }, 10, true), null);
+  for (const joker of [true, false]) {
+    // Vom kleinsten Gebot aus kommt jedes Gebot genau einmal dran.
+    const seen = [];
+    for (let b = lowestBid(null, 8, joker); b; b = lowestBid(b, 8, joker)) seen.push(bidRank(b, joker));
+    assert.equal(seen.length, 8 * faces(joker).length);
+    assert.equal(new Set(seen).size, seen.length);
+  }
+});
+
+test('Gebot auf Joker: nur echte Joker zählen, beim Anzweifeln, nach Abstand und bei der Punktlandung', () => {
+  const hands = { Anna: [1, 5, 5, 2], Ben: [1, 3, 3, 6] };
+  let g = game(hands, { loss: 'abstand' });
+  g.bid('Anna', { n: 3, f: 1 });
+  g.doubt('Ben');
+  assert.equal(g.state.result.count, 2);
+  assert.equal(g.state.result.loser, 'Anna');
+  assert.equal(g.state.result.lost, 1);
+  g = game(hands, { spot: true });
+  g.bid('Anna', { n: 2, f: 1 });
+  g.spot('Ben');
+  assert.equal(g.state.result.loser, null);
 });
 
 test('Anzweifeln: wahr kostet den Zweifler einen Würfel, falsch den Bieter; der Verlierer fängt an', () => {

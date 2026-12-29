@@ -14,24 +14,29 @@ export const COLORS = ['#e4572e', '#2e86ab', '#f2b134', '#3fa34d', '#9b5de5', '#
 export const matches = (die, face, joker) => die === face || (joker && die === 1);
 export const countFace = (dice, face, joker) => dice.filter((d) => matches(d, face, joker)).length;
 
-/** Erlaubte Augenzahlen: Joker selbst kann man nicht bieten. */
-export const faces = (joker) => (joker ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6]);
+/** Ist das ein Gebot auf die Joker selbst? Dafür zählen nur echte Einsen. */
+export const isJokerBid = (face, joker) => !!joker && face === 1;
+/** Bietbare Augenzahlen in der Reihenfolge der Auswahl; Joker stehen hinten. */
+export const faces = (joker) => (joker ? [2, 3, 4, 5, 6, 1] : [1, 2, 3, 4, 5, 6]);
 
-/** Höher ist: mehr Würfel (Augenzahl beliebig) oder gleich viele mit höherer Augenzahl. */
-export function isHigher(bid, prev) {
-  return !prev || bid.n > prev.n || (bid.n === prev.n && bid.f > prev.f);
-}
+/** Rang eines Gebots, die EINZIGE Stelle für die Rangfolge: erst die Anzahl, dann die Augenzahl. Ein Joker zählt wie zwei Würfel, 3 × Joker liegt also direkt über 6 × Sechs. */
+export const bidRank = (bid, joker) => (isJokerBid(bid.f, joker) ? bid.n * TUNE.jokerWorth * 10 + 7 : bid.n * 10 + bid.f);
+export const isHigher = (bid, prev, joker) => !prev || bidRank(bid, joker) > bidRank(prev, joker);
 export function bidOk(bid, prev, total, joker) {
-  return !!bid && Number.isInteger(bid.n) && Number.isInteger(bid.f) && bid.n >= 1 && bid.n <= total && faces(joker).includes(bid.f) && isHigher(bid, prev);
+  return !!bid && Number.isInteger(bid.n) && Number.isInteger(bid.f) && bid.n >= 1 && bid.n <= total && faces(joker).includes(bid.f) && isHigher(bid, prev, joker);
+}
+/** Kleinste Anzahl, mit der diese Augenzahl höher ist als `prev` (null = geht nicht mehr). */
+export function minCount(f, prev, total, joker) {
+  for (let n = 1; n <= total; n++) if (bidOk({ n, f }, prev, total, joker)) return n;
+  return null;
 }
 /** Kleinstes erlaubtes Gebot nach `prev` (null = es geht nicht höher, nur noch anzweifeln). */
 export function lowestBid(prev, total, joker) {
-  if (!prev) return { n: 1, f: faces(joker)[0] };
-  if (prev.f < 6) return { n: prev.n, f: prev.f + 1 };
-  return prev.n < total ? { n: prev.n + 1, f: faces(joker)[0] } : null;
+  const all = faces(joker).map((f) => ({ n: minCount(f, prev, total, joker), f })).filter((b) => b.n);
+  return all.reduce((a, b) => (!a || bidRank(b, joker) < bidRank(a, joker) ? b : a), null);
 }
 
-/** Chance, dass unter `total` Würfeln mindestens `n` passen. NUR aus öffentlich Bekanntem, sonst verriete das Herzklopfen verdeckte Würfel. */
+/** Chance, dass unter `total` Würfeln mindestens `n` passen (`joker`: Einsen zählen mit; bei einem Gebot auf Joker also false). NUR aus öffentlich Bekanntem, sonst verriete das Herzklopfen verdeckte Würfel. */
 export function bidChance(n, total, joker) {
   const p = joker ? 1 / 3 : 1 / 6;
   let sum = 0;
@@ -293,7 +298,7 @@ function wrap(G, { isActive = () => true, onChange = () => {} }) {
   };
   function noteBluff(b) {
     if (countFace(G.hands[b.by], b.f, G.settings.joker) > 0) return;
-    if (!G.frech || b.n > G.frech.n) G.frech = { by: b.by, n: b.n, f: b.f, round: G.round };
+    if (!G.frech || bidRank(b, G.settings.joker) > bidRank(G.frech, G.settings.joker)) G.frech = { by: b.by, n: b.n, f: b.f, round: G.round };
   }
   return game;
 }
