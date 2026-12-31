@@ -186,7 +186,7 @@ export function buildView(S, id, nowMs) {
       v.zug.lastGuesser = hit && Number.isInteger(hit.guesser) ? g.teams[hit.guesser].players[0] : null;
     }
     v.timer = { totalMs: g.settings.turnSecs * 1000, leftMs: left, endsAt: ph === 'laeuft' ? nowMs + left : null };
-    if (z.pause === 'buzzer') v.zug.buzz = { seq: S.buzz.seq, by: speakerName(S, g, S.buzz.by) };
+    if (z.pause === 'buzzer') v.zug.buzz = { seq: S.buzz.seq, by: speakerName(S, g, S.buzz.by), mine: S.buzz.by === P.name };
 
     // the Karte: Erklärer and Wächter only; hidden while the Zug is paused because the app went to the background
     const sees = role === 'erklaerer' || role === 'waechter';

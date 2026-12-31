@@ -54,9 +54,12 @@ test('Rater see +1 and penalties of the running Zug, never the Karte', async () 
   assert.equal(await flash(D, 'Anna', () => D.act('Hanna', 'ueberspringen', ref())), null, 'a free skip costs nothing');
   assert.deepEqual(await flash(D, 'Anna', () => D.act('Hanna', 'ueberspringen', ref())), { kind: 'minus', text: '−1', label: 'Übersprungen!' });
   // the Buzzer alone is no penalty yet; Einspruch = nothing, confirmed = −1
+  T.clock.t += 2000; // the Buzzer belongs to the new Karte
   assert.equal(await flash(D, 'Anna', () => D.act('Ben', 'buzzer', ref())), null);
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over
   assert.equal(await flash(D, 'Anna', () => D.act('Hanna', 'einspruch-weiter', { ref: D.view('Hanna').zug.buzz.seq })), null);
   await flash(D, 'Anna', () => D.act('Ben', 'buzzer', ref()));
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over
   assert.deepEqual(await flash(D, 'Anna', () => D.act('Hanna', 'buzzer-bestaetigen', { ref: D.view('Hanna').zug.buzz.seq })), { kind: 'minus', text: '−1', label: 'Tabuwort!' });
   // nothing after the Zug, after a reload or in another Zug
   const v = structuredClone(D.view('Anna'));
@@ -72,6 +75,7 @@ test('no Abzug set: a confirmed Buzzer is still visible', async () => {
   await settle();
   D.act('Ben', 'buzzer', { ref: D.view('Ben').card.id });
   await settle();
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over
   assert.deepEqual(await flash(D, 'Anna', () => D.act('Hanna', 'buzzer-bestaetigen', { ref: D.view('Hanna').zug.buzz.seq })), { kind: 'minus', text: '✕', label: 'Tabuwort! Kein Abzug' });
 });
 

@@ -482,6 +482,7 @@ export function createMultiplayer(A) {
       const body = h('div', { class: 'stack tight' }, ffa ? [] : S.teams.map((t, i) => h('button', { class: 'btn' + (p.team === i ? ' btn-primary' : ''), type: 'button', style: { '--tc': t.color }, text: t.name, onClick: () => { L.setTeam(p.id, i); s.close(); } })));
       s = sheet({ title: p.name, body, actions: [...(p.isHost ? [] : [{ label: 'Aus dem Raum entfernen', kind: 'danger', onClick: () => L.kick(p.id) }]), { label: 'Abbrechen', kind: 'ghost' }] });
     };
+    const me = players.find((p) => p.isHost);
     const teamCards = S.teams.map((t, i) => {
       const nameIn = h('input', { class: 'input', type: 'text', value: t.name, maxLength: 18, 'aria-label': `Name von Team ${i + 1}`, autocomplete: 'off', enterKeyHint: 'done', onChange: (e) => L.renameTeam(i, e.target.value) });
       const members = players.filter((p) => p.team === i);
@@ -490,7 +491,8 @@ export function createMultiplayer(A) {
           h('button', { class: 'color-dot', type: 'button', 'aria-label': `Farbe von ${t.name} ändern`, onClick: () => L.setColor(i, nextColor(i)) }),
           nameIn,
           S.teams.length > 2 ? h('button', { class: 'icon-btn small', type: 'button', 'aria-label': `${t.name} entfernen`, text: '×', onClick: () => L.removeTeam(i) }) : null),
-        h('div', { class: 'chips' }, members.length ? members.map(chip) : h('small', { class: 'hint', text: shared ? 'Noch kein Handy. Tippe ein Handy an, um es hierher zu verschieben.' : 'Noch niemand. Tippe einen Spieler an, um ihn hierher zu verschieben.' })));
+        h('div', { class: 'chips' }, members.length ? members.map(chip) : h('small', { class: 'hint', text: shared ? 'Noch kein Handy. Tippe ein Handy an, um es hierher zu verschieben.' : 'Noch niemand. Tippe einen Spieler an, um ihn hierher zu verschieben.' })),
+        me && me.team !== i ? h('button', { class: 'btn small', type: 'button', text: shared ? 'Handy in dieses Team' : 'In dieses Team wechseln', onClick: () => L.setTeam(me.id, i) }) : null);
     });
     const loose = players.filter((p) => p.team === null || p.team === undefined);
     const s = S.settings;
