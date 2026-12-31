@@ -482,6 +482,20 @@ function makeGame(state, { deck, now = () => Date.now(), onChange = null, onEven
       }
       changed();
     },
+    /** The Buzzer came at the same moment as Überspringen: the skip is taken back and the skipped Karte counts as buzzed (the new one was seen, it is gone). */
+    buzzerStattUeberspringen() {
+      must('laeuft');
+      const e = S.zug.cards[S.zug.cards.length - 1];
+      if (!e || e.result !== 'uebersprungen') throw new Error('Keine übersprungene Karte.');
+      if (S.settings.buzzPause) {
+        S.zug.cards.pop();
+        S.zug.current = e.card;
+        game.buzzer();
+      } else {
+        e.result = 'buzzer';
+        changed();
+      }
+    },
     buzzerBestaetigt() {
       must('pausiert');
       if (S.zug.pause !== 'buzzer') throw new Error('Kein Buzzer offen.');

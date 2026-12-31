@@ -40,6 +40,9 @@ _Avoid_: Schiedsrichter, Kontrolleur
 **Buzzer**:
 Das Signal, dass der Erklärer ein Tabuwort gesagt hat.
 
+**Vorrecht**:
+Die 2 Sekunden nach einem Buzzer, in denen nur das Handy, das gebuzzert hat, über Bestätigt oder Einspruch entscheidet. Ein gleichzeitiges Überspringen wird zurückgenommen.
+
 **Einspruch**:
 Das Zurücknehmen eines Buzzers, weil er nicht gerechtfertigt war. Es wird kein Punkt abgezogen.
 

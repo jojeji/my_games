@@ -16,7 +16,7 @@
 // Jeder gegen jeden: `richtig` carries `guesser` (name of the Rater who guessed it; optional with exactly one Rater) and `korrektur` may name
 // the guesser too; both are only accepted from the Erklärer (or the Gastgeber as safety net) and only for a Rater of the running Zug.
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
-// (buzzer-bestaetigen, einspruch-*). The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
+// (buzzer-bestaetigen, einspruch-*). For BUZZ_FIRST_MS after a Buzzer only the device that buzzed may answer it. The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
 import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings, OPEN } from './logic.js';
 import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, tapKinds } from './views.js';
 
@@ -25,6 +25,8 @@ export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games s
 export const MAX_NAME = 16;
 const OFFLINE_MS = 12000; // no sign of life (ping) from a device for this long -> shown as offline
 const ERKLAERER_GRACE_MS = 8000; // the Erklärer's device is gone for this long -> the Zug is paused
+export const BUZZ_FIRST_MS = 2000; // Vorrecht: this long after a Buzzer only the device that buzzed decides, and a Buzzer beats an Überspringen this much older
+const NEW_CARD_MS = 800; // nobody can say and buzz a Tabuwort of a Karte that came up this recently: the Buzzer was meant for the skipped one
 const JUBEL_MS = 60; // shortest gap between two Jubel of one device
 const MAX_PLAYED = 300; // the last drawn cards go along when another device takes over
 const RESULTS = ['richtig', 'uebersprungen', 'buzzer'];
@@ -52,6 +54,7 @@ export function createHostSession(deps) {
   let epoch = now(); // devices only accept views of the newest epoch, so it has to grow with every new host session
   let seq = 0;
   let lastSweep = 0;
+  let skipped = null; // { id, next, at }: the last Überspringen (a Buzzer at the same moment takes it back)
   const lastJubel = {}; // per device: time of the last Jubel (a stream of taps must not flood the room)
   let restoring = false; // a snapshot is being loaded (the deck loads asynchronously): ignore devices until the state is complete
 
@@ -301,7 +304,9 @@ export function createHostSession(deps) {
         case 'ueberspringen': {
           if (role !== 'erklaerer' || !z || !z.current || m.ref !== z.current.id) return false;
           if (t === 'ueberspringen') {
+            const id = z.current.id;
             g.ueberspringen();
+            skipped = { id, next: z.current.id, at: now() };
             return true;
           }
           const guesser = guesserUnit(g, m.guesser);
@@ -310,11 +315,16 @@ export function createHostSession(deps) {
           return true;
         }
         case 'buzzer': {
-          if (role !== 'waechter' || g.phase !== 'laeuft' || !z.current || m.ref !== z.current.id) return false;
+          if (role !== 'waechter' || g.phase !== 'laeuft' || !z.current) return false;
+          const age = skipped && skipped.next === z.current.id ? now() - skipped.at : Infinity;
+          const undoSkip = m.ref === z.current.id ? age < NEW_CARD_MS : age < BUZZ_FIRST_MS && m.ref === skipped.id;
+          if (m.ref !== z.current.id && !undoSkip) return false;
           const before = S.buzz;
-          S.buzz = { seq: before.seq + 1, by: P.name }; // set first: the logic pushes the new view from inside g.buzzer()
+          S.buzz = { seq: before.seq + 1, by: P.name, at: now() }; // set first: the logic pushes the new view from inside g.buzzer()
           try {
-            g.buzzer();
+            if (undoSkip) g.buzzerStattUeberspringen();
+            else g.buzzer();
+            skipped = null;
           } catch (e) {
             S.buzz = before;
             throw e;
@@ -325,6 +335,7 @@ export function createHostSession(deps) {
         case 'einspruch-weiter':
         case 'einspruch-neu':
           if (g.phase !== 'pausiert' || z.pause !== 'buzzer' || m.ref !== S.buzz.seq) return false;
+          if (P.name !== S.buzz.by && now() >= S.buzz.at && now() - S.buzz.at < BUZZ_FIRST_MS) return false; // (a new Gastgeber's clock may be behind `at`)
           if (t === 'buzzer-bestaetigen') g.buzzerBestaetigt();
           else if (t === 'einspruch-weiter') g.einspruchWeiter();
           else g.einspruchNeueKarte();

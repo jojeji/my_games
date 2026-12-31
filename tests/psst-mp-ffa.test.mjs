@@ -41,6 +41,7 @@ test('3 devices, Jeder gegen jeden: Erklärer + Wächter see the Karte, the Rate
   await settle();
   assert.equal(D.view('Ben').zug.pause, 'buzzer');
   assert.equal(D.view('Ben').card, undefined, 'the buzzer dialog of a Rater shows no Karte');
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over
   D.act('Hanna', 'einspruch-neu', { ref: D.view('Hanna').zug.buzz.seq });
   await settle();
   const ids = [D.idOf('Ben'), D.idOf('TV')];

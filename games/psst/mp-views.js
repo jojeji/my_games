@@ -6,6 +6,7 @@
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
 import { tapKinds } from './views.js';
+import { BUZZ_FIRST_MS } from './host.js';
 import { sheet } from '../../engine/party/widgets.js';
 import { zugFlash, showFlash, clearFlash, rainCloud, teamConfetti, jubelPicker, showJubel, clearJubel } from './cheer.js';
 
@@ -372,6 +373,10 @@ export function createMpViews(ctx) {
     const ref = z.buzz.seq;
     const act = (t) => () => { session.act(t, { ref }); };
     const card = v.card;
+    const mine = !!z.buzz.mine;
+    const who = z.buzz.by || 'Der Wächter';
+    const open = 'Die Uhr steht. Wer zuerst tippt, entscheidet.';
+    const note = h('p', { class: 'hint', role: 'status', text: mine ? 'Die Uhr steht. Du darfst zuerst entscheiden.' : `Die Uhr steht. ${who} darf zuerst entscheiden …` });
     const s = sheet({
       title: 'Buzzer!',
       cls: 'buzz-sheet',
@@ -380,7 +385,7 @@ export function createMpViews(ctx) {
         h('p', { class: 'hint', text: `${z.buzz.by || 'Ein Wächter'}: „Tabuwort gesagt!“` }),
         card ? h('p', { class: 'buzz-word', text: card.w }) : null,
         card ? tabooList(card, 'small') : null,
-        h('p', { class: 'hint', text: 'Die Uhr steht. Wer zuerst tippt, entscheidet.' })),
+        note),
       actions: [
         { label: pen ? `Bestätigt (−${pen} Punkt)` : 'Bestätigt (kein Abzug)', kind: 'danger', onClick: act('buzzer-bestaetigen') },
         { label: 'Einspruch – weiter mit dieser Karte', kind: 'primary', onClick: act('einspruch-weiter') },
@@ -388,6 +393,13 @@ export function createMpViews(ctx) {
       ],
     });
     buzzSheet = { seq: z.buzz.seq, sheet: s };
+    // Vorrecht of the device that buzzed: the others wait (a tap meant for Überspringen must not land here); the host checks it too
+    const btns = [...s.el.querySelectorAll('.sheet-actions button')];
+    if (!mine) btns.forEach((b) => { b.disabled = true; });
+    setTimeout(() => {
+      txt(note, open);
+      btns.forEach((b) => { b.disabled = false; });
+    }, BUZZ_FIRST_MS + 50);
   }
 
   /* ---------- Zeit um / Zusammenfassung / Tafel / Ende ---------- */

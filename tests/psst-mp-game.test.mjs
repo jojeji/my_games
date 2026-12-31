@@ -122,10 +122,12 @@ test('role views: the Karte reaches Erklärer and Wächter only, never Rater or 
   }
   D.act('Hanna', 'ueberspringen', { ref: D.view('Hanna').card.id });
   await settle();
+  T.clock.t += 2000; // the Buzzer belongs to the new Karte
   D.act('Ben', 'buzzer', { ref: D.view('Ben').card.id });
   await settle();
   assert.equal(D.view('Anna').zug.pause, 'buzzer');
   assert.equal(D.view('Anna').card, undefined, 'the buzzer dialog on a Rater device shows no card either');
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over (psst-mp-buzz-first.test.mjs)
   D.act('Anna', 'einspruch-neu', { ref: D.view('Anna').zug.buzz.seq });
   await settle();
   assert.equal(D.view('Anna').zug.guessed, 3);
@@ -214,6 +216,7 @@ test('first tap wins: duplicate richtig, two Wächter buzzing at once, competing
   const seq = D.view('Anna').zug.buzz.seq;
   // the clock stands still while paused
   assert.equal(D.view('Anna').timer.endsAt, null);
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over (psst-mp-buzz-first.test.mjs)
   D.act('Anna', 'einspruch-weiter', { ref: seq });
   D.act('Cleo', 'buzzer-bestaetigen', { ref: seq });
   await settle();
@@ -225,6 +228,7 @@ test('first tap wins: duplicate richtig, two Wächter buzzing at once, competing
   await settle();
   const seq2 = D.view('Anna').zug.buzz.seq;
   assert.equal(seq2, 2);
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over (psst-mp-buzz-first.test.mjs)
   D.act('Anna', 'buzzer-bestaetigen', { ref: seq2 });
   D.act('Ben', 'einspruch-neu', { ref: seq2 });
   D.act('Ben', 'einspruch-neu', { ref: seq }); // stale buzz number
@@ -244,6 +248,7 @@ test('first tap wins: duplicate richtig, two Wächter buzzing at once, competing
   D.act('Ben', 'buzzer', { ref: D.view('Ben').card.id });
   await settle();
   assert.equal(D.view('TV').zug.pause, 'buzzer');
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over (psst-mp-buzz-first.test.mjs)
   D.act('TV', 'einspruch-weiter', { ref: D.view('TV').zug.buzz.seq });
   await settle();
   assert.equal(D.view('Hanna').phase, 'pausiert', 'the TV cannot answer the dialog');
@@ -513,6 +518,7 @@ test('legacy relay (old worker): the whole flow works with client-side filtering
   const ref = D.view('Ben').card.id;
   D.act('Ben', 'buzzer', { ref });
   await settle();
+  T.clock.t += 2000; // the Vorrecht of the device that buzzed is over (psst-mp-buzz-first.test.mjs)
   D.act('Anna', 'einspruch-weiter', { ref: D.view('Anna').zug.buzz.seq });
   await settle();
   D.act('Hanna', 'richtig', { ref });
