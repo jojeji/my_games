@@ -206,7 +206,7 @@ export function buildView(S, id, nowMs) {
     }
     // the cards of a finished Zug are public (summary, Anzeige list of guessed words)
     if (ph === 'zusammenfassung' || ph === 'tabelle') {
-      v.words = z.cards.map((e, i) => ({ id: e.card.id, w: e.card.w, result: e.result, points: sc.per[i].points, free: sc.per[i].free, ...(e.open ? { open: true } : {}), ...(isFfa(g) ? { guesser: e.result === 'richtig' && Number.isInteger(e.guesser) ? g.teams[e.guesser].players[0] : null } : {}) }));
+      v.words = z.cards.map((e, i) => ({ id: e.card.id, w: e.card.w, ...(ph === 'zusammenfassung' && role !== 'anzeige' ? { t: e.card.t.slice() } : {}), result: e.result, points: sc.per[i].points, free: sc.per[i].free, ...(e.open ? { open: true } : {}), ...(isFfa(g) ? { guesser: e.result === 'richtig' && Number.isInteger(e.guesser) ? g.teams[e.guesser].players[0] : null } : {}) }));
       if (ph === 'tabelle') v.words = v.words.filter((w) => w.result !== OPEN); // confirmed without a score: it did not count
     }
   }

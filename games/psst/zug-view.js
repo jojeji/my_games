@@ -1,6 +1,7 @@
 // Psst! game screens: handover (bereit), Zug (läuft/pausiert), Zeit um, Zusammenfassung, Punktetafel, Ende.
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints, zugDeltas } from './logic.js';
+import { wordToggle } from './word-toggle.js';
 import { sheet } from '../../engine/party/widgets.js';
 import { cheerCrowd, teamConfetti } from './cheer.js';
 
@@ -266,9 +267,10 @@ export function createZugView(A) {
     const rows = z.cards.map((e, i) => {
       const per = sc.per[i];
       const ptxt = e.result === 'uebersprungen' ? (per.free ? 'frei, 0 Punkte' : per.points ? `${formatPoints(per.points)} Punkt` : '0 Punkte') : `${formatPoints(per.points)} Punkt${Math.abs(per.points) === 1 ? '' : 'e'}`;
+      const tog = wordToggle(e.card);
       return h('li', { class: 'sum-row r-' + e.result },
         h('div', { class: 'sum-line' },
-          h('b', { class: 'sum-word', text: e.card.w }),
+          tog.word,
           h('div', { class: 'tri', role: 'radiogroup', 'aria-label': `Ergebnis für ${e.card.w}` },
             ['richtig', 'uebersprungen', 'buzzer'].map((r) => h('button', {
               type: 'button', role: 'radio', 'aria-checked': String(e.result === r), 'aria-label': RESULT_LABEL[r], class: 'tri-btn t-' + r + (e.result === r ? ' on' : ''), text: RESULT_ICON[r],
@@ -277,6 +279,7 @@ export function createZugView(A) {
         h('div', { class: 'sum-sub' },
           h('span', { text: e.result === 'offen' ? RESULT_LABEL.offen : `${RESULT_LABEL[e.result]} · ${ptxt}` }),
           h('button', { class: 'mini-link', type: 'button', text: '⚑ melden', 'aria-label': `Karte ${e.card.w} melden`, onClick: () => A.openReport(e.card) })),
+        tog.list,
         game.ffa && e.result === 'richtig' && z.raters.length > 1
           ? h('div', { class: 'guess-chips', role: 'radiogroup', 'aria-label': `Erraten von, ${e.card.w}` },
             h('small', { text: 'Erraten von' }),
@@ -292,6 +295,7 @@ export function createZugView(A) {
         h('p', { class: 'eyebrow', text: game.ffa ? `Zusammenfassung · ${team.name}` : `Zusammenfassung · ${team.name}${z.erklaerer ? ' (' + z.erklaerer + ')' : ''}` }),
         h('h1', { class: 'sum-total' }, h('span', { text: formatPoints(sc.points) }), h('small', { text: ' Punkte' })),
         h('p', { class: 'hint', text: 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (game.ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') + (z.cards.some((e) => e.result === 'offen') ? ' War das letzte Wort noch rechtzeitig erraten, tippe dort auf ✓.' : '') }),
+        rows.length ? h('p', { class: 'hint', text: 'Tippe auf ein Wort, um seine Tabuwörter zu sehen.' }) : null,
       ),
       h('div', { class: 'scroll' }, rows.length ? h('ul', { class: 'sum-list' }, rows) : h('p', { class: 'note', text: 'In diesem Zug wurde keine Karte gespielt.' })),
       h('footer', { class: 'actionbar' },
