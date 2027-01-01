@@ -3,6 +3,7 @@
 import { h } from '../../engine/ui/dom.js';
 import { createNet, createWebSocketTransport, ROOM_SERVER, makeCode, makeClientId, cleanCode, CODE_RE } from '../../engine/party/net.js';
 import { createClient, createLocalSession } from '../../engine/party/client.js';
+import { TOMATEN } from './views.js';
 import { createTakeover } from '../../engine/party/takeover.js';
 import { createHostSession, adoptSnapshot, MAX_NAME, GAME_ID } from './host.js';
 import { FFA_MIN, isSharedSettings } from './logic.js';
@@ -194,9 +195,10 @@ export function createMultiplayer(A) {
       teams: A.teams.map((t) => ({ name: t.name, color: t.color })),
       packIds: [...A.selection],
       packLabels: labels(),
-      options: { oneGuard: false },
+      options: { oneGuard: false, tomaten: A.settings.tomaten !== false },
       onUpdate: refresh,
       onJubel: (m) => views.jubel(m, M.session),
+      onTomate: (m) => views.tomate(m, M.session),
       onTaken: () => {
         if (snapshot || host.S.phase === 'game') return demoted(host);
         // the code is used by another host: take a new one
@@ -305,7 +307,11 @@ export function createMultiplayer(A) {
     }
     net.on('status', refresh);
     client.onUpdate(refresh);
-    net.on('message', (m) => { if (m.t === 'jubel' && m.by !== net.id && M.client === client) views.jubel(m, client); });
+    net.on('message', (m) => {
+      if (M.client !== client) return;
+      if (m.t === 'jubel' && m.by !== net.id) views.jubel(m, client);
+      if (m.t === 'tomate') views.tomate(m, client);
+    });
     net.connect();
     A.go('mp-join');
     client.probe().then(
@@ -527,7 +533,8 @@ export function createMultiplayer(A) {
             h('button', { class: 'btn', type: 'button', text: 'Kartenpakete wählen ›', onClick: () => A.go('mp-packs') })),
           field('Regeln', `${s.turnSecs} s pro Zug · ${modeText} · Buzzer ${s.buzzPause ? 'pausiert' : 'zählt sofort'}`,
             h('button', { class: 'btn', type: 'button', text: 'Weitere Regeln ›', onClick: () => { A.back = 'mp-room'; A.go('settings'); } })),
-          ffa ? null : switchRow('Nur ein Wächter pro Zug', shared ? 'Sonst zeigen alle Handys der anderen Teams Karte und Buzzer. Mit der Option ist es reihum nur eins.' : 'Sonst passen alle Spieler der anderen Teams auf. Mit der Option wechselt ein einzelner Wächter reihum.', S.options.oneGuard, (v) => L.setOptions({ oneGuard: v }))),
+          ffa ? null : switchRow('Nur ein Wächter pro Zug', shared ? 'Sonst zeigen alle Handys der anderen Teams Karte und Buzzer. Mit der Option ist es reihum nur eins.' : 'Sonst passen alle Spieler der anderen Teams auf. Mit der Option wechselt ein einzelner Wächter reihum.', S.options.oneGuard, (v) => L.setOptions({ oneGuard: v })),
+          switchRow('Tomaten', `${ffa ? 'Der Wächter kann' : 'Die Gegner können'} pro Zug ${TOMATEN} Tomaten auf die Karte werfen. Sie ist dann kurz verdeckt, die Uhr läuft weiter.`, S.options.tomaten, (v) => { A.settings.tomaten = v; store.saveSettings(A.settings); L.setOptions({ tomaten: v }); })),
         h('p', { class: 'note', text: 'Tipp: Bildschirm anlassen. Wenn ein Handy sich sperrt, trennt es die Verbindung und kommt erst beim Entsperren zurück. Bist du im laufenden Spiel länger weg, wird automatisch ein anderes Handy Gastgeber.' }),
       ),
       h('footer', { class: 'actionbar' },
@@ -566,7 +573,7 @@ export function createMultiplayer(A) {
       topbar('Lobby', () => leaveRoom()),
       h('div', { class: 'scroll' },
         h('section', { class: 'panel' }, h('h2', { text: `Raum ${v.code}` }), h('p', { class: 'hint', text: `${s.shared ? `Dieses Handy heißt „${v.you.name}“` : `Du bist ${v.you.name}`}. ${v.hostName ? v.hostName + ' ist Gastgeber.' : ''}` }),
-          h('p', { class: 'hint', text: `${ffa ? 'Jeder gegen jeden · ' : s.shared ? 'Geteilte Handys · ' : ''}${s.turnSecs} s pro Zug · ${modeText}${v.options.oneGuard && !ffa ? ' · ein Wächter pro Zug' : ''}${v.packLabels.length ? ' · ' + v.packLabels.join(', ') : ''}` })),
+          h('p', { class: 'hint', text: `${ffa ? 'Jeder gegen jeden · ' : s.shared ? 'Geteilte Handys · ' : ''}${s.turnSecs} s pro Zug · ${modeText}${v.options.oneGuard && !ffa ? ' · ein Wächter pro Zug' : ''}${v.options.tomaten ? ' · Tomaten' : ''}${v.packLabels.length ? ' · ' + v.packLabels.join(', ') : ''}` })),
         ...(ffa ? [h('section', { class: 'panel' }, h('h2', { text: `Spieler · ${v.players.length}` }), h('div', { class: 'chips' }, playerChips))] : teams),
         !ffa && v.loose.length ? h('section', { class: 'team-card loose' }, h('p', { class: 'hint', text: 'Noch ohne Team:' }), h('div', { class: 'chips' }, v.loose.map((p) => h('span', { class: 'chip mp-chip' }, p.name + (p.me ? ' (du)' : ''))))) : null,
         h('div', { class: 'mp-wait', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Warte auf den Start durch den Gastgeber …'),

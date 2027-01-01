@@ -46,6 +46,12 @@ export const TROST = [
   { id: 'revanche', name: 'Revanche', icon: '\u{1F4AA}', bits: ['\u{1F525}', '\u26A1'] },
   { id: 'respekt', name: 'Respekt', icon: '\u{1F91D}', bits: ['\u{1F44F}', '\u{1F44D}'] },
 ];
+export const TOMATEN = 3; // thrown at the Erklärer per Zug, by all opponents together
+export const TOMATE_MS = 2500; // this long the Karte of the Erklärer is covered
+export const TOMATE_GAP_MS = 6000; // shortest time between two Tomaten, so the Karte can be read again
+/** Who may throw: the opponents of the Erklärer, never somebody who guesses with him. */
+export const canThrow = (role) => role === 'waechter' || role === 'zuschauer';
+
 /** The pictures a device may tap on the final screen, by its outcome. */
 export const tapKinds = (outcome) => (outcome === 'win' ? JUBEL : outcome === 'lose' ? TROST : []);
 
@@ -193,6 +199,7 @@ export function buildView(S, id, nowMs) {
     if (sees && z.current && (ph === 'laeuft' || (ph === 'pausiert' && z.pause === 'buzzer'))) {
       v.card = { id: z.current.id, w: z.current.w, t: z.current.t.slice() };
     }
+    if (S.options.tomaten && canThrow(role) && (ph === 'laeuft' || ph === 'pausiert')) v.tomaten = { left: S.tomaten.turn === st.turnIndex ? S.tomaten.left : TOMATEN };
     if (role === 'erklaerer' && ph !== 'tabelle') {
       const si = g.skipInfo();
       v.skip = { free: si.unlimited ? -1 : si.free, unlimited: si.unlimited, penalty: si.penalty };

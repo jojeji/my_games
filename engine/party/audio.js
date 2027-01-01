@@ -86,6 +86,12 @@ export function createFeedback(getSettings) {
       [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.22, { type: 'triangle', delay: i * 0.13 }));
       vib([60, 40, 60]);
     },
+    /** Psst!: a Tomate hits the Karte. */
+    splat: () => {
+      tone(260, 0.16, { type: 'sawtooth', gain: 0.16, slideTo: 70 });
+      tone(120, 0.22, { type: 'sine', gain: 0.2, delay: 0.08, slideTo: 50 });
+      vib([90, 40, 160]);
+    },
     /** Psst!: the winning team cheers at the end of the game. */
     fanfare: () => {
       [[392, 0, 0.12], [392, 0.14, 0.12], [392, 0.28, 0.12], [523, 0.42, 0.42], [466, 0.86, 0.2], [523, 1.08, 0.2], [659, 1.3, 0.9]].forEach(([f, at, dur]) => {
