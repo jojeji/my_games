@@ -24,11 +24,21 @@ export const PACKS = [
   { id: 'film', name: 'Film & Serien', kind: 'topic', icon: '🎬', desc: 'Kino, Fernsehen, Serien, Märchen und Figuren.' },
   { id: 'personen', name: 'Berühmte Personen', kind: 'topic', icon: '⭐', desc: 'Stars, Erfinder, Sportler, Politiker und Figuren der Geschichte.' },
   { id: 'technik', name: 'Technik & Internet', kind: 'topic', icon: '💻', desc: 'Geräte, Apps, Internet und Technik im Alltag.' },
-  { id: 'alltag', name: 'Beruf & Alltag', kind: 'topic', icon: '🏠', desc: 'Berufe, Haushalt, Feste, Reisen und der ganz normale Alltag.' },
+  { id: 'alltag', name: 'Beruf & Alltag', kind: 'topic', icon: '💼', desc: 'Berufe, Feste, Reisen und der ganz normale Alltag.' },
+  { id: 'haushalt', name: 'Haus & Haushalt', kind: 'topic', icon: '🏠', desc: 'Möbel, Küche, Bad, Werkzeug und alles, was zu Hause herumsteht.' },
+  { id: 'natur', name: 'Natur & Wetter', kind: 'topic', icon: '🌳', desc: 'Pflanzen, Landschaften, Himmel und Wetter.' },
+  { id: 'koerper', name: 'Körper & Gesundheit', kind: 'topic', icon: '🦷', desc: 'Körperteile, Krankheiten, Pflege und Arztbesuche.' },
+  { id: 'musik', name: 'Musik & Tanz', kind: 'topic', icon: '🎵', desc: 'Instrumente, Tänze, Musikrichtungen und Stars der Musik.' },
+  { id: 'geschichte', name: 'Märchen & Geschichte', kind: 'topic', icon: '🏰', desc: 'Ritter, Hexen, Könige, Sagen und die Welt von früher.' },
+  { id: 'gefuehle', name: 'Gefühle & Charakter', kind: 'topic', icon: '💛', desc: 'Stimmungen, Eigenschaften und alles Zwischenmenschliche.' },
+  { id: 'schule', name: 'Schule & Wissen', kind: 'topic', icon: '🎓', desc: 'Schulsachen, Fächer, Forscher und Allgemeinwissen.' },
 ];
 const TOPICS = new Set(PACKS.filter(p => p.kind === 'topic').map(p => p.id));
+// cards of these files get their own src: where the Suchbegriff (and for myswow the Tabuwörter) come from
+const FILE_SRC = { 'myswow.txt': 'myswow', 'opentaboo.txt': 'opentaboo' };
 const log = [];
 const caseHints = [];
+let kept = 0;
 
 function parseCurated() {
   const dir = path.join(HERE, 'curated');
@@ -43,7 +53,7 @@ function parseCurated() {
       const [w, tabus, d, topics = '', flag = ''] = parts;
       const topicList = topics ? topics.split(',').map(s => s.trim()).filter(Boolean) : [];
       for (const t of topicList) if (!TOPICS.has(t)) throw new Error(`${where}: unknown topic ${t}`);
-      cards.push({ w, tabus, d: Number(d), topics: topicList, start: flag.includes('S'), where });
+      cards.push({ w, tabus, d: Number(d), topics: topicList, start: flag.includes('S'), where, src: FILE_SRC[f] });
     });
   }
   return cards;
@@ -68,8 +78,43 @@ function kovahWords(W) {
   return [];
 }
 
+/** tools/psst-data/themen.txt: extra topics for existing cards, Map id -> [topic]. */
+function parseTopics() {
+  const f = path.join(HERE, 'themen.txt');
+  const extra = new Map();
+  if (!fs.existsSync(f)) return extra;
+  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    line = line.trim();
+    if (!line || line.startsWith('#')) return;
+    const at = line.indexOf(':');
+    const topic = line.slice(0, at).trim();
+    if (!TOPICS.has(topic)) throw new Error(`themen.txt:${i + 1}: unknown topic ${topic}`);
+    for (const w of line.slice(at + 1).split(';').map(s => s.trim()).filter(Boolean)) {
+      const id = slug(w);
+      extra.set(id, [...(extra.get(id) || []), topic]);
+    }
+  });
+  return extra;
+}
+
+// Without the raw data ($PSST_RAW) cards with automatic or Kovah Tabuwörter keep the words that are already published.
+const hasRaw = ['freq', 'cooc', 'ot', 'kovah'].every(k => fs.existsSync(path.join(RAW, 'prepared', k + '.json')));
+let published = null;
+function publishedCard(id) {
+  if (!published) {
+    published = new Map();
+    const dir = path.join(DATA, 'packs');
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) if (f.endsWith('.json')) for (const c of readJson(path.join(dir, f), [])) published.set(c.id, c);
+  }
+  return published.get(id);
+}
+
 function resolve(c) {
   const spec = c.tabus;
+  if (!hasRaw && /^(\*|A\+|K\+)/.test(spec)) {
+    const old = publishedCard(slug(c.w));
+    if (old) { kept++; return { t: old.t.slice(), src: old.src, issues: [] }; }
+  }
   const own = [];
   let auto = 0, kov = 0, mode = 'own';
   let list = spec;
@@ -96,7 +141,7 @@ function resolve(c) {
   if (mode === 'auto' || mode === 'autoFirst') suggestTabu(sources(), c.w).forEach(s => push(s.t, 'a'));
   if (rejected.length && t.length < 5) issues.push(`${c.w}: rejected [${rejected.join(', ')}] (stem clash/duplicate/blocklist); valid: ${t.join(', ')}`);
   else if (rejected.length) log.push(`replaced rejected [${rejected.join(', ')}] on ${c.w}`);
-  let src = 'ai';
+  let src = c.src || 'ai';
   if (auto && !kov && t.length === auto) src = 'ot';
   else if (kov && t.length === kov) src = 'kovah';
   else if (auto || kov) src = 'mixed';
@@ -122,6 +167,7 @@ function main() {
   const curatedJson = readJson(path.join(HERE, 'curated.json'), { version: 1, drop: [], fix: {} });
   const drop = new Set((curatedJson.drop || []).map(slug));
   const rows = parseCurated();
+  const extraTopics = parseTopics();
   const cards = new Map(); // id -> {card, topics, start}
   const errors = [];
   for (const c of rows) {
@@ -136,8 +182,11 @@ function main() {
     if (t.length < 5 && !r.issues.length) errors.push(`${c.where}: "${c.w}" has only ${t.length} usable Tabuwörter (${t.join(', ')})`);
     const card = { id, w: c.w, t, d: c.d, src: r.src };
     if (fix) { Object.assign(card, fix); card.src = 'mixed'; }
-    cards.set(id, { card, topics: c.topics, start: c.start, where: c.where });
+    cards.set(id, { card, topics: [...new Set([...c.topics, ...(extraTopics.get(id) || [])])], start: c.start, where: c.where });
   }
+
+  for (const id of extraTopics.keys()) if (!cards.has(id) && !drop.has(id)) errors.push(`themen.txt: no card "${id}"`);
+  if (kept) log.push(`no raw data: kept the published Tabuwörter of ${kept} cards`);
 
   if (errors.length) {
     console.error(`${errors.length} problem(s) in curated cards:`);

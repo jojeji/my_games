@@ -8,7 +8,9 @@ und eigenen Texten (siehe `docs/adr/0001-psst-kartendaten-aus-offenen-quellen.md
 | `ai` | Suchbegriff und Tabuwörter von Hand/KI geschrieben, Suchbegriff und Prüfhilfen (Häufigkeit, Wortstämme) aus den Quellen unten |
 | `ot` | Tabuwörter automatisch aus Wortschatz Leipzig und OpenThesaurus vorgeschlagen |
 | `kovah` | Tabuwörter aus Kovah/Taboo-Data |
-| `mixed` | Mischung mehrerer Quellen oder vom Besitzer in der Prüfseite bearbeitet |
+| `mixed` | Mischung mehrerer Quellen, nachträglich verbessert (auch mit MySWOW) oder vom Besitzer in der Prüfseite bearbeitet |
+| `myswow` | Suchbegriff und alle 5 Tabuwörter aus MySWOW: jedes Tabuwort nannten mindestens 2 der 8 Personen, Auswahl von KI |
+| `opentaboo` | Suchbegriff überwiegend aus OpenTaboo (rund 50 naheliegende von KI ergänzt), Tabuwörter von KI korrigiert oder neu geschrieben |
 
 ## Wortschatz Leipzig (CC BY 4.0)
 
@@ -31,6 +33,42 @@ Paket `taboo-data` 2.0.0 (https://github.com/Kovah/Taboo-Data, Autor: Kovah), de
 Genutzt: Tabuwörter ausgewählter Karten (hauptsächlich Personen, Tiere, Essen, Internet, Autos) in `tools/psst-data/curated/kovah.txt`, nach Prüfung, Auswahl und teils mit Korrekturen von Tippfehlern.
 Lizenz: GNU General Public License v3.0 oder später.
 
+## MySWOW (CC BY-SA 4.0)
+
+Data from the MySWOW proof of concept study: freie Assoziationen von 8 Personen zu 3.000 deutschen Wörtern. DOI der Daten: https://doi.org/10.17605/OSF.IO/VKWPS,
+Artikel: https://openpsychologydata.metajnl.com/articles/10.5334/jopd.55. Lizenz: Creative Commons Attribution-ShareAlike 4.0 International.
+Genutzt und verändert: 312 Karten (`tools/psst-data/curated/myswow.txt`, Auswahl und Großschreibung bearbeitet) und einzelne neue Tabuwörter auf 53 älteren Karten (`tools/psst-data/myswow-swaps.txt`). Die Rohdaten liegen nicht im Repository.
+
+## OpenTaboo (MIT)
+
+https://github.com/PaoloConteDev/OpenTaboo, deutsche Kartendatei (maschinell aus dem Italienischen übersetzt). Genutzt: Suchbegriffe für `tools/psst-data/curated/opentaboo.txt`.
+Die dortigen Tabuwörter sind oft Übersetzungsfehler und wurden nicht ungeprüft übernommen, sondern von KI korrigiert oder neu geschrieben.
+Lizenz:
+
+```
+MIT License
+
+Copyright (c) 2026 PaoloConteDev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Assoziationsnormen (nur lokale Prüfung, nicht weitergegeben)
 
 `assoc-report.json` und `tools/psst-data/assoc.mjs` prüfen, wie gut die Tabuwörter zu freien menschlichen Assoziationen passen. Die Rohdaten werden **nur lokal** zur Berechnung benutzt und nicht in das Repository oder in die Seite übernommen.
@@ -47,7 +85,7 @@ Karten, bei denen die Prüfung ein Tabuwort ersetzt hat, tragen `src` = `mixed`.
 
 Weil CC BY-SA 4.0 (OpenThesaurus) und GPL-3.0 (Kovah) Weitergabe unter gleichen Bedingungen verlangen, stehen die abgeleiteten Kartendateien
 (`games/psst/data/packs.json`, `games/psst/data/packs/*.json`) unter den jeweiligen Lizenzen der Quellen: Karten mit `src` = `kovah` oder `mixed` mit Kovah-Anteil unter
-GPL-3.0-or-later, Karten mit OpenThesaurus-Anteil (`ot`, `mixed`) zusätzlich unter CC BY-SA 4.0. Reine eigene Texte (`ai`) enthalten keine
+GPL-3.0-or-later, Karten mit OpenThesaurus-Anteil (`ot`, `mixed`) zusätzlich unter CC BY-SA 4.0. Karten mit `src` = `myswow` und die in `myswow-swaps.txt` genannten Karten stehen unter CC BY-SA 4.0. Reine eigene Texte (`ai`) enthalten keine
 übernommenen Quelltexte und werden unter der Lizenz des Repositories bereitgestellt. Die Rohdaten selbst gehören nicht ins Repository und liegen nur lokal vor.
 
 Die Originalkarten des Spiels "Tabu" (Hasbro) wurden nicht verwendet. Der Name "Tabu" ist eine Marke von Hasbro, deshalb heißt das Spiel "Psst!".

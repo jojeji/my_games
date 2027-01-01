@@ -95,6 +95,7 @@ Pacing targets (active + idle) are asserted in `tests/sim.test.mjs` / `tests/sim
 The in-game Auto-Challenges (def.js, `chPower`) and the sim's manual challenge logic share the same retry rule; keep them in sync.
 
 ## Psst! multiplayer (games/psst, workers/psst-room)
+Kartendaten: `tools/psst-data/README.md` (Quellen `curated/*.txt`, `themen.txt` = Zusatzthemen für vorhandene Karten, `myswow-swaps.txt`), bauen mit `node tools/psst-data/build.mjs` (geht ohne Rohdaten), Lizenzen in `games/psst/data/QUELLEN.md`.
 Vocabulary: `games/psst/GLOSSARY.md`; decision: `docs/adr/0002-*`. The single-phone mode is untouched; "Mehrere Handys (Online)" on the start screen opens it. Needs internet.
 - **Worker** `workers/psst-room/src/index.js` (Durable Object, hibernation API) + pure `routing.js` (tested in Node): envelope `{to?:"<id>"|"host"|"all", t, ...}`, the room sets `from`;
   `host-hello {hostKey}` makes a socket the host (same key takes over again), `peer-join/peer-leave` go to the host, `welcome {id,hosted,hostPresent}` is the first frame, `host-gone`, `error {code}`;

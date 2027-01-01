@@ -1,0 +1,314 @@
+# Karten aus MySWOW: jedes Tabuwort haben mindestens 2 der 8 Befragten zum Suchbegriff selbst genannt (prüfen: node tools/psst-data/myswow.mjs).
+# Quelle und Lizenz (CC BY-SA 4.0): games/psst/data/QUELLEN.md. Keine eigenen Wörter ergänzen, dafür gibt es die anderen Dateien.
+Strand | Sand, Meer, Sonne, Sommer, Urlaub | 1 | geo, natur
+Zirkel | Kreis, Geometrie, zeichnen, Mathematik, Schule | 2 | schule
+Schmuck | Kette, Ring, Armband, Gold, Diamant | 1
+Ehering | Hochzeit, Heirat, Finger, Versprechen, Symbol | 1
+Monarchie | König, Herrschaft, Staatsform, Kaiser, Macht | 3 | geschichte
+Bügeln | Hemd, glätten, Falten, Wäsche, Kleidung | 1 | haushalt
+Garderobe | Jacke, Haken, Kleider, aufhängen, umziehen | 2 | haushalt
+Laufsteg | Model, Mode, Kleider, Designer, Paris | 2
+Manege | Zirkus, Clown, rund, Tiere, Pferde | 2
+Grönland | kalt, Norden, Schnee, Insel, Eisbär | 2 | geo
+Kreissäge | Holz, Werkzeug, laut, gefährlich, schneiden | 2 | technik
+Abitur | Abschluss, Gymnasium, Schule, Prüfung, Bildung | 1 | schule
+Hitze | Sommer, schwitzen, heiß, Sonne, Wüste | 1 | natur
+Markt | Gemüse, verkaufen, Bauern, einkaufen, Stand | 1 | alltag
+Acker | Bauer, Feld, pflügen, Traktor, Landwirtschaft | 2 | natur
+Bote | überbringen, Post, Brief, Nachricht, Paket | 2 | alltag
+Teich | Frösche, Fische, Wasser, Ente, Seerose | 1 | natur
+Vermissen | fehlen, Sehnsucht, Liebe, Heimweh, traurig | 2 | gefuehle
+Achtung | Vorsicht, Warnung, Gefahr, aufpassen, Schild | 2
+Addieren | plus, Mathematik, zusammenzählen, Zahlen, rechnen | 2 | schule
+Alkohol | Wein, Promille, trinken, Bier, Schnaps | 1 | essen
+Alt | jung, Oma, Opa, Falten, Jahre | 1
+Angebot | Nachfrage, Preis, Aktion, Wirtschaft, Offerte | 2 | alltag
+Anrede | Herr, Frau, Brief, höflich, Ansprache | 3
+Anteil | Aktie, Besitz, Prozent, Erbe, Beteiligung | 3
+Anzeige | Annonce, Zeitung, Werbung, Inserat, Polizei | 2 | alltag
+Arbeitsplatz | Büro, Schreibtisch, Computer, Job, Beruf | 1 | alltag
+Arztbesuch | Praxis, krank, Medikamente, Wartezimmer, Untersuchung | 1 | koerper, alltag
+Ast | Baum, Blätter, absägen, Vogel, Stock | 1 | natur
+Atmen | Luft, Lunge, Sauerstoff, Nase, Leben | 1 | koerper
+Atom | Chemie, Energie, Molekül, Bombe, Neutron | 2 | schule
+Aufklärung | Epoche, erklären, Kinder, informieren, Sexualität | 3 | geschichte
+Augen | sehen, Pupille, Kopf, Farbe, Iris | 1 | koerper
+Augenblick | Moment, jetzt, kurz, Sekunde, sofort | 2
+Ausbildung | Lehre, Beruf, Studium, Schule, Universität | 1 | schule, alltag
+Ausdauer | Sport, Marathon, Kraft, Training, joggen | 2 | sport
+Ausflug | Reise, Wanderung, Freizeit, Abenteuer, Exkursion | 1 | alltag
+Ausruhen | entspannen, relaxen, erholen, Schlaf, chillen | 1 | gefuehle
+Auszeichnung | Preis, Medaille, Diplom, Anerkennung, Urkunde | 2
+Autor | Buch, schreiben, Schriftsteller, Geschichten, Roman | 1 | alltag
+Bach | Wasser, fließen, Fluss, Fische, Sebastian | 1 | natur
+Bankkaufmann | Anzug, Finanzen, Geld, Ausbildung, Beruf | 2 | alltag
+Barrikaden | Hindernis, Widerstand, Revolution, Absperrung, Demonstration | 3 | geschichte
+Bass | Instrument, tief, Saiten, Gitarre, Chor | 2 | musik
+Benzin | Auto, Tankstelle, Diesel, Treibstoff, Sprit | 1 | technik
+Beratung | Hilfe, Coaching, Therapie, Unterstützung, Verkäufer | 3
+Bibel | Testament, Jesus, Gott, Religion, Buch | 1 | geschichte
+Bildung | Schule, lernen, Wissen, Universität, lesen | 2 | schule
+Biologie | Natur, Schule, Lebewesen, Pflanzen, Wissenschaft | 2 | schule
+Blazer | Frauen, Jacke, elegant, Kleidung, Hose | 2
+Bleistift | schreiben, Mine, spitzen, zeichnen, skizzieren | 1 | schule
+Blockflöte | Instrument, Holz, Kind, Musik, spielen | 1 | musik
+Blutkreislauf | Herz, Arterie, Lunge, Körper, Vene | 2 | koerper
+Brav | lieb, nett, Kind, gehorchen, Hund | 2 | gefuehle
+Bücken | aufheben, Rücken, hocken, beugen, turnen | 2 | koerper
+Bundestag | Politik, Parlament, Berlin, Deutschland, Kanzlerin | 2
+Bürger | Einwohner, Nation, Menschen, Stadt, Land | 2
+Cambridge | England, Universität, Stadt, Elite, College | 3 | geo
+CDU | Partei, Merkel, Politik, christlich, Deutschland | 2
+Chemie | Experimente, Formeln, Labor, Element, Molekül | 2 | schule
+Chinakohl | Gemüse, gesund, grün, kochen, Wok | 2 | essen
+Chor | singen, Kirche, Lieder, Gemeinschaft, Musik | 1 | musik
+Chorleiter | Dirigent, singen, Musik, Noten, Sänger | 2 | musik
+Couchtisch | Wohnzimmer, Möbel, Glas, niedrig, Ablage | 2 | haushalt
+Debatte | Diskussion, Thema, Parlament, Politik, Meinungen | 3
+Dekorieren | verschönern, Wohnung, verzieren, Schaufenster, gestalten | 2 | haushalt
+Dezember | Weihnachten, Winter, Monat, Schnee, Advent | 1
+Dialog | Gespräch, Kommunikation, Unterhaltung, Monolog, Theater | 3
+Distanz | Abstand, Entfernung, Kilometer, Nähe, messen | 2
+Dreieck | Geometrie, Mathematik, Bermuda, Pythagoras, Form | 1 | schule
+Dringend | wichtig, schnell, sofort, eilig, notwendig | 2
+E-Gitarre | Instrument, elektronisch, Saiten, Rock, Band | 1 | musik
+Einschlafen | Bett, müde, träumen, Nacht, pennen | 1 | koerper
+Engel | Flügel, Himmel, Gott, Kirche, Glaube | 1 | geschichte
+Entsorgung | Abfall, Müll, Recycling, verbrennen, Abfuhr | 2 | haushalt
+Erde | Planet, rund, Kontinente, Welt, Heimat | 1 | natur
+Erlauben | dürfen, gestatten, bewilligen, genehmigen, zusagen | 3
+Erlebnis | Abenteuer, Ereignis, Erfahrung, Freude, Reise | 2
+Erster | Sieger, Gewinner, Platz, Ziel, Wettbewerb | 1 | sport
+Esstisch | Familie, Holz, Teller, Gesellschaft, Tafel | 1 | haushalt
+Evangelisch | Luther, reformiert, Kirche, Religion, christlich | 2 | geschichte
+Experiment | Versuch, Labor, Chemie, Forschung, Studie | 2 | schule
+Farbe | bunt, rot, gelb, grün, anstreichen | 1
+Feile | Nagel, Holz, Metall, Werkzeug, rau | 2 | technik
+Film | Schauspieler, Kino, Hollywood, Regisseur, Fernsehen | 1 | film
+Finanzieren | Geld, Kredit, bezahlen, Hypothek, Bank | 3 | alltag
+Fleißig | ehrgeizig, Arbeit, Bienen, Ameisen, motiviert | 2 | gefuehle
+Formeln | Physik, Mathematik, rechnen, Schule, Chemie | 2 | schule
+Forschen | Wissenschaft, Labor, Experiment, untersuchen, Studien | 2 | schule
+Fortschritt | Veränderung, Entwicklung, weiterkommen, Erfolg, Prozess | 3
+Fräulein | jung, altmodisch, Anrede, unverheiratet, Mädchen | 2
+Freude | Glück, Geschenk, lachen, Zufriedenheit, fröhlich | 1 | gefuehle
+Freundin | Liebe, Frau, Beziehung, Treue, Vertrauen | 1 | gefuehle
+Fröhlich | glücklich, lustig, ausgelassen, Laune, Freude | 2 | gefuehle
+Fünf | Zahl, Hand, Finger, ungerade, Freunde | 1 | schule
+Gasse | schmal, Straße, Weg, Stadt, eng | 2
+Geburt | Baby, Wehen, Hebamme, Leben, Niederkunft | 2 | koerper
+Gedächtnis | Erinnerung, Gehirn, denken, Training, Kopf | 2 | koerper
+Gefährlich | Angst, Risiko, Feuer, klettern, kritisch | 2 | gefuehle
+Gelb | Farbe, hell, Post, Ampel, Blumen | 1
+Gemälde | Bild, Kunst, Malerei, Picasso, Galerie | 1
+Gemüse | gesund, Vitamine, grün, Kartoffeln, Karotten | 1 | essen
+Geräusch | Ton, rascheln, Lärm, hören, laut | 2
+Gesetz | Vorschriften, Regel, Paragraph, Staat, Jurist | 2
+Getränk | Wasser, Tee, Limonade, Kaffee, Bier | 1 | essen
+Glatt | rutschig, Oberfläche, eben, spiegeln, poliert | 2
+Glück | Freude, Liebe, Pech, Gewinn, Kleeblatt | 1 | gefuehle
+Gott | Glaube, Religion, Kirche, Bibel, Himmel | 1 | geschichte
+Gottesdienst | Kirche, Pfarrer, Predigt, Sonntag, Religion | 1 | alltag
+Grad | Temperatur, Celsius, Winkel, Wärme, Kälte | 2 | schule
+Grau | Farbe, Nebel, trist, Maus, düster | 1
+Großbritannien | England, London, Queen, Inseln, Königreich | 1 | geo
+Großvater | Opa, Krieg, alt, lieb, Enkel | 1
+Grün | Farbe, Gras, Wiese, Hoffnung, Ampel | 1
+Grundgesetz | Menschenrecht, Verfassung, Deutschland, Justiz, Regeln | 3
+Handel | Verkauf, Export, Import, Wirtschaft, Ware | 3
+Handschrift | schreiben, persönlich, Signatur, individuell, Stift | 2 | schule
+Hart | Stein, Stahl, Metall, Beton, Diamant | 1
+Haufen | Berg, viel, Mist, Geld, Menge | 2
+Heidelberg | Universität, Stadt, Deutschland, Neckar, Schloss | 2 | geo
+Heilig | Religion, Kirche, Geist, Maria, Gott | 2 | geschichte
+Heilung | Wunde, Krankheit, Genesung, Therapie, Medikament | 2 | koerper
+Hektisch | nervös, schnell, Stress, Verkehr, unkontrolliert | 2 | gefuehle
+Helm | Schutz, Fahrrad, Motorrad, Kopf, Militär | 1
+Henne | Huhn, Hahn, Eier, legen, gackern | 1 | tiere
+Herr | Anrede, Mann, Gott, männlich, Frau | 2
+Hilfe | Unterstützung, Notfall, rufen, Rettung, schreien | 1
+Himmel | blau, Wolken, Hölle, Universum, Gott | 1 | natur
+Hölle | Teufel, Himmel, Feuer, heiß, Satan | 1 | geschichte
+Holz | Baum, Schreiner, Tisch, Boden, Wald | 1 | natur
+Ingwer | Tee, Wurzel, Gewürz, scharf, Knolle | 2 | essen
+Instrument | Musik, Orchester, Noten, Klavier, Gitarre | 1 | musik
+Interview | Fragen, Antwort, Gespräch, Reporter, Journalist | 1 | film
+Iran | Krieg, Irak, Teheran, Persien, Ajatollah | 3 | geo
+Ja | nein, Zustimmung, einverstanden, Hochzeit, nicken | 1
+Jagd | Gewehr, Fuchs, Wald, Hirsch, Wild | 2 | natur
+Jahreszeit | Sommer, Frühling, Herbst, Winter, vier | 1 | natur
+Januar | Winter, kalt, Monat, Schnee, Geburtstag | 1
+Juni | Sommer, Monat, warm, Juli, August | 1
+Jurist | Anwalt, Recht, Gericht, Gesetz, Jura | 2 | alltag
+Kahn | Boot, Schiff, Fluss, Wasser, fischen | 3
+Karton | Verpackung, Papier, Schachtel, Pappe, Paket | 1 | haushalt
+Kaufmann | Handel, Büro, Beruf, Ausbildung, Bank | 2 | alltag
+Kiel | Norden, Stadt, Deutschland, Hafen, Schiff | 2 | geo
+Kind | Eltern, Schule, klein, spielen, Familie | 1
+Kittel | Arzt, weiß, Umhang, Jacke, Kleidungsstück | 2
+Klavier | Musik, Tasten, Piano, Instrument, Flügel | 1 | musik
+Klebrig | Leim, Kaugummi, Honig, basteln, eklig | 2
+Kleidung | Klamotten, Hose, anziehen, Rock, Mantel | 1
+Koalition | Politik, Zusammenschluss, Bündnis, Parteien, GroKo | 3
+Kollege | Arbeit, Freund, Mitarbeiter, Team, Beruf | 1 | alltag
+Kommunismus | Russland, Marx, Politik, Sozialismus, China | 3 | geschichte
+Körperteil | Bein, Arm, Kopf, Fuß, Bauch | 1 | koerper
+Kosten | Preis, probieren, Geld, Rechnung, bezahlen | 2
+Krank | Fieber, Grippe, Arzt, Bett, ungesund | 1 | koerper
+Kreischen | schreien, hysterisch, Lärm, laut, schrill | 2
+Kriechen | krabbeln, Schnecke, Boden, Schlange, langsam | 1
+Krokus | Frühling, Blume, Pflanze, violett, Band | 2 | natur
+Küchenschrank | Lebensmittel, Geschirr, Möbel, Regal, Teller | 1 | haushalt
+Kuschelig | warm, weich, angenehm, gemütlich, Wolldecke | 2 | gefuehle
+Landwirt | Bauer, Tiere, Feld, Kühe, Acker | 1 | alltag
+Langsam | Schnecke, schnell, Schildkröte, gemütlich, Geschwindigkeit | 1
+Last | schwer, Gewicht, Esel, Ladung, Bürde | 3
+Laub | Herbst, Baum, Blätter, bunt, fallen | 1 | natur
+Lebensmittel | Essen, Nahrung, einkaufen, Supermarkt, kochen | 1 | essen
+Leder | Tierhaut, Gürtel, Jacken, Schuhe, Tasche | 2
+Lernen | Schule, Studium, Prüfung, büffeln, Uni | 1 | schule
+Leuchten | Lampe, Licht, Mond, hell, Sterne | 1
+Licht | Lampe, hell, Sonne, Glühbirne, Kerze | 1
+Lied | singen, Song, Musik, Melodie, Titel | 1 | musik
+Liegen | schlafen, Bett, ruhen, horizontal, entspannen | 1
+Lineal | Schule, gerade, Geometrie, Strich, Maßstab | 1 | schule
+Litauen | Baltikum, Land, Lettland, Russland, Osten | 3 | geo
+Lohn | Arbeit, Geld, Gehalt, Verdienst, Entschädigung | 2 | alltag
+Lotto | spielen, gewinnen, Geld, Glück, Zahlen | 1
+Lustig | lachen, Witz, Humor, Clown, fröhlich | 1 | gefuehle
+Luxemburg | klein, Europa, Land, französisch, Staat | 2 | geo
+Mädchen | Kind, jung, Frau, weiblich, klein | 1
+Mainz | Stadt, Deutschland, Universität, Karneval, Rhein | 2 | geo
+Maria | Jesus, heilig, Bibel, Kirche, Name | 2 | geschichte
+Marketing | Werbung, Verkauf, Wirtschaft, Produkt, Reklame | 2 | alltag
+Mathematik | rechnen, Logik, Schule, Zahlen, Taschenrechner | 1 | schule
+Mechaniker | Handwerk, Werkstatt, Auto, Werkzeug, Beruf | 1 | alltag
+Medikament | Medizin, krank, Apotheke, Arzt, heilen | 1 | koerper
+Meeting | Treffen, Sitzung, Gespräch, Arbeit, Besprechung | 2 | alltag
+Mehrheit | Abstimmung, Wahl, Minderheit, viele, Masse | 3
+Militär | Soldat, Krieg, Panzer, Armee, Bundeswehr | 1
+Mineralwasser | trinken, Sprudel, Kohlensäure, Quelle, Flasche | 1 | essen
+Mitarbeiter | Firma, Angestellter, Kollege, Team, Untergebener | 2 | alltag
+Mode | Kleider, Laufsteg, Designer, Stil, Paris | 1
+Mofa | Motorrad, Fahrzeug, Roller, Jugendliche, fahren | 2 | technik
+Monat | Jahr, Kalender, Wochen, Tag, Mai | 1
+Mörder | umbringen, Verbrecher, Gefängnis, Opfer, Straftat | 1 | film
+Morgen | Tag, aufstehen, früh, Sonnenaufgang, Abend | 1
+Nachrichten | Informationen, Radio, Zeitung, Tagesschau, Neuigkeiten | 1 | film
+Nachthemd | Pyjama, schlafen, Bett, Negligé, weiß | 2
+Nervosität | zittern, aufgeregt, Angst, Stress, Prüfung | 2 | gefuehle
+Nett | freundlich, sympathisch, lieb, brav, zuvorkommend | 2 | gefuehle
+Netzwerk | Verbindungen, Freunde, Computer, Beziehungen, Unterstützung | 2 | technik
+Norden | Himmelsrichtung, kalt, Kompass, Süden, Skandinavien | 1 | geo
+Oben | unten, Himmel, hoch, rechts, links | 1
+Oboe | Orchester, Musik, Klassik, blasen, Instrument | 3 | musik
+Offizier | Militär, General, Soldat, Uniform, Krieg | 2 | alltag
+Oper | Musik, Mozart, Klassik, Verdi, Gesang | 2 | musik
+Päckchen | Paket, Post, erhalten, verschicken, Geschenk | 1
+Panzer | Militär, Krieg, Kanone, Schutz, Armee | 1 | technik
+Papst | Rom, Kirche, Vatikan, katholisch, Oberhaupt | 1 | geschichte
+Pauke | Orchester, Instrument, Musik, Trommel, laut | 2 | musik
+Plus | minus, addieren, positiv, Summe, Zeichen | 1 | schule
+Politik | Staat, Partei, Wahlen, Regierung, Parlament | 1
+Prüfung | Klausur, Stress, Schule, Note, lernen | 1 | schule
+Pünktlich | Treffen, Zeit, Termin, genau, exakt | 2
+Putzen | reinigen, wischen, Wasser, Wohnung, sauber | 1 | haushalt
+Querflöte | Musik, Instrument, Metall, Orchester, Klappen | 2 | musik
+Radieren | Bleistift, Gummi, auslöschen, Schule, entfernen | 1 | schule
+Rechtschreibung | Duden, Orthographie, Schule, Grammatik, Deutsch | 2 | schule
+Reichtum | Geld, Luxus, Besitz, Erbe, Millionär | 1
+Reihenfolge | Ablauf, nacheinander, Serie, Zahlen, hintereinander | 3
+Religion | Gott, Christentum, Glaube, Kirche, Islam | 1 | geschichte, schule
+Revolution | Aufstand, Umsturz, Veränderung, Russland, französische | 2 | geschichte
+Riechen | Nase, Geruch, schmecken, Duft, Parfüm | 1 | koerper
+Risiko | Mut, Gefahr, Börse, Wagnis, Unsicherheit | 2 | gefuehle
+Sammlung | Briefmarken, Hobby, Münzen, Museum, Bilder | 2
+Satz | Wörter, Buchstabe, Grammatik, schreiben, Sprache | 2 | schule
+Schatten | Sonne, Licht, schwarz, kühl, Silhouette | 1 | natur
+Schaukelstuhl | gemütlich, Oma, bequem, Opa, Möbelstück | 1 | haushalt
+Schirm | Regen, Schutz, Sonne, Knirps, aufspannen | 1
+Schlagzeug | Trommel, Musik, Drummer, Instrument, Band | 1 | musik
+Schlau | intelligent, clever, gescheit, Fuchs, klug | 1 | gefuehle
+Schließen | zumachen, Tür, Tor, Deckel, beenden | 2
+Schmecken | Essen, Zunge, riechen, lecker, Geruch | 1 | koerper
+Schminken | Maske, Frauen, Lippenstift, Puder, Kosmetik | 1 | koerper
+Schön | hübsch, Frau, Landschaft, Bild, ästhetisch | 2
+Schöpfung | Gott, Bibel, Mensch, Welt, Entstehung | 3 | geschichte
+Schreibtisch | Arbeit, Büro, Computer, Möbel, Hausaufgaben | 1 | alltag, haushalt
+Schreien | laut, brüllen, Baby, rufen, Hilfe | 1 | gefuehle
+Schuldspruch | Urteil, Richter, Gericht, Angeklagter, Verhandlung | 3
+Schweigen | still, ruhig, reden, Gold, sprechen | 2
+Segelboot | Meer, Wasser, Sport, Schiff, Mast | 1 | sport
+Sehen | Augen, erblicken, Brille, anschauen, betrachten | 1 | koerper
+Seil | Knoten, Schnur, Bergsteiger, abschleppen, Hanf | 1
+Sekunde | Zeit, Uhr, Minute, Stunde, schnell | 1
+Show | Bühne, Theater, Unterhaltung, Zirkus, TV | 1 | film
+Singen | Ton, Stimme, Musik, Noten, Lied | 1 | musik
+Skizze | Zeichnung, Bleistift, Entwurf, Papier, Plan | 2
+Slowakei | Bratislava, Land, Osten, Tschechien, Burgen | 3 | geo
+Soziologe | Gesellschaft, Menschen, Wissenschaft, Untersuchung, Beruf | 3 | alltag
+Spannend | aufregend, Film, Buch, Krimi, Geschichte | 1 | gefuehle
+Spaß | Freude, lustig, Humor, lachen, Witz | 1 | gefuehle
+Spazieren | laufen, Natur, gehen, wandern, schlendern | 1
+SPD | Partei, Politik, Regierung, Deutschland, Sozialdemokraten | 2
+Sport | Fußball, Bewegung, Tennis, Schweiß, schwimmen | 1 | sport
+Star | Vogel, prominent, berühmt, Schauspieler, Hollywood | 1 | film
+Steckrüben | Gemüse, Karotten, Erde, Landwirtschaft, kochen | 3 | essen
+Stift | schreiben, Kugelschreiber, Lehrling, zeichnen, Kloster | 2 | schule
+Straftäter | Verbrecher, Gefängnis, Mörder, Dieb, Krimineller | 2
+Streicheln | Tier, zärtlich, Katze, Fell, lieb | 1 | gefuehle
+Streng | Erziehung, Regel, Lehrer, böse, hart | 2 | gefuehle
+Strom | Elektrizität, Fluss, Kabel, Licht, Energie | 1 | technik
+Strumpfhose | Rock, warm, Beine, Winter, Frau | 1
+Stur | bockig, Esel, engstirnig, eigensinnig, uneinsichtig | 2 | gefuehle
+Tag | Stunden, Nacht, Morgen, Woche, Abend | 1
+Team | Gruppe, Mannschaft, zusammen, Arbeit, Gemeinschaft | 1 | sport
+Temperatur | Celsius, Fahrenheit, Wetter, Grad, Sommer | 1 | natur
+Teuer | Preis, Geld, wertvoll, kostspielig, unerschwinglich | 1
+Teufel | Hölle, böse, Satan, Hörner, Bibel | 1 | geschichte
+Tochter | Mutter, Kind, Vater, Mädchen, Sohn | 1
+Tragen | Tasche, schleppen, Last, Kleidung, halten | 2
+Tretboot | See, Pedal, Sommer, Wasser, mieten | 1
+Treue | Ehe, Beziehung, Loyalität, fremdgehen, Liebe | 2 | gefuehle
+Trick | Zauberer, Dreh, Kniff, List, Abkürzung | 2
+Tricolore | Frankreich, dreifarbig, Italien, Flagge, Fahne | 3 | geo
+Trinken | Wasser, Durst, Bier, Alkohol, Flüssigkeit | 1 | essen
+Truhe | Schatz, Holz, Kiste, Möbelstück, aufbewahren | 2 | haushalt
+Tschechien | Prag, Osten, Slowakei, Europa, Land | 2 | geo
+Tuba | Instrument, Orchester, tief, Blech, Musik | 2 | musik
+Tübingen | Deutschland, Universität, Stadt, Schwaben, Studenten | 3 | geo
+TV | Fernseher, Medien, Sendung, schauen, Gerät | 1 | film
+Überleben | Katastrophe, Glück, kämpfen, Unfall, Absturz | 2
+Überlegen | nachdenken, grübeln, studieren, reflektieren, sinnieren | 2
+Übersetzung | Dolmetscher, Sprache, Text, Verständigung, Land | 2 | schule
+Unordnung | Chaos, Durcheinander, aufräumen, Zimmer, suchen | 1 | haushalt
+Unterhalt | Kind, Geld, Scheidung, Trennung, Alimente | 3
+Unterkunft | Hotel, Schlafplatz, Wohnung, Herberge, Zelt | 2 | alltag
+Unterstreichen | hervorheben, betonen, markieren, Lineal, wichtig | 2 | schule
+Urin | Pipi, Toilette, Probe, pinkeln, Ausscheidung | 1 | koerper
+Verbrechen | Polizei, Tatort, Strafe, Mord, Krimineller | 1 | film
+Vereinbarung | Vertrag, Abmachung, Unterschrift, Einigung, Abkommen | 3
+Verkaufen | Haus, Geld, Kleider, Waren, Markt | 2
+Verliebt | Beziehung, küssen, Glück, Schmetterlinge, verknallt | 1 | gefuehle
+Volk | Menschen, Leute, Nation, Gesellschaft, Demokratie | 2
+Vorgesetzter | Chef, Boss, Hierarchie, Arbeitgeber, Firma | 2 | alltag
+Waffe | Pistole, Gewehr, Messer, Krieg, Militär | 1
+Wahrheit | Lüge, ehrlich, Vertrauen, Aussage, finden | 2 | gefuehle
+Wand | Mauer, Haus, Zimmer, Tapete, streichen | 1 | haushalt
+Wandschrank | Schlafzimmer, Möbel, Kleider, verstauen, praktisch | 2 | haushalt
+Weich | Samt, sanft, soft, Bett, flauschig | 2
+Welt | Kontinente, Untergang, rund, Globus, Erde | 1 | geo
+Weltraum | Satelliten, Sterne, Astronaut, Rakete, Planeten | 1 | natur
+Wende | umkehren, Veränderung, Deutschland, DDR, Geschichte | 2 | geschichte
+Wertvoll | teuer, Gold, wichtig, besonders, einzigartig | 2
+Witz | lachen, lustig, Humor, erzählen, Komiker | 1
+Woche | Tage, Monat, Kalender, Jahr, Ferien | 1
+Wohnzimmer | Sofa, Couch, Sessel, Fernseher, gemütlich | 1 | haushalt
+Zehn | Zahl, Finger, Hände, Gebote, zweistellig | 1 | schule
+Zeichnen | malen, Bleistift, skizzieren, Papier, Bild | 1
+Zeitschrift | Magazin, Heft, lesen, Artikel, Papier | 1
+Zicke | Frau, Ziege, Mädchen, Pubertät, nervig | 2 | gefuehle
+Zimmermann | Holz, Beruf, Handwerker, Walz, Arbeit | 2 | alltag
+Zuhause | Wohnung, wohlfühlen, Familie, gemütlich, Heimat | 1 | haushalt
+Zulassung | Erlaubnis, Auto, KFZ, Universität, Führerschein | 3
+Zürich | Schweiz, Stadt, See, teuer, Limmat | 2 | geo

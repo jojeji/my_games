@@ -1,0 +1,573 @@
+# Suchbegriffe aus OpenTaboo (MIT, https://github.com/PaoloConteDev/OpenTaboo), dort maschinell aus dem Italienischen übersetzt.
+# Nur die Begriffe sind übernommen (rund 50 naheliegende hat die KI ergänzt), die Tabuwörter sind von einer KI korrigiert oder neu geschrieben.
+# --- Musik & Tanz
+Konzert | Band, Bühne, Ticket, live, Publikum | 1 | musik
+Gitarre | Saiten, zupfen, Instrument, Lagerfeuer, Akkord | 1 | musik
+Violine | Geige, Bogen, Saiten, Orchester, Kinn | 2 | musik
+Cello | Streichinstrument, Bogen, sitzen, Knie, Orchester | 2 | musik
+Kontrabass | groß, tief, Saiten, Orchester, zupfen | 2 | musik
+Bratsche | Geige, Orchester, Bogen, Saiten, größer | 3 | musik
+Harfe | Engel, Saiten, zupfen, Instrument, Orchester | 2 | musik
+Mandoline | Saiten, zupfen, Italien, Instrument, klein | 3 | musik
+Ukulele | Hawaii, vier, Saiten, klein, Gitarre | 1 | musik
+Banjo | Country, Saiten, rund, zupfen, Amerika | 2 | musik
+Flöte | blasen, Löcher, Instrument, Holz, Grundschule | 1 | musik
+Klarinette | blasen, Instrument, Holz, schwarz, Mundstück | 2 | musik
+Saxofon | Jazz, blasen, Instrument, gebogen, Blech | 2 | musik
+Trompete | blasen, Blech, laut, Instrument, Ventile | 1 | musik
+Posaune | blasen, Blech, ziehen, Instrument, Orchester | 2 | musik
+Akkordeon | Quetschkommode, Tasten, Knöpfe, Ziehharmonika, Volksmusik | 2 | musik
+Mundharmonika | blasen, Lippen, klein, Blues, Hosentasche | 2 | musik
+Orgel | Kirche, Pfeifen, Tasten, Pedale, Gottesdienst | 1 | musik
+Cembalo | Barock, Tasten, Klavier, Bach, Saiten | 3 | musik
+Synthesizer | elektronisch, Tasten, Klänge, Keyboard, Achtziger | 3 | musik
+Xylophon | Schlägel, Holz, Stäbe, Kinder, Klang | 2 | musik
+Tamburin | Schellen, schütteln, rund, Rhythmus, Hand | 3 | musik
+Maracas | Rasseln, schütteln, Samba, Paar, Mexiko | 3 | musik
+Kastagnetten | Spanien, Flamenco, klappern, Finger, Holz | 3 | musik
+Gong | schlagen, Metall, China, Klang, Essen | 2 | musik
+Bongos | Trommeln, Hände, Paar, Rhythmus, klein | 2 | musik
+Didgeridoo | Australien, blasen, Rohr, Ureinwohner, Holz | 2 | musik
+Dudelsack | Schottland, Kilt, blasen, Pfeifen, Instrument | 1 | musik
+Panflöte | Peru, blasen, Rohre, Fußgängerzone, Anden | 3 | musik
+Triangel | Dreieck, Metall, Klang, Orchester, schlagen | 2 | musik
+Operette | Wien, singen, Theater, heiter, Strauß | 3 | musik
+Sinfonie | Orchester, Beethoven, Sätze, Klassik, Komponist | 2 | musik
+Quartett | vier, Streicher, Kartenspiel, Musiker, Gruppe | 2 | musik
+Duett | zwei, singen, gemeinsam, Paar, Lied | 1 | musik
+Solo | allein, Gitarre, einzeln, Musiker, Single | 2 | musik
+Jazz | Saxofon, New Orleans, Improvisation, Musik, Louis Armstrong | 2 | musik
+Blues | traurig, Gitarre, Amerika, Musik, langsam | 2 | musik
+Pop | Charts, Michael Jackson, Radio, Madonna, Musik | 2 | musik
+Rap | Sprechgesang, Reime, Hip-Hop, Eminem, Beat | 1 | musik
+Reggae | Jamaika, Bob Marley, Dreadlocks, Musik, Kiffen | 1 | musik
+Punk | Irokese, Nieten, Rebellion, Musik, Ramones | 2 | musik
+Techno | Club, Bass, DJ, Loveparade, Berlin | 1 | musik
+Flamenco | Spanien, tanzen, Kleid, Kastagnetten, Andalusien | 2 | musik
+Tango | Argentinien, Paar, tanzen, Rose, leidenschaftlich | 1 | musik
+Salsa | tanzen, Kuba, Soße, Paar, scharf | 2 | musik
+Samba | Brasilien, Karneval, Rio, tanzen, Federn | 1 | musik
+Walzer | Wien, tanzen, Dreivierteltakt, Ball, drehen | 1 | musik
+Polka | tanzen, Böhmen, Volksmusik, hüpfen, Blaskapelle | 3 | musik
+Breakdance | Kopf, drehen, Straße, akrobatisch, Hip-Hop | 1 | musik
+Stepptanz | Schuhe, klappern, Fred Astaire, Takt, Füße | 2 | musik
+Bauchtanz | Orient, Hüfte, kreisen, Schleier, Frau | 1 | musik
+Ballett | Tutu, Spitzenschuhe, Schwanensee, tanzen, Zehenspitzen | 1 | musik
+Choreograf | Tanz, Schritte, einstudieren, Bühne, Detlef Soost | 3 | musik
+Dirigent | Orchester, Taktstock, Arme, Musiker, leiten | 1 | musik
+Komponist | Mozart, schreiben, Noten, Musik, Beethoven | 1 | musik
+Sopran | hoch, Frau, Stimme, singen, Oper | 2 | musik
+Tenor | Mann, singen, Pavarotti, Stimme, hoch | 2 | musik
+Bariton | Mann, Stimme, tief, singen, Tenor | 3 | musik
+Violinschlüssel | Noten, Linien, Zeichen, Bass, Anfang | 2 | musik
+Akkord | Töne, Gitarre, Arbeit, drei, gleichzeitig | 3 | musik
+Oktave | acht, Töne, Klavier, Abstand, Tonleiter | 3 | musik
+Metronom | Takt, ticken, Pendel, Tempo, üben | 3 | musik
+Stimmgabel | Ton, Instrument, Metall, anschlagen, Kammerton | 3 | musik
+Noten | Linien, Musik, Zeugnis, Klavier, lesen | 1 | musik, schule
+Soundtrack | Film, Musik, Album, Kino, Titanic | 2 | musik, film
+Rhythmus | Takt, Trommel, klatschen, Musik, Schlagzeug | 2 | musik
+Tutu | Ballett, Rock, Tüll, tanzen, rosa | 2 | musik
+Musikbox | Kneipe, Münze, Schallplatte, Lieder, Fünfziger | 2 | musik
+Plektrum | Gitarre, zupfen, Plastik, klein, Saiten | 3 | musik
+Melodie | Lied, summen, Töne, Ohrwurm, Musik | 1 | musik
+Ohrwurm | Lied, Kopf, Melodie, nervig, Insekt | 1 | musik
+Strophe | Lied, Gedicht, Refrain, Verse, singen | 2 | musik
+# --- Natur & Wetter
+Eiche | Baum, Wildschwein, Blätter, Holz, knorrig | 1 | natur
+Buche | Baum, Wald, Holz, Blätter, Ecker | 2 | natur
+Birke | Baum, weiß, Rinde, Mai, Pollen | 2 | natur
+Kiefer | Nadeln, Zapfen, Baum, Zähne, Gesicht | 2 | natur
+Pappel | Baum, hoch, schlank, Allee, Blätter | 3 | natur
+Ahorn | Kanada, Sirup, Baum, Blatt, Flagge | 1 | natur
+Kastanie | Baum, Herbst, Männchen, basteln, stachelig | 1 | natur
+Weinrebe | Trauben, Winzer, Hang, klettern, Pflanze | 2 | natur
+Lavendel | lila, Duft, Provence, Motten, Blume | 2 | natur
+Gänseblümchen | weiß, gelb, Wiese, pflücken, liebt mich | 1 | natur
+Tulpe | Holland, Blume, Zwiebel, Frühling, Amsterdam | 1 | natur
+Orchidee | Blume, tropisch, Fensterbank, edel, Topf | 2 | natur
+Seerose | Teich, schwimmen, Blatt, Frosch, Monet | 1 | natur
+Lilie | Blume, weiß, Beerdigung, Duft, Frankreich | 2 | natur
+Mohn | rot, Blume, Feld, Brötchen, Opium | 2 | natur
+Efeu | klettern, Mauer, grün, Hauswand, Pflanze | 2 | natur
+Lava | Vulkan, heiß, flüssig, glühen, Ausbruch | 1 | natur
+Krater | Mond, Vulkan, Loch, Meteorit, Einschlag | 2 | natur
+Donner | Blitz, Gewitter, laut, grollen, Thor | 1 | natur
+Sonnenuntergang | Abend, romantisch, Horizont, rot, Meer | 1 | natur
+Sonnenfinsternis | Mond, Brille, dunkel, Schatten, verdecken | 1 | natur
+Morgendämmerung | früh, hell, Sonne, aufgehen, Vampir | 2 | natur
+Vollmond | rund, Werwolf, Nacht, hell, schlafen | 1 | natur
+Spinnennetz | weben, Fliege, Fäden, Ecke, kleben | 1 | natur
+Oase | Wüste, Wasser, Palmen, Kamel, Karawane | 1 | natur, geo
+Düne | Sand, Wüste, Nordsee, Hügel, Wind | 2 | natur
+Ebbe | Flut, Watt, Mond, Meer, Wasser | 1 | natur
+Sumpf | Moor, nass, Krokodil, versinken, Shrek | 1 | natur
+Prärie | Büffel, Indianer, Gras, Cowboy, weit | 2 | natur
+Savanne | Afrika, Löwe, Gras, Giraffe, trocken | 2 | natur
+Bambus | Panda, China, grün, Stock, wachsen | 1 | natur
+Eukalyptus | Koala, Bonbon, Australien, Husten, Baum | 2 | natur
+Weizen | Mehl, Feld, Bier, Korn, Brot | 1 | natur
+Nektar | Bienen, Blüte, süß, Götter, Honig | 2 | natur
+Ernte | Herbst, Bauer, Feld, pflücken, Mähdrescher | 1 | natur
+Weinberg | Trauben, Winzer, Hang, Mosel, Reben | 2 | natur
+Gemüsegarten | Beet, Salat, Unkraut, pflanzen, Tomaten | 1 | natur
+Baumstamm | Holz, Rinde, dick, Wald, fällen | 1 | natur
+Moos | grün, weich, Wald, feucht, Stein | 2 | natur
+Echo | rufen, Berge, zurück, hallen, Stimme | 1 | natur
+Horizont | Linie, Meer, Himmel, weit, Udo Lindenberg | 2 | natur
+Höcker | Kamel, Dromedar, Rücken, zwei, Wüste | 2 | natur, tiere
+Gravitation | Newton, Apfel, Anziehung, fallen, Erde | 3 | natur, schule
+Photosynthese | Pflanzen, Licht, Sauerstoff, Chlorophyll, grün | 3 | natur, schule
+Recycling | Müll, wiederverwerten, Plastik, Umwelt, gelber Sack | 1 | natur
+Schlamm | dreckig, Matsch, nass, Wildschwein, Erde | 1 | natur
+Ozean | Meer, tief, Atlantik, Schiff, blau | 1 | natur
+Erderwärmung | Klimawandel, Gletscher, CO2, Greta Thunberg, heiß | 2 | natur
+Galaxie | Milchstraße, Sterne, Weltall, Star Wars, Samsung | 2 | natur
+# --- Tierwelt
+Jaguar | Raubkatze, Auto, Südamerika, Flecken, schnell | 2 | tiere
+Panther | schwarz, Raubkatze, rosarot, Dschungel, Rilke | 1 | tiere
+Puma | Raubkatze, Turnschuhe, Marke, Amerika, Berge | 2 | tiere
+Hyäne | lachen, Aas, Afrika, König der Löwen, Savanne | 1 | tiere
+Wiesel | flink, schnell, klein, schlank, Marder | 2 | tiere
+Murmeltier | Winterschlaf, Alpen, pfeifen, täglich, Film | 1 | tiere
+Stachelschwein | Nadeln, spitz, Igel, piksen, Nagetier | 1 | tiere
+Spitzmaus | klein, Insekten, Schnauze, Nase, Nager | 3 | tiere
+Elch | Schweden, Geweih, Ikea, Norwegen, groß | 1 | tiere
+Kalb | Kuh, jung, Milch, Schnitzel, Stall | 1 | tiere
+Büffel | Hörner, Prärie, Indianer, Herde, Mozzarella | 2 | tiere
+Lamm | Schaf, Ostern, klein, Wolle, unschuldig | 1 | tiere
+Steinbock | Sternzeichen, Alpen, Hörner, klettern, Januar | 2 | tiere
+Antilope | Afrika, Savanne, schnell, Hörner, Löwe | 2 | tiere
+Gazelle | schlank, springen, Afrika, Löwe, schnell | 2 | tiere
+Pony | klein, Pferd, reiten, Frisur, Shetland | 1 | tiere
+Maultier | Esel, Pferd, Kreuzung, tragen, Lasten | 2 | tiere
+Dromedar | Höcker, Kamel, Wüste, eins, reiten | 2 | tiere
+Ameisenbär | Rüssel, Zunge, lang, Südamerika, Insekten | 1 | tiere
+Gürteltier | Panzer, einrollen, Südamerika, Kugel, gepanzert | 2 | tiere
+Schnabeltier | Australien, Eier, Ente, Säugetier, seltsam | 2 | tiere
+Schimpanse | Affe, Jane Goodall, Banane, intelligent, Afrika | 1 | tiere
+Pavian | Affe, Hintern, rot, Zoo, Felsen | 2 | tiere
+Lemur | Madagaskar, Schwanz, gestreift, King Julien, Affe | 2 | tiere
+Orca | schwarz, weiß, Wal, Free Willy, Schwert | 1 | tiere
+Falke | Greifvogel, schnell, Sturzflug, jagen, Flügel | 1 | tiere
+Geier | Aas, kreisen, Glatze, Wüste, Vogel | 1 | tiere
+Krähe | schwarz, Vogel, Rabe, krächzen, Feld | 1 | tiere
+Elster | diebisch, glänzend, schwarz-weiß, Vogel, stehlen | 1 | tiere
+Amsel | schwarz, gelber Schnabel, singen, Garten, Vogel | 2 | tiere
+Rotkehlchen | Vogel, Brust, klein, singen, Winter | 1 | tiere
+Nachtigall | singen, Vogel, Lerche, Dunkelheit, Romeo | 2 | tiere
+Schwalbe | Sommer, Nest, Fußball, Vogel, Moped | 1 | tiere
+Kuckuck | Uhr, Nest, Eier, fremd, rufen | 1 | tiere
+Eisvogel | blau, Fluss, tauchen, Fisch, bunt | 3 | tiere
+Kranich | Zugvogel, Lufthansa, Origami, Beine, grau | 2 | tiere
+Reiher | Fische, Teich, Beine, grau, lang | 3 | tiere
+Möwe | Strand, Pommes, Nordsee, klauen, kreischen | 1 | tiere
+Truthahn | Thanksgiving, Braten, Pute, Amerika, kollern | 1 | tiere
+Fasan | Vogel, Jagd, Federn, bunt, Feld | 2 | tiere
+Kakadu | Papagei, weiß, Haube, Australien, Käfig | 2 | tiere
+Kanarienvogel | gelb, Käfig, singen, Bergwerk, klein | 2 | tiere
+Wellensittich | Käfig, Papagei, klein, Hansi, bunt | 1 | tiere
+Tukan | Schnabel, groß, bunt, Regenwald, Südamerika | 2 | tiere
+Kobra | Schlange, Gift, Indien, Flöte, Korb | 1 | tiere
+Leguan | Echse, grün, Terrarium, Galapagos, Drache | 2 | tiere
+Gecko | Echse, Wand, klein, kleben, Füße | 2 | tiere
+Salamander | Feuer, gelb, schwarz, Schuhe, Lurch | 2 | tiere
+Kaulquappe | Frosch, Teich, Schwanz, Larve, Laich | 1 | tiere
+Sardine | Dose, Fisch, eng, Öl, klein | 1 | tiere
+Schwertfisch | spitz, Nase, lang, Meer, Waffe | 2 | tiere
+Clownfisch | Nemo, orange, Streifen, Anemone, Aquarium | 1 | tiere
+Kugelfisch | giftig, aufblasen, Japan, rund, Stacheln | 2 | tiere
+Piranha | Zähne, Amazonas, beißen, Schwarm, gefährlich | 1 | tiere
+Krabbe | Scheren, seitwärts, Nordsee, Brötchen, Strand | 1 | tiere
+Auster | Perle, schlürfen, Muschel, Champagner, teuer | 1 | tiere, essen
+Blutegel | saugen, Wurm, Therapie, Haut, Sumpf | 2 | tiere
+Seeigel | Stacheln, Meer, treten, Fuß, rund | 1 | tiere
+Hummel | dick, Biene, brummen, Blüte, pelzig | 1 | tiere
+Hornisse | stechen, groß, Nest, Wespe, gefährlich | 1 | tiere
+Gottesanbeterin | Insekt, fressen, Männchen, grün, Kopf | 2 | tiere
+Termite | Holz, Hügel, Ameisen, fressen, Staat | 2 | tiere
+Tarantel | Spinne, haarig, groß, gestochen, Gift | 1 | tiere
+Tausendfüßer | Beine, viele, Insekt, krabbeln, lang | 1 | tiere
+Küken | gelb, Ei, schlüpfen, flauschig, Ostern | 1 | tiere
+Winterschlaf | Bär, Igel, Höhle, Monate, kalt | 1 | tiere
+Rudel | Wölfe, Gruppe, Hunde, Anführer, gemeinsam | 2 | tiere
+Mähne | Löwe, Pferd, Haare, lang, Kopf | 1 | tiere
+Beutel | Känguru, Tasche, Tee, tragen, Einkauf | 2 | tiere
+# --- Essen & Trinken
+Pfirsich | Obst, Kern, pelzig, Nektarine, Emoji | 1 | essen
+Aprikose | Obst, orange, Marmelade, Kern, Marille | 2 | essen
+Pflaume | Obst, blau, Kuchen, Zwetschge, Kern | 1 | essen
+Mandarine | Weihnachten, schälen, orange, Clementine, Nikolaus | 1 | essen
+Kokosnuss | Palme, Affe, knacken, Milch, tropisch | 1 | essen
+Mango | Frucht, exotisch, gelb, Lassi, süß | 2 | essen
+Granatapfel | Kerne, rot, Obst, Saft, Explosion | 2 | essen
+Ravioli | Dose, gefüllt, Nudeln, Italien, Camping | 1 | essen
+Risotto | Reis, rühren, Italien, Parmesan, cremig | 2 | essen
+Tortellini | gefüllt, Nudeln, Sahne, Schinken, Italien | 1 | essen
+Paella | Spanien, Reis, Pfanne, Safran, Meeresfrüchte | 2 | essen
+Bruschetta | Tomaten, Brot, Vorspeise, Knoblauch, Italiener | 2 | essen
+Crêpe | Nutella, dünn, Frankreich, Weihnachtsmarkt, Pfannkuchen | 1 | essen
+Keks | backen, Krümel, Dose, Milch, Monster | 1 | essen
+Gorgonzola | Käse, Schimmel, blau, Italien, stinken | 2 | essen
+Eintopf | Suppe, Linsen, Gemüse, löffeln, Bundeswehr | 2 | essen
+Kartoffelpüree | Brei, stampfen, Beilage, Milch, Muskat | 1 | essen
+Ramen | Japan, Nudeln, Suppe, Schüssel, Stäbchen | 2 | essen
+Hummus | Kichererbsen, Dip, Sesam, orientalisch, Brot | 2 | essen
+Falafel | Kichererbsen, Bällchen, frittiert, vegetarisch, Fladenbrot | 2 | essen
+Pesto | Basilikum, Nudeln, grün, Pinienkerne, Genua | 1 | essen
+Hefe | Teig, aufgehen, Bier, backen, Pilz | 2 | essen
+Süßigkeiten | Kinder, Zucker, naschen, Halloween, Schokolade | 1 | essen
+Sahne | schlagen, Torte, weiß, steif, Kaffee | 1 | essen
+Espresso | klein, Tasse, Italien, stark, Kaffee | 1 | essen
+Fast Food | McDonald's, schnell, ungesund, Burger, Pommes | 1 | essen
+Sandwich | Toast, belegt, Subway, Schinken, zwei Scheiben | 1 | essen
+Protein | Eiweiß, Muskeln, Shake, Fitnessstudio, Fleisch | 2 | essen
+Sojasoße | Sushi, schwarz, salzig, Asien, Bohne | 1 | essen
+Basilikum | Pesto, Kraut, grün, Tomate, Mozzarella | 2 | essen
+Panna Cotta | Italien, Nachtisch, Sahne, Pudding, Himbeeren | 3 | essen
+# --- Haus & Haushalt
+Ventilator | Luft, kühl, drehen, Sommer, Propeller | 1 | haushalt
+Quittung | Kasse, Bon, bezahlen, umtauschen, Zettel | 1 | alltag
+Küche | kochen, Herd, Essen, Raum, Kühlschrank | 1 | haushalt
+Schlafzimmer | Bett, Raum, Nacht, Schrank, Eltern | 1 | haushalt
+Badezimmer | Dusche, Toilette, waschen, Fliesen, Raum | 1 | haushalt
+Flur | Eingang, Gang, Schuhe, Wohnung, lang | 2 | haushalt
+Balkon | Blumen, draußen, Geländer, Wohnung, Romeo und Julia | 1 | haushalt
+Terrasse | Garten, draußen, Grill, Liege, Holz | 1 | haushalt
+Weinkeller | Flaschen, kühl, lagern, unten, Regal | 2 | haushalt
+Dachboden | oben, Kisten, staubig, Gerümpel, Speicher | 1 | haushalt
+Garage | Auto, parken, Tor, Werkstatt, abstellen | 1 | haushalt
+Kinderzimmer | Spielzeug, Hochbett, unordentlich, Poster, Raum | 1 | haushalt
+Nachttisch | Bett, Lampe, Wecker, Schublade, Buch | 1 | haushalt
+Kommode | Schubladen, Möbel, Socken, niedrig, Holz | 2 | haushalt
+Hocker | sitzen, Lehne, Bar, Beine, Stuhl | 2 | haushalt
+Sessel | sitzen, Wohnzimmer, bequem, Armlehne, Fernsehen | 1 | haushalt
+Rollladen | Fenster, hochziehen, dunkel, Gurt, morgens | 2 | haushalt
+Moskitonetz | Mücken, Bett, Tropen, Schutz, hängen | 2 | haushalt
+Türgriff | Klinke, öffnen, Hand, drücken, Metall | 2 | haushalt
+Gegensprechanlage | klingeln, Tür, Paketbote, Hörer, Mehrfamilienhaus | 3 | haushalt
+Verlängerungskabel | Steckdose, Strom, Meter, Trommel, Rasenmäher | 2 | haushalt, technik
+Powerbank | Akku, Handy, laden, unterwegs, Strom | 1 | technik
+Glätteisen | Haare, Locken, heiß, Frisur, Strähne | 1 | koerper
+Nagelschere | Finger, schneiden, klein, spitz, Maniküre | 2 | koerper
+Pinzette | Augenbrauen, zupfen, Splitter, Zecke, klein | 1 | koerper
+Kamm | Haare, Zinken, Friseur, Hahn, Scheitel | 1 | koerper
+Haargummi | Zopf, binden, Pferdeschwanz, elastisch, Handgelenk | 1 | koerper
+Zahnseide | Zwischenräume, Faden, Zahnarzt, Mund, sauber | 1 | koerper
+Deo | Achsel, Schweiß, sprühen, Roller, stinken | 1 | koerper
+Nagellack | rot, Finger, Pinsel, trocknen, Maniküre | 1 | koerper
+Mascara | Wimpern, schwarz, schminken, Augen, tuschen | 1 | koerper
+Schwamm | Bob, saugen, putzen, Tafel, Meer | 1 | haushalt
+Topflappen | heiß, häkeln, Küche, anfassen, Ofen | 2 | haushalt
+Geschirrtuch | abtrocknen, Teller, Küche, Spüle, Stoff | 1 | haushalt
+Tischdecke | Flecken, Stoff, Essen, weiß, bügeln | 1 | haushalt
+Untertasse | fliegend, Kaffee, Teller, klein, Ufo | 1 | haushalt
+Trichter | gießen, Flasche, Öffnung, umfüllen, Öl | 2 | haushalt
+Kartoffelschäler | Gemüse, Messer, Küche, dünn, Möhre | 2 | haushalt
+Flaschenöffner | Bier, Kronkorken, Feuerzeug, Hebel, Küche | 1 | haushalt
+Mixer | Smoothie, pürieren, laut, Messer, Küche | 1 | haushalt
+Gefrierschrank | Eis, kalt, Minus, Pizza, Küche | 1 | haushalt
+Kaffeemaschine | Bohnen, Filter, morgens, kochen, Küche | 1 | haushalt
+Alufolie | einwickeln, Silber, Grill, Rolle, Brote | 1 | haushalt
+Backpapier | Blech, Ofen, Plätzchen, Rolle, kleben | 2 | haushalt
+Waschmittel | Pulver, Persil, Maschine, sauber, Kleidung | 1 | haushalt
+Weichspüler | Wäsche, Duft, Lenor, Maschine, flauschig | 2 | haushalt
+Mülltonne | Abfall, stinken, Abfuhr, schwarz, rausstellen | 1 | haushalt
+Wäscheständer | trocknen, aufhängen, nass, Kleidung, Klammern | 1 | haushalt
+Fingerhut | nähen, Nadel, Schutz, klein, giftig | 3 | haushalt
+Sicherheitsnadel | Punk, Baby, Windel, Verschluss, Stoff | 2 | haushalt
+Maßband | messen, Zentimeter, Schneider, lang, Rolle | 1 | haushalt
+Klebeband | Tesa, Rolle, durchsichtig, Geschenk, Paket | 1 | haushalt
+Staub | wischen, Wollmaus, Allergie, putzen, Milbe | 1 | haushalt
+Schublade | Kommode, öffnen, Besteck, Möbel, klemmen | 1 | haushalt
+# --- Schule & Wissen
+Anspitzer | Bleistift, drehen, Klinge, Späne, Mäppchen | 1 | schule
+Textmarker | gelb, leuchten, unterstreichen, neon, Stabilo | 1 | schule
+Geodreieck | Winkel, messen, Mathe, durchsichtig, zeichnen | 1 | schule
+Büroklammer | Papier, zusammenhalten, Draht, klein, Blätter | 1 | schule, alltag
+Tacker | Papier, heften, Klammern, drücken, Büro | 1 | schule, alltag
+Locher | Papier, Ordner, Büro, Konfetti, zwei | 1 | schule, alltag
+Haftnotiz | gelb, Zettel, kleben, Post-it, erinnern | 2 | schule, alltag
+Notizbuch | schreiben, Seiten, Ideen, Stift, klein | 1 | schule
+Briefumschlag | Marke, Adresse, zukleben, Post, weiß | 1 | alltag
+Etikett | Preis, kleben, Name, Wein, Kleidung | 2 | alltag
+Grammatik | Sprache, Regeln, Deutsch, Satz, Fälle | 2 | schule
+Abkürzung | LOL, Weg, schneller, Buchstaben, USA | 1 | schule
+Wörterbuch | nachschlagen, Duden, übersetzen, Sprache, dick | 1 | schule
+Enzyklopädie | Lexikon, Wikipedia, Wissen, Bände, Brockhaus | 3 | schule
+Metapher | Sprache, bildlich, Gedicht, Vergleich, Deutschunterricht | 3 | schule
+Ironie | Gegenteil, Witz, Sarkasmus, meinen, Humor | 2 | schule
+Palindrom | rückwärts, Otto, Wort, Anna, lesen | 3 | schule
+Dialekt | Bayrisch, Mundart, Region, Sprache, Schwäbisch | 1 | schule
+Alliteration | Anfangsbuchstabe, Gedicht, gleich, Stilmittel, Fischers Fritz | 3 | schule
+Molekül | Atome, Chemie, klein, Wasser, Verbindung | 2 | schule
+Elektron | negativ, Atom, Kern, Ladung, Proton | 3 | schule
+Evolution | Darwin, Affe, Mensch, Entwicklung, Anpassung | 2 | schule
+Astronomie | Sterne, Teleskop, Weltall, Planeten, Wissenschaft | 2 | schule
+Archäologie | graben, Knochen, Indiana Jones, Vergangenheit, Pinsel | 2 | schule, geschichte
+Philosophie | denken, Sokrates, Platon, Sinn des Lebens, Weisheit | 2 | schule
+Psychologie | Freud, Seele, Therapie, Verhalten, Couch | 2 | schule
+Informatik | Computer, programmieren, Studium, Nerd, Daten | 2 | schule, technik
+Magnetfeld | Pole, Erde, Kompass, anziehen, Physik | 3 | schule
+Volumen | Inhalt, Liter, Raum, berechnen, Haare | 3 | schule
+Radius | Kreis, Mittelpunkt, Mathe, Durchmesser, Hälfte | 2 | schule
+Winkel | Grad, neunzig, Ecke, messen, Mathe | 2 | schule
+Unendlich | acht, Ende, liegend, Weltall, ewig | 2 | schule
+Wahrscheinlichkeit | Würfel, Prozent, Zufall, Mathe, Lotto | 2 | schule
+Labor | Chemie, Kittel, Reagenzglas, Forscher, Versuch | 1 | schule
+Wissenschaftler | Forscher, Einstein, Labor, Universität, Kittel | 1 | schule, alltag
+Erfinder | Idee, Patent, Edison, Daniel Düsentrieb, neu | 1 | schule
+Sonnenuhr | Schatten, Zeit, Zeiger, Garten, alt | 2 | schule
+Stoppuhr | Zeit, Sport, Sekunden, drücken, rennen | 1 | sport
+# --- Körper & Gesundheit
+Lunge | atmen, Luft, rauchen, zwei, Brust | 1 | koerper
+Magen | Bauch, Verdauung, Essen, knurren, Säure | 1 | koerper
+Leber | Alkohol, Organ, Wurst, entgiften, Zirrhose | 1 | koerper
+Ellenbogen | Arm, Gelenk, Musikantenknochen, abstützen, spitz | 1 | koerper
+Schulter | Arm, tragen, zucken, Hals, Rucksack | 1 | koerper
+Schluckauf | Hicks, Luft anhalten, erschrecken, Zwerchfell, trinken | 1 | koerper
+Kitzeln | lachen, Füße, Feder, Haut, Bauch | 1 | koerper
+Händeschütteln | begrüßen, Corona, Vertrag, drücken, höflich | 1 | koerper
+Krücke | Bein, gebrochen, humpeln, Gips, stützen | 1 | koerper
+Prothese | Bein, künstlich, Ersatz, Zahn, Unfall | 2 | koerper
+Stethoskop | Arzt, Herz, abhören, Ohren, Brust | 2 | koerper
+Augenbraue | zupfen, Haare, hochziehen, Gesicht, Stirn | 1 | koerper
+Wimpern | Auge, tuschen, künstlich, lang, wünschen | 1 | koerper
+Fingernagel | schneiden, kauen, lackieren, Maniküre, lang | 1 | koerper
+Ohrläppchen | Ring, Loch, weich, unten, hören | 1 | koerper
+Lippen | Mund, küssen, rot, zwei, aufspritzen | 1 | koerper
+Wange | Backe, Kuss, rot, Gesicht, Ohrfeige | 1 | koerper
+Gelenk | Knie, beugen, Knochen, Arthrose, Ellenbogen | 2 | koerper
+Karies | Zahnarzt, bohren, Loch, Zucker, putzen | 1 | koerper
+Sonnenstich | Hitze, Kopf, Sommer, schwindelig, Hut | 2 | koerper
+Erkältung | Schnupfen, husten, Taschentuch, Winter, krank | 1 | koerper
+Blutdruck | messen, Arzt, Manschette, hoch, Arm | 1 | koerper
+Nerven | Gehirn, kosten, behalten, Schmerz, Geduld | 2 | koerper
+Bakterien | winzig, Krankheit, Antibiotika, Mikroskop, Joghurt | 2 | koerper
+Hygiene | Hände, waschen, Seife, Keime, sauber | 2 | koerper
+Nickerchen | Schlaf, kurz, mittags, Sofa, müde | 1 | koerper
+# --- Gefühle & Charakter
+Nostalgie | früher, Erinnerung, Vergangenheit, Sehnsucht, Kindheit | 3 | gefuehle
+Empathie | mitfühlen, verstehen, hineinversetzen, Gefühle, Psychologie | 3 | gefuehle
+Intuition | Bauchgefühl, ahnen, sechster Sinn, spüren, Entscheidung | 3 | gefuehle
+Geduld | warten, ruhig, Zeit, verlieren, Engel | 1 | gefuehle
+Mut | Angst, trauen, Löwe, Held, tapfer | 1 | gefuehle
+Neugier | Katze, wissen, Nase, fragen, entdecken | 1 | gefuehle
+Déjà-vu | schon, erlebt, Matrix, Gefühl, Erinnerung | 2 | gefuehle
+Freiheit | Gefängnis, Statue, New York, Westernhagen, unabhängig | 1 | gefuehle
+Egoismus | ich, selbstsüchtig, teilen, andere, Vorteil | 2 | gefuehle
+Optimismus | positiv, Zukunft, Glas, halb voll, denken | 2 | gefuehle
+Pessimismus | negativ, Zukunft, Glas, halb leer, schwarzsehen | 2 | gefuehle
+Begeisterung | Freude, Feuer und Flamme, jubeln, Fan, toll | 2 | gefuehle
+Melancholie | traurig, Herbst, schwermütig, Stimmung, nachdenklich | 3 | gefuehle
+Eifersucht | Partner, fremdgehen, Othello, misstrauisch, Freundin | 1 | gefuehle
+Neid | gelb, grün, gönnen, haben, Todsünde | 1 | gefuehle
+Stolz | Leistung, Brust, Eltern, Löwe, Vorurteil | 1 | gefuehle
+Scham | peinlich, rot, Gesicht, Blick, verstecken | 2 | gefuehle
+Dankbarkeit | Geschenk, bitte, schätzen, froh, Blumen | 2 | gefuehle
+Versöhnung | Streit, Frieden, entschuldigen, vertragen, umarmen | 1 | gefuehle
+Reue | bedauern, Schuld, Fehler, Gewissen, leidtun | 3 | gefuehle
+Mitleid | leidtun, arm, Gefühl, traurig, trösten | 2 | gefuehle
+Misstrauen | Verdacht, glauben, skeptisch, lügen, Zweifel | 2 | gefuehle
+Arroganz | eingebildet, überheblich, Nase, hochmütig, unsympathisch | 2 | gefuehle
+Eitelkeit | Spiegel, Aussehen, schön, Pfau, schminken | 3 | gefuehle
+Schüchternheit | rot werden, leise, trauen, reden, zurückhaltend | 1 | gefuehle
+Faulheit | Sofa, nichts tun, träge, Arbeit, Garfield | 1 | gefuehle
+Ungeduld | warten, schnell, Schlange stehen, zappeln, Ampel | 2 | gefuehle
+Enttäuschung | traurig, Erwartung, Hoffnung, verlieren, schade | 2 | gefuehle
+Hoffnung | grün, Zukunft, stirbt zuletzt, glauben, wünschen | 1 | gefuehle
+Wunsch | Fee, drei, Geburtstag, Sternschnuppe, haben | 1 | gefuehle
+Ehrgeiz | Ziel, Erfolg, Karriere, gewinnen, motiviert | 2 | gefuehle
+Einsamkeit | allein, Freunde, Insel, traurig, isoliert | 1 | gefuehle
+Toleranz | Respekt, anders, akzeptieren, Meinung, Vielfalt | 2 | gefuehle
+Respekt | achten, Eltern, höflich, Autorität, Hut ab | 2 | gefuehle
+Verantwortung | Eltern, Chef, Pflicht, übernehmen, Spider-Man | 2 | gefuehle
+Konzentration | Ruhe, Fokus, Schule, ablenken, denken | 2 | gefuehle
+Kreativität | Kunst, Ideen, malen, Fantasie, basteln | 2 | gefuehle
+Motivation | Ziel, Antrieb, Lust, Trainer, aufraffen | 2 | gefuehle
+Vorurteil | Klischee, Stolz, Meinung, Ausländer, falsch | 2 | gefuehle
+Kompromiss | einigen, Mitte, Streit, nachgeben, beide | 2 | gefuehle
+Dilemma | Zwickmühle, Entscheidung, zwei, schwierig, Wahl | 3 | gefuehle
+Verrat | Judas, Geheimnis, Freund, Brutus, hintergehen | 2 | gefuehle
+Wut | schreien, rot, Hulk, Faust, sauer | 1 | gefuehle
+Stress | Arbeit, Burnout, Hektik, Termine, entspannen | 1 | gefuehle
+Traurigkeit | weinen, Tränen, unglücklich, trösten, Kummer | 1 | gefuehle
+Sarkasmus | Ironie, böse, Humor, Spott, bissig | 3 | gefuehle
+# --- Märchen & Geschichte
+Labyrinth | Irrgarten, verlaufen, Ausgang, Minotaurus, Mais | 1 | geschichte
+Meerjungfrau | Arielle, Flosse, Fisch, Kopenhagen, Wasser | 1 | geschichte
+Fee | Flügel, Wünsche, Zauberstab, Märchen, Tinkerbell | 1 | geschichte
+Riese | groß, David, Märchen, Goliath, Zwerg | 1 | geschichte
+Zwerg | klein, Schneewittchen, sieben, Bart, Zipfelmütze | 1 | geschichte
+Kobold | klein, Pumuckl, frech, Gold, Regenbogen | 1 | geschichte
+Werwolf | Vollmond, verwandeln, heulen, Silberkugel, Kartenspiel | 1 | geschichte
+Mumie | Ägypten, Binden, Pyramide, Pharao, einwickeln | 1 | geschichte
+Sheriff | Stern, Cowboy, Wilder Westen, Saloon, Gesetz | 1 | geschichte
+Ninja | schwarz, Japan, Schildkröten, leise, Wurfstern | 1 | geschichte
+Samurai | Japan, Schwert, Krieger, Tom Cruise, Ehre | 2 | geschichte
+Wikinger | Helm, Hörner, Wickie, Schiff, Norden | 1 | geschichte
+Musketier | drei, Degen, Frankreich, D'Artagnan, alle für einen | 2 | geschichte
+Rüstung | Metall, Ritter, schwer, Schutz, Mittelalter | 1 | geschichte
+Armbrust | Pfeil, Wilhelm Tell, schießen, Apfel, Mittelalter | 2 | geschichte
+Katapult | schleudern, Steine, Burg, Belagerung, Mittelalter | 2 | geschichte
+Kanone | Kugel, schießen, Schiff, Piraten, laut | 1 | geschichte
+Zepter | König, Stab, Krone, Macht, Gold | 3 | geschichte
+Duell | zwei, Pistole, Western, Morgengrauen, kämpfen | 1 | geschichte
+Pharao | Ägypten, Pyramide, Tutanchamun, König, Kleopatra | 1 | geschichte
+Mittelalter | Ritter, Burg, Pest, Hexenverbrennung, Epoche | 1 | geschichte
+Renaissance | Kunst, Leonardo da Vinci, Italien, Epoche, Wiedergeburt | 3 | geschichte
+Demokratie | wählen, Volk, Partei, Athen, Staatsform | 2 | geschichte
+Inflation | Geld, Preise, teuer, Wirtschaft, 1923 | 2 | geschichte
+Republik | Staat, Weimar, Präsident, Platon, Monarchie | 3 | geschichte
+Verfassung | Grundgesetz, Staat, Rechte, Karlsruhe, Zustand | 3 | geschichte
+Pergament | Schrift, alt, Tierhaut, Rolle, Papier | 3 | geschichte
+Königin | Krone, England, Elisabeth, Schach, Biene | 1 | geschichte
+Inka | Peru, Machu Picchu, Gold, Anden, Volk | 2 | geschichte
+Apokalypse | Weltuntergang, Ende, Zombies, Reiter, Bibel | 2 | geschichte
+# --- Film & Serien
+Trilogie | drei, Filme, Herr der Ringe, Teile, Reihe | 2 | film
+Dokumentarfilm | Wirklichkeit, Tiere, echt, Arte, informieren | 2 | film
+Untertitel | lesen, Fremdsprache, Text, Kino, Original | 1 | film
+Stuntman | gefährlich, Ersatz, Schauspieler, springen, Unfall | 1 | film
+Maskenbildner | schminken, Theater, Schauspieler, Perücke, Gesicht | 2 | film
+Spezialeffekte | Explosion, Computer, Hollywood, Trick, Greenscreen | 2 | film
+Thriller | spannend, Michael Jackson, Mord, Film, Buch | 1 | film
+Science-Fiction | Zukunft, Raumschiff, Star Wars, Aliens, Roboter | 1 | film
+Kabarett | Politik, Bühne, lustig, Satire, Dieter Nuhr | 2 | film
+# --- Sport
+Taekwondo | Korea, treten, Kampfsport, Gürtel, Fuß | 2 | sport
+Kung-Fu | China, Panda, Bruce Lee, kämpfen, Shaolin | 1 | sport
+Sumo | Japan, dick, ringen, Windel, Gewicht | 1 | sport
+Rallye | Auto, Dakar, Schotter, Beifahrer, Rennen | 2 | sport
+Gokart | fahren, klein, Helm, Rennen, Mario | 1 | sport
+Rodeo | Cowboy, Stier, reiten, runterfallen, Texas | 1 | sport
+Windsurfen | Brett, Segel, Wellen, See, stehen | 2 | sport
+Wasserski | Motorboot, ziehen, Seil, See, Sommer | 1 | sport
+Slalom | Stangen, Zickzack, Ski, Kurven, Tore | 1 | sport
+Parkour | springen, Hindernisse, Stadt, Dächer, klettern | 2 | sport
+Bodybuilding | Muskeln, Arnold Schwarzenegger, Hanteln, Öl, posieren | 1 | sport
+Hammerwerfen | Leichtathletik, Kugel, drehen, schleudern, Werkzeug | 3 | sport
+Zehnkampf | Leichtathletik, Disziplinen, zwei Tage, vielseitig, Punkte | 2 | sport
+Bouldern | klettern, Halle, Seil, Matte, Griffe | 2 | sport
+Hufeisen | Pferd, Glück, Schmied, Nagel, Tür | 1 | sport, tiere
+Kniebeuge | Beine, runter, Po, Fitness, Hantel | 1 | sport
+# --- Technik
+Barcode | Striche, scannen, Kasse, Produkt, piepen | 1 | technik
+QR-Code | Quadrat, scannen, Handy, schwarz-weiß, Kamera | 1 | technik
+Backup | sichern, Daten, Kopie, Festplatte, Cloud | 2 | technik
+Firewall | Schutz, Computer, Hacker, Netzwerk, Virus | 2 | technik
+Phishing | Mail, Betrug, Passwort, gefälscht, Bank | 2 | technik
+Datenschutz | privat, DSGVO, persönlich, Cookies, Internet | 2 | technik
+Virtuelle Realität | Brille, Computer, eintauchen, künstlich, 3D | 2 | technik
+Datenbank | speichern, Tabelle, Informationen, SQL, Computer | 3 | technik
+Mikrochip | Computer, winzig, Silizium, Hund, implantieren | 2 | technik
+Sensor | messen, Licht, Technik, Bewegungsmelder, erkennen | 3 | technik
+Maschine | Motor, Fabrik, Technik, Gerät, mechanisch | 2 | technik
+Motor | Auto, antreiben, PS, Zylinder, Kolben | 1 | technik
+Periskop | U-Boot, gucken, Spiegel, Rohr, Oberfläche | 3 | technik
+U-Boot | tauchen, gelb, Periskop, Beatles, Marine | 1 | technik
+Heißluftballon | Korb, fliegen, Brenner, Himmel, Montgolfier | 1 | technik
+Waschstraße | Auto, sauber, Bürsten, Schaum, Tankstelle | 1 | technik
+Videoanruf | Skype, Kamera, FaceTime, sehen, Bildschirm | 1 | technik
+# --- Geografie
+Neapel | Pizza, Italien, Vesuv, Maradona, Mafia | 1 | geo
+Florenz | Toskana, Italien, Michelangelo, David, Renaissance | 2 | geo
+Mailand | Mode, Italien, Dom, Inter, Scala | 2 | geo
+Pisa | Turm, schief, Italien, Toskana, Studie | 1 | geo
+Verona | Romeo, Julia, Arena, Italien, Pooth | 2 | geo
+Sizilien | Insel, Mafia, Italien, Ätna, Stiefel | 1 | geo
+Sardinien | Insel, Italien, Urlaub, Mittelmeer, Korsika | 2 | geo
+Kreta | Insel, Griechenland, Urlaub, Minotaurus, Olivenöl | 1 | geo
+Vatikan | Papst, Rom, klein, Petersdom, Kirche | 1 | geo
+Lissabon | Portugal, Hauptstadt, Straßenbahn, Atlantik, Fado | 2 | geo
+Brüssel | Belgien, EU, Pommes, Atomium, Hauptstadt | 2 | geo
+Salzburg | Mozart, Österreich, Festspiele, Kugeln, Jedermann | 1 | geo
+Budapest | Ungarn, Hauptstadt, Donau, Thermalbad, Brücke | 2 | geo
+Warschau | Polen, Hauptstadt, Kniefall, Willy Brandt, Weichsel | 2 | geo
+Athen | Griechenland, Akropolis, Hauptstadt, Olympia, antik | 1 | geo
+Istanbul | Türkei, Bosporus, Hagia Sophia, zwei Kontinente, Basar | 1 | geo
+Stockholm | Schweden, Hauptstadt, Syndrom, Inseln, Nobelpreis | 1 | geo
+Kopenhagen | Dänemark, Hauptstadt, Meerjungfrau, Tivoli, Fahrrad | 1 | geo
+Oslo | Norwegen, Hauptstadt, Friedensnobelpreis, Fjord, Skandinavien | 2 | geo
+Dublin | Irland, Guinness, Hauptstadt, Pub, Temple Bar | 2 | geo
+San Francisco | Golden Gate, Kalifornien, Alcatraz, Brücke, Hippies | 1 | geo
+Chicago | Musical, Al Capone, Amerika, Bulls, windig | 2 | geo
+Miami | Florida, Strand, Vice, Amerika, Palmen | 1 | geo
+Washington | Weißes Haus, Präsident, Hauptstadt, USA, Denzel | 1 | geo
+Havanna | Kuba, Zigarre, Oldtimer, Hauptstadt, Karibik | 2 | geo
+Rio de Janeiro | Zuckerhut, Brasilien, Karneval, Copacabana, Jesus | 1 | geo
+Buenos Aires | Argentinien, Tango, Hauptstadt, Evita, Steak | 2 | geo
+Peking | China, Hauptstadt, Ente, Olympia, Verbotene Stadt | 1 | geo
+Shanghai | China, Hafen, Wolkenkratzer, Großstadt, Asien | 2 | geo
+Hongkong | China, Hochhäuser, Großbritannien, Asien, Jackie Chan | 2 | geo
+Bangkok | Thailand, Hauptstadt, Hangover, Tuk-Tuk, Tempel | 1 | geo
+Kairo | Ägypten, Pyramiden, Hauptstadt, Nil, Gizeh | 1 | geo
+Kapstadt | Südafrika, Tafelberg, Meer, Pinguine, unten | 2 | geo
+Sydney | Australien, Oper, Hafen, Brücke, Känguru | 1 | geo
+Bali | Insel, Indonesien, Urlaub, Yoga, Reisfelder | 1 | geo
+Galapagosinseln | Darwin, Schildkröten, Ecuador, Evolution, Pazifik | 2 | geo
+Kanarische Inseln | Teneriffa, Spanien, Urlaub, Vulkan, Gran Canaria | 2 | geo
+Machu Picchu | Peru, Inka, Ruinen, Anden, Berg | 2 | geo
+Ungarn | Budapest, Gulasch, Plattensee, Paprika, Osteuropa | 1 | geo
+Rumänien | Bukarest, Dracula, Karpaten, Osteuropa, Transsilvanien | 2 | geo
+Malta | Insel, klein, Mittelmeer, Kreuz, Englisch | 2 | geo
+Kenia | Afrika, Safari, Läufer, Nairobi, Massai | 2 | geo
+Nepal | Himalaja, Everest, Kathmandu, Berge, Sherpa | 2 | geo
+Malediven | Inseln, Flitterwochen, Tauchen, Strand, Indischer Ozean | 1 | geo
+Vietnam | Krieg, Asien, Reis, Amerika, Hanoi | 2 | geo
+Jamaika | Reggae, Bob Marley, Karibik, Usain Bolt, Koalition | 1 | geo
+Kolumbien | Shakira, Drogen, Südamerika, Kaffee, Pablo Escobar | 2 | geo
+Katar | WM, Fußball, Wüste, Öl, Doha | 2 | geo
+Vereinigte Arabische Emirate | Dubai, Scheich, Öl, Wüste, Abu Dhabi | 2 | geo
+Fjord | Norwegen, Kreuzfahrt, Felsen, Wasser, Bucht | 2 | geo, natur
+Pagode | Asien, Tempel, Buddhismus, Dächer, China | 3 | geo
+Safari | Afrika, Jeep, Löwen, Fotos, Elefanten | 1 | geo
+Kreuzfahrt | Schiff, AIDA, Urlaub, Kabine, Buffet | 1 | geo
+U-Bahn | unterirdisch, Station, Tunnel, Großstadt, Zug | 1 | technik, geo
+Zeitzone | Uhr, Jetlag, umstellen, Länder, Stunden | 2 | geo
+Jetlag | müde, fliegen, Zeitverschiebung, Reise, Schlaf | 1 | geo
+Kreisverkehr | Auto, rund, abbiegen, blinken, Straße | 1 | alltag
+Mekka | Islam, pilgern, Kaaba, Saudi-Arabien, beten | 2 | geo, geschichte
+Kilimandscharo | Afrika, Berg, Tansania, hoch, Schnee | 2 | geo
+Louvre | Paris, Mona Lisa, Museum, Glaspyramide, Kunst | 2 | geo
+Lagune | Venedig, blau, Wasser, flach, Meer | 3 | geo, natur
+Gondel | Venedig, Ski, Boot, Berg, Ruder | 1 | geo
+Himalaja | Gebirge, Nepal, Everest, hoch, Yeti | 1 | geo
+Archipel | Inseln, Gruppe, Meer, viele, Galapagos | 3 | geo
+# --- Beruf & Alltag
+Tierarzt | Hund, impfen, Praxis, Katze, krank | 1 | alltag, tiere
+Konditor | Torte, backen, Hochzeit, süß, Café | 1 | alltag
+Maurer | Steine, Zement, Baustelle, Kelle, Haus | 1 | alltag
+Schneider | nähen, Stoff, Nadel, Anzug, Maß | 1 | alltag
+Schuster | Stiefel, Sohle, reparieren, Leisten, Absatz | 2 | alltag
+Goldschmied | Ring, Schmuck, Werkstatt, edel, Juwelier | 1 | alltag
+Seemann | Schiff, Anker, Tattoo, Matrose, Meer | 1 | alltag
+Bergmann | Kohle, Ruhrgebiet, unter Tage, Helm, Stollen | 2 | alltag
+Akrobat | Zirkus, Trapez, turnen, Salto, gelenkig | 1 | alltag
+Dompteur | Löwe, Zirkus, Peitsche, Tiere, zähmen | 2 | alltag
+Kreuzworträtsel | Kästchen, waagerecht, Zeitung, senkrecht, Oma | 1 | alltag
+Sudoku | Zahlen, Japan, Rätsel, neun, Kästchen | 1 | alltag
+Schatzsuche | Karte, Piraten, finden, Kindergeburtstag, graben | 1 | alltag
+Steinschleuder | schießen, Gummi, David, Ast, Fensterscheibe | 1 | alltag
+Jo-Jo | Schnur, Diät, hoch und runter, Spielzeug, Effekt | 1 | alltag
+Murmel | Glas, Kugel, rollen, Kinder, bunt | 1 | alltag
+Himmel und Hölle | hüpfen, Kreide, Kästchen, Schulhof, falten | 2 | alltag
+Kaleidoskop | bunt, Muster, drehen, Rohr, gucken | 3 | alltag
+Vergnügungspark | Achterbahn, Phantasialand, Eintritt, Disneyland, Karussell | 1 | alltag
+Hochzeitstorte | Brautpaar, Etagen, anschneiden, Sahne, Figuren | 1 | alltag
+Armband | Schmuck, Handgelenk, Uhr, Perlen, Kette | 1 | alltag
+Laterne | Sankt Martin, Licht, Straße, singen, Umzug | 1 | alltag
+Luftschlange | Karneval, Papier, pusten, Party, bunt | 1 | alltag
+Kleingeld | Münzen, Portemonnaie, Automat, Cent, wechseln | 1 | alltag
+Darlehen | Bank, leihen, Zinsen, Geld, zurückzahlen | 2 | alltag
+Reservierung | Restaurant, Tisch, Hotel, anrufen, Platz | 1 | alltag
+Umzug | Kartons, Wohnung, schleppen, Karneval, Möbel | 1 | alltag, haushalt
+Parkuhr | Münzen, Auto, Zeit, Strafzettel, einwerfen | 2 | alltag
+Schaufenster | Laden, gucken, Puppe, Glas, bummeln | 1 | alltag
+Bikini | Strand, zwei, schwimmen, Sommer, baden | 1 | alltag
+Regenmantel | nass, gelb, Jacke, Wetter, wasserdicht | 1 | alltag
+Jogginghose | Lagerfeld, bequem, Sofa, Sport, grau | 1 | alltag
+Sandalen | Sommer, Füße, Socken, Römer, offen | 1 | alltag
+Bürokratie | Formulare, Amt, Papier, Stempel, Behörde | 2 | alltag
+Ehrenamt | freiwillig, unbezahlt, Verein, helfen, Feuerwehr | 2 | alltag
+Diplomat | Botschaft, Verhandlung, Ausland, Immunität, Politik | 3 | alltag

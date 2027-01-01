@@ -16,7 +16,7 @@
       "kind": "difficulty",
       "icon": "🟢",
       "desc": "Bunte Mischung aus allen Themen, leicht zu erklären.",
-      "count": 775,
+      "count": 1206,
       "file": "packs/mix1.json"
     },
     {
@@ -25,7 +25,7 @@
       "kind": "difficulty",
       "icon": "🟡",
       "desc": "Bunte Mischung aus allen Themen, mittlere Schwierigkeit.",
-      "count": 632,
+      "count": 982,
       "file": "packs/mix2.json"
     },
     {
@@ -34,7 +34,7 @@
       "kind": "difficulty",
       "icon": "🔴",
       "desc": "Bunte Mischung aus allen Themen, knifflige Begriffe.",
-      "count": 295,
+      "count": 383,
       "file": "packs/mix3.json"
     },
     {
@@ -43,7 +43,7 @@
       "kind": "topic",
       "icon": "🍕",
       "desc": "Speisen, Getränke, Obst, Gemüse und alles rund ums Essen.",
-      "count": 158,
+      "count": 199,
       "file": "packs/essen.json"
     },
     {
@@ -52,7 +52,7 @@
       "kind": "topic",
       "icon": "🦁",
       "desc": "Haustiere, Wildtiere, Insekten und Fabelwesen.",
-      "count": 137,
+      "count": 210,
       "file": "packs/tiere.json"
     },
     {
@@ -61,7 +61,7 @@
       "kind": "topic",
       "icon": "🌍",
       "desc": "Länder, Städte, Berge, Flüsse und Sehenswürdigkeiten.",
-      "count": 130,
+      "count": 211,
       "file": "packs/geo.json"
     },
     {
@@ -70,7 +70,7 @@
       "kind": "topic",
       "icon": "⚽",
       "desc": "Sportarten, Regeln, Begriffe und Ausrüstung.",
-      "count": 162,
+      "count": 184,
       "file": "packs/sport.json"
     },
     {
@@ -79,7 +79,7 @@
       "kind": "topic",
       "icon": "🎬",
       "desc": "Kino, Fernsehen, Serien, Märchen und Figuren.",
-      "count": 192,
+      "count": 210,
       "file": "packs/film.json"
     },
     {
@@ -97,17 +97,80 @@
       "kind": "topic",
       "icon": "💻",
       "desc": "Geräte, Apps, Internet und Technik im Alltag.",
-      "count": 126,
+      "count": 154,
       "file": "packs/technik.json"
     },
     {
       "id": "alltag",
       "name": "Beruf & Alltag",
       "kind": "topic",
-      "icon": "🏠",
-      "desc": "Berufe, Haushalt, Feste, Reisen und der ganz normale Alltag.",
-      "count": 247,
+      "icon": "💼",
+      "desc": "Berufe, Feste, Reisen und der ganz normale Alltag.",
+      "count": 319,
       "file": "packs/alltag.json"
+    },
+    {
+      "id": "haushalt",
+      "name": "Haus & Haushalt",
+      "kind": "topic",
+      "icon": "🏠",
+      "desc": "Möbel, Küche, Bad, Werkzeug und alles, was zu Hause herumsteht.",
+      "count": 167,
+      "file": "packs/haushalt.json"
+    },
+    {
+      "id": "natur",
+      "name": "Natur & Wetter",
+      "kind": "topic",
+      "icon": "🌳",
+      "desc": "Pflanzen, Landschaften, Himmel und Wetter.",
+      "count": 131,
+      "file": "packs/natur.json"
+    },
+    {
+      "id": "koerper",
+      "name": "Körper & Gesundheit",
+      "kind": "topic",
+      "icon": "🦷",
+      "desc": "Körperteile, Krankheiten, Pflege und Arztbesuche.",
+      "count": 130,
+      "file": "packs/koerper.json"
+    },
+    {
+      "id": "musik",
+      "name": "Musik & Tanz",
+      "kind": "topic",
+      "icon": "🎵",
+      "desc": "Instrumente, Tänze, Musikrichtungen und Stars der Musik.",
+      "count": 141,
+      "file": "packs/musik.json"
+    },
+    {
+      "id": "geschichte",
+      "name": "Märchen & Geschichte",
+      "kind": "topic",
+      "icon": "🏰",
+      "desc": "Ritter, Hexen, Könige, Sagen und die Welt von früher.",
+      "count": 123,
+      "file": "packs/geschichte.json"
+    },
+    {
+      "id": "gefuehle",
+      "name": "Gefühle & Charakter",
+      "kind": "topic",
+      "icon": "💛",
+      "desc": "Stimmungen, Eigenschaften und alles Zwischenmenschliche.",
+      "count": 96,
+      "file": "packs/gefuehle.json"
+    },
+    {
+      "id": "schule",
+      "name": "Schule & Wissen",
+      "kind": "topic",
+      "icon": "🎓",
+      "desc": "Schulsachen, Fächer, Forscher und Allgemeinwissen.",
+      "count": 113,
+      "file": "packs/schule.json"
     }
   ]
 }
