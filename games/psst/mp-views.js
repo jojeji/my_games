@@ -5,6 +5,7 @@
 // `session` = { view, act(t, extra), remaining() -> ms, connection(), isHost, host? } (client.js)
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
+import { wordToggle } from './word-toggle.js';
 import { tapKinds, TOMATE_GAP_MS } from './views.js';
 import { BUZZ_FIRST_MS } from './host.js';
 import { sheet } from '../../engine/party/widgets.js';
@@ -468,9 +469,10 @@ export function createMpViews(ctx) {
     const ffa = v.form === 'ffa';
     const rows = v.words.map((e, i) => {
       const ptxt = e.result === 'uebersprungen' ? (e.free ? 'frei, 0 Punkte' : e.points ? `${formatPoints(e.points)} Punkt` : '0 Punkte') : `${formatPoints(e.points)} Punkt${Math.abs(e.points) === 1 ? '' : 'e'}`;
+      const tog = wordToggle(e);
       return h('li', { class: 'sum-row r-' + e.result },
         h('div', { class: 'sum-line' },
-          h('b', { class: 'sum-word', text: e.w }),
+          tog.word,
           editable
             ? h('div', { class: 'tri', role: 'radiogroup', 'aria-label': `Ergebnis für ${e.w}` }, ['richtig', 'uebersprungen', 'buzzer'].map((r) => h('button', {
               type: 'button', role: 'radio', 'aria-checked': String(e.result === r), 'aria-label': RESULT_LABEL[r], class: 'tri-btn t-' + r + (e.result === r ? ' on' : ''), text: RESULT_ICON[r],
@@ -480,6 +482,7 @@ export function createMpViews(ctx) {
         h('div', { class: 'sum-sub' },
           h('span', { text: e.result === 'offen' ? RESULT_LABEL.offen : `${RESULT_LABEL[e.result]} · ${ptxt}` }),
           editable ? h('button', { class: 'mini-link', type: 'button', text: '⚑ melden', 'aria-label': `Karte ${e.w} melden`, onClick: () => ctx.openReport({ id: e.id, w: e.w }) }) : null),
+        tog.list,
         ffa && e.result === 'richtig' ? guesserRow(v, session, e, i, editable) : null);
     });
     return h('main', { class: 'page summary', style: tcStyle(v, z.team) },
@@ -487,7 +490,8 @@ export function createMpViews(ctx) {
         h('div', { class: 'mp-topline' }, hostMenuBtn(session)),
         h('p', { class: 'eyebrow', text: ffa ? `Zusammenfassung · ${z.erklaerer}` : `Zusammenfassung · ${teamName(v, z.team)}${z.erklaerer && !v.shared ? ' (' + z.erklaerer + ')' : ''}` }),
         h('h1', { class: 'sum-total' }, h('span', { text: formatPoints(z.points) }), h('small', { text: ' Punkte' })),
-        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') + (v.words.some((e) => e.result === 'offen') ? ' War das letzte Wort noch rechtzeitig erraten, tippe dort auf ✓.' : '') : `${who} prüft die Karten und bestätigt.` })),
+        h('p', { class: 'hint', text: editable ? 'Falsch getippt? Tippe auf das richtige Symbol: ✓ richtig, ↷ übersprungen, ✕ Buzzer.' + (ffa ? ' Bei ✓ kannst du ändern, wer erraten hat.' : '') + (v.words.some((e) => e.result === 'offen') ? ' War das letzte Wort noch rechtzeitig erraten, tippe dort auf ✓.' : '') : `${who} prüft die Karten und bestätigt.` }),
+        rows.length ? h('p', { class: 'hint', text: 'Tippe auf ein Wort, um seine Tabuwörter zu sehen.' }) : null),
       h('div', { class: 'scroll' }, rows.length ? h('ul', { class: 'sum-list' }, rows) : h('p', { class: 'note', text: 'In diesem Zug wurde keine Karte gespielt.' })),
       h('footer', { class: 'actionbar' },
         z.missing && (me || session.isHost) ? h('small', { class: 'mp-note err', role: 'alert', text: `Bei ${z.missing === 1 ? 'einer Karte' : z.missing + ' Karten'} fehlt noch, wer erraten hat.` }) : null,

@@ -257,6 +257,12 @@ textarea.code { width: 100%; border: 2px solid var(--line); border-radius: 12px;
 .sum-row.r-buzzer { border-left-color: var(--bad); }
 .sum-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .sum-word { font-size: 19px; font-weight: 900; min-width: 0; overflow-wrap: anywhere; }
+.sum-toggle { background: none; border: 0; padding: 0; min-height: 44px; flex: 1; text-align: left; color: inherit; font-family: inherit; }
+.sum-toggle::after { content: '▾'; display: inline-block; margin-left: 6px; color: var(--muted); font-size: 16px; }
+.sum-toggle.on::after { transform: rotate(180deg); }
+.sum-taboo { flex-flow: row wrap; border-top-width: 2px; padding: 8px 0 10px; }
+.sum-taboo[hidden] { display: none; }
+.taboo.sum-taboo li { font-size: 15px; }
 .tri { display: flex; gap: 4px; flex: none; }
 .tri-btn { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-weight: 900; color: var(--muted); }
 .tri-btn.on.t-richtig { background: var(--good); border-color: var(--good); color: #fff; }

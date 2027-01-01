@@ -145,6 +145,8 @@ test('role views: the Karte reaches Erklärer and Wächter only, never Rater or 
   await settle();
   assert.equal(D.view('TV').words.length, 5, 'four played cards and the one that was open when the time ran out');
   assert.equal(D.view('Anna').words.filter((w) => w.result === 'richtig').length, 3);
+  assert.deepEqual(D.view('Anna').words[0].t, c.t, 'the summary can show the Tabuwörter again on every player device');
+  assert.equal(D.view('TV').words[0].t, undefined, 'the Anzeige does not need them');
 });
 
 test('role validation: only the right role may send each intent', async () => {
