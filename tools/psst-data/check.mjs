@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA, sharesStem, redundant, blocked } from './lib.mjs';
 
-export const SRC = ['ot', 'kovah', 'ai', 'mixed'];
+export const SRC = ['ot', 'kovah', 'ai', 'mixed', 'myswow', 'opentaboo'];
 export const TABU_COUNT = 5;
 
 /** Problems of one card as an array of strings (empty = fine). */

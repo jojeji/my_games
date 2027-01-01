@@ -8,7 +8,8 @@ import { sharesStem, redundant, slug, blocked } from '../tools/psst-data/lib.mjs
 import { decodeCode } from '../tools/psst-data/import-review.mjs';
 
 const DATA = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'games', 'psst', 'data');
-const EXPECTED = ['start', 'mix1', 'mix2', 'mix3', 'essen', 'tiere', 'geo', 'sport', 'film', 'personen', 'technik', 'alltag'];
+const EXPECTED = ['start', 'mix1', 'mix2', 'mix3', 'essen', 'tiere', 'geo', 'sport', 'film', 'personen', 'technik', 'alltag',
+  'haushalt', 'natur', 'koerper', 'musik', 'geschichte', 'gefuehle', 'schule'];
 
 test('packs.json lists the agreed packs and matches the files', () => {
   const { index, packs, problems } = loadData(DATA);
@@ -29,7 +30,7 @@ test('packs.json lists the agreed packs and matches the files', () => {
 test('every card passes the quality check', () => {
   const r = checkAll(DATA);
   assert.deepEqual(r.problems, []);
-  assert.ok(r.unique >= 1500, `only ${r.unique} unique cards`);
+  assert.ok(r.unique >= 2500, `only ${r.unique} unique cards`);
 });
 
 test('card shape: exactly 5 Tabuwörter, ids unique and identical across packs', () => {
@@ -54,6 +55,18 @@ test('difficulty packs contain only their level, start only d 1-2', () => {
   for (const c of packs.mix2) assert.equal(c.d, 2);
   for (const c of packs.mix3) assert.equal(c.d, 3);
   for (const c of packs.start) assert.ok(c.d <= 2);
+});
+
+test('MySWOW swaps: every new word is on its card, at most 2 per card', () => {
+  const { packs } = loadData(DATA);
+  const byWord = new Map(Object.values(packs).flat().map(c => [c.w, c]));
+  const lines = fs.readFileSync(path.join(DATA, '..', '..', '..', 'tools', 'psst-data', 'myswow-swaps.txt'), 'utf8').split('\n').filter(l => l.trim() && !l.startsWith('#'));
+  assert.ok(lines.length > 0);
+  for (const l of lines) {
+    const [w, ...pairs] = l.split('|').map(x => x.trim());
+    assert.ok(pairs.length >= 1 && pairs.length <= 2, w);
+    for (const p of pairs) assert.ok(byWord.get(w)?.t.includes(p.split('>')[1].trim()), `${w}: ${p} (run build.mjs)`);
+  }
 });
 
 test('review decisions file (if present) refers to existing cards', () => {

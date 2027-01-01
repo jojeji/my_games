@@ -17,6 +17,8 @@ Begriffe wie in `games/psst/GLOSSARY.md`: Karte = Suchbegriff + 5 Tabuwörter, K
 | `import-review.mjs` | Fügt Export-Codes der Prüfseite in `review-decisions.json` ein. |
 | `assoc.mjs` | Assoziationsprüfung: passen die 5 Tabuwörter zu dem, was Menschen zum Suchbegriff einfällt? Schreibt `games/psst/data/assoc-report.json` (siehe unten). |
 | `assoc-swaps.txt` | Von Hand entschiedene Tabuwort-Tausch aus der Assoziationsprüfung, `assoc.mjs --apply` schreibt sie nach `curated.json`. |
+| `themen.txt` | Ordnet vorhandene Karten zusätzlich weiteren Themenpaketen zu. |
+| `myswow.mjs`, `myswow-swaps.txt` | Prüft `curated/myswow.txt` und die Tausche gegen die MySWOW-Rohdaten (mindestens 2 von 8 Personen), `--apply` schreibt die Tausche nach `curated.json`. |
 | `lib.mjs` | Gemeinsame Helfer (Slug, Wortstamm-Vergleich, Blockliste). |
 
 ## Neu bauen
@@ -42,7 +44,7 @@ node tools/psst-data/check.mjs
 ```
 
 `build.mjs` braucht die vorbereiteten Rohdaten nur für Karten mit automatischen (`*`, `A+`) oder Kovah-Wörtern (`K+`) und für Hinweise zur Großschreibung.
-Ohne sie bricht der Build bei solchen Karten ab. `check.mjs` und die Tests brauchen nur die fertigen Dateien.
+Ohne sie behalten solche Karten ihre schon veröffentlichten Tabuwörter, nur neue Karten dieser Art brechen den Build ab. `check.mjs` und die Tests brauchen nur die fertigen Dateien.
 
 ## Zeilenformat in `curated/*.txt`
 
@@ -51,10 +53,10 @@ Suchbegriff | Tabuwort, Tabuwort, Tabuwort, Tabuwort, Tabuwort | Stufe | Themen 
 ```
 
 - Stufe 1 = leicht, 2 = mittel, 3 = schwer. Sie bestimmt das Mix-Paket (`mix1`/`mix2`/`mix3`).
-- Themen (kommagetrennt, leer erlaubt): `essen tiere geo sport film personen technik alltag`. Eine Karte kommt in jedes genannte Themenpaket **und** in ihr Mix-Paket.
+- Themen (kommagetrennt, leer erlaubt): `essen tiere geo sport film personen technik alltag haushalt natur koerper musik geschichte gefuehle schule`. Eine Karte kommt in jedes genannte Themenpaket **und** in ihr Mix-Paket.
 - `S` = Kandidat für das Startpaket (nur Stufe 1 und 2 werden übernommen).
 - Tabuwörter: eigene Wörter stehen immer zuerst. Präfix `A+` füllt freie Plätze mit automatischen Vorschlägen (Leipzig/OpenThesaurus), `*` allein nimmt nur Vorschläge, `K+` füllt mit Kovah-Tabuwörtern. Beim Fehlen von Quellen oder zu wenig brauchbaren Wörtern bricht der Build ab.
-- `src` wird automatisch gesetzt: `ai` (alles von Hand), `ot` (nur automatisch), `kovah` (nur Kovah), `mixed` (gemischt oder vom Besitzer bearbeitet).
+- `src` wird automatisch gesetzt (`myswow`/`opentaboo` nach dem Dateinamen): `ai` (alles von Hand), `ot` (nur automatisch), `kovah` (nur Kovah), `mixed` (gemischt oder vom Besitzer bearbeitet).
 - Ein Suchbegriff darf nur in **einer** Datei stehen. Die `id` ist der ASCII-Slug des Suchbegriffs und bleibt stabil.
 
 ## Qualitätsprüfung (`check.mjs`)
@@ -63,7 +65,7 @@ Genau 5 Tabuwörter; kein Tabuwort gleich/enthalten/enthaltend zum Suchbegriff o
 
 ## Prüfseite und Entscheidungen
 
-`games/psst/review/index.html?pack=start` (Pakete: `start mix1 mix2 mix3 essen tiere geo sport film personen technik alltag`). Export-Code:
+`games/psst/review/index.html?pack=start` (Pakete: alle IDs aus `packs.json`). Export-Code:
 
 ```
 PSSTREVIEW1.<base64 (UTF-8) von {"pack":"start","keep":[ids],"drop":[ids],"edit":{"<id>":{"w":"...","t":["..",".."x5]}}}>

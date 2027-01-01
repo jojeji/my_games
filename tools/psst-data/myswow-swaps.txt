@@ -1,0 +1,56 @@
+# Tabuwort-Tausch in vorhandenen Karten: das neue Wort nannten in MySWOW (echte freie Assoziationen) viele der 8 Personen, es fehlte auf der Karte.
+# Format: Suchbegriff | altes Tabuwort > neues Tabuwort | ...   (höchstens 2 je Karte, von Hand entschieden)
+# `node tools/psst-data/myswow.mjs <associations.csv>` prüft die Belege, `--apply` schreibt die Tausche nach curated.json ("fix"), danach build.mjs.
+Adler | Greifvogel > Vogel
+Ampel | Fußgänger > Verkehr
+Anwalt | Paragraf > Jurist
+Aufzug | Knopf > Lift
+Ausweis | Behörde > Pass
+Baby | klein > Kind
+Bart | Rasur > rasieren
+Bauch | Hunger > Körper
+Bauernhof | Land > Landwirtschaft | Stroh > Tiere
+China | Drache > Asien
+England | Fußball > Großbritannien
+Europa | Währung > EU
+Fernglas | Vogelbeobachtung > beobachten
+Fernrohr | ausziehen > Sterne
+Flugzeug | Flügel > reisen
+Frühling | Knospen > Blumen | März > warm
+Frühstück | Marmelade > Müsli
+Fußball | Stadion > Sport
+Garten | Zaun > Pflanzen
+Grillen | Rost > Fleisch
+Handschuhe | Wolle > kalt
+Herd | Kochplatte > kochen
+Hochzeit | Kleid > heiraten
+Hollywood | Filmstars > Schauspieler
+Hosenträger | Clips > Gürtel
+Hut | Krempe > Kopfbedeckung
+Jacke | Ärmel > Winter
+Japan | Insel > Asien
+Jesus | Bethlehem > Kirche
+Kamera | Blitz > Bild
+Kaninchen | Ohren > Hase
+Kater | Übelkeit > Katze
+Kirche | Altar > Religion
+Kissen | Sofa > schlafen
+Kneipe | Tresen > Bar
+Krankenschwester | Klinik > Krankenhaus
+Krimi | Spannung > Buch
+Laptop | Akku > Computer
+Maulwurf | Garten > Erde
+Mütze | Wolle > Kappe
+Publikum | Gäste > Theater
+Ring | rund > Ehe
+Salat | Schüssel > gesund
+Schauspieler | Kamera > Theater
+Spanien | Sonne > Barcelona
+Straßenbahn | Linie > Tram
+Streit | schreien > Auseinandersetzung
+Trinkgeld | Bedienung > Restaurant
+Unterschrift | kritzeln > Signatur
+Urlaub | Sommer > Ferien
+Virus | Schadsoftware > Krankheit
+Wein | Korken > Alkohol
+Wind | Drachen > Wetter

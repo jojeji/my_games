@@ -142,7 +142,7 @@
       "t": [
         "Kleidung",
         "Reißverschluss",
-        "Ärmel",
+        "Winter",
         "Mantel",
         "Kapuze"
       ]
@@ -153,12 +153,12 @@
         "Pfarrer",
         "Gott",
         "Sonntag",
-        "Altar"
+        "Religion"
       ]
     },
     "krankenschwester": {
       "t": [
-        "Klinik",
+        "Krankenhaus",
         "Patient",
         "Spritze",
         "Pflege",
@@ -196,7 +196,7 @@
       "t": [
         "Kopf",
         "Winter",
-        "Wolle",
+        "Kappe",
         "warm",
         "Hut"
       ]
@@ -359,7 +359,7 @@
         "Computer",
         "Grippe",
         "Infektion",
-        "Schadsoftware",
+        "Krankheit",
         "Erkältung"
       ]
     },
@@ -397,6 +397,438 @@
         "Saft",
         "Limonade",
         "Limette"
+      ]
+    },
+    "adler": {
+      "t": [
+        "Vogel",
+        "Flügel",
+        "groß",
+        "Wappen",
+        "Horst"
+      ]
+    },
+    "ampel": {
+      "t": [
+        "rot",
+        "grün",
+        "Kreuzung",
+        "Straße",
+        "Verkehr"
+      ]
+    },
+    "anwalt": {
+      "t": [
+        "Gericht",
+        "Mandant",
+        "Verteidiger",
+        "Jurist",
+        "Robe"
+      ]
+    },
+    "aufzug": {
+      "t": [
+        "Fahrstuhl",
+        "Lift",
+        "Etage",
+        "Hochhaus",
+        "Tür"
+      ]
+    },
+    "ausweis": {
+      "t": [
+        "Foto",
+        "Name",
+        "Pass",
+        "Kontrolle",
+        "Karte"
+      ]
+    },
+    "baby": {
+      "t": [
+        "Windel",
+        "Schnuller",
+        "Kind",
+        "schreien",
+        "Fläschchen"
+      ]
+    },
+    "bart": {
+      "t": [
+        "Gesicht",
+        "rasieren",
+        "Haare",
+        "Männer",
+        "Weihnachtsmann"
+      ]
+    },
+    "bauch": {
+      "t": [
+        "Nabel",
+        "Magen",
+        "dick",
+        "Körper",
+        "Sixpack"
+      ]
+    },
+    "bauernhof": {
+      "t": [
+        "Kuh",
+        "Stall",
+        "Traktor",
+        "Landwirtschaft",
+        "Tiere"
+      ]
+    },
+    "china": {
+      "t": [
+        "Mauer",
+        "Peking",
+        "Reis",
+        "Panda",
+        "Asien"
+      ]
+    },
+    "england": {
+      "t": [
+        "London",
+        "Tee",
+        "Queen",
+        "Großbritannien",
+        "Insel"
+      ]
+    },
+    "europa": {
+      "t": [
+        "Kontinent",
+        "Union",
+        "Erdteil",
+        "Brüssel",
+        "EU"
+      ]
+    },
+    "fernglas": {
+      "t": [
+        "Linse",
+        "beobachten",
+        "sehen",
+        "vergrößern",
+        "Entfernung"
+      ]
+    },
+    "fernrohr": {
+      "t": [
+        "Pirat",
+        "sehen",
+        "Linse",
+        "Kapitän",
+        "Sterne"
+      ]
+    },
+    "flugzeug": {
+      "t": [
+        "fliegen",
+        "Flughafen",
+        "Pilot",
+        "reisen",
+        "Passagiere"
+      ]
+    },
+    "fruehling": {
+      "t": [
+        "Blüten",
+        "Ostern",
+        "Jahreszeit",
+        "warm",
+        "Blumen"
+      ]
+    },
+    "fruehstueck": {
+      "t": [
+        "Morgen",
+        "Brötchen",
+        "Kaffee",
+        "Müsli",
+        "Mahlzeit"
+      ]
+    },
+    "fussball": {
+      "t": [
+        "Tor",
+        "Elfmeter",
+        "Sport",
+        "Mannschaft",
+        "Schiedsrichter"
+      ]
+    },
+    "garten": {
+      "t": [
+        "Rasen",
+        "Blumen",
+        "Beet",
+        "Pflanzen",
+        "Gemüse"
+      ]
+    },
+    "grillen": {
+      "t": [
+        "Kohle",
+        "Würstchen",
+        "Sommer",
+        "Fleisch",
+        "Garten"
+      ]
+    },
+    "handschuhe": {
+      "t": [
+        "Finger",
+        "Winter",
+        "warm",
+        "Paar",
+        "kalt"
+      ]
+    },
+    "herd": {
+      "t": [
+        "Küche",
+        "kochen",
+        "Backofen",
+        "heiß",
+        "Topf"
+      ]
+    },
+    "hochzeit": {
+      "t": [
+        "Braut",
+        "Ring",
+        "Kirche",
+        "heiraten",
+        "Bräutigam"
+      ]
+    },
+    "hollywood": {
+      "t": [
+        "Schauspieler",
+        "Los Angeles",
+        "Schriftzug",
+        "Oscar",
+        "Studio"
+      ]
+    },
+    "hosentraeger": {
+      "t": [
+        "Gummi",
+        "Opa",
+        "halten",
+        "Schultern",
+        "Gürtel"
+      ]
+    },
+    "hut": {
+      "t": [
+        "Kopf",
+        "Kopfbedeckung",
+        "Sonne",
+        "Zylinder",
+        "Mütze"
+      ]
+    },
+    "japan": {
+      "t": [
+        "Tokio",
+        "Sushi",
+        "Kirschblüte",
+        "Samurai",
+        "Asien"
+      ]
+    },
+    "jesus": {
+      "t": [
+        "Christentum",
+        "Weihnachten",
+        "Kreuz",
+        "Bibel",
+        "Kirche"
+      ]
+    },
+    "kamera": {
+      "t": [
+        "Foto",
+        "Objektiv",
+        "Bild",
+        "Film",
+        "Linse"
+      ]
+    },
+    "kaninchen": {
+      "t": [
+        "Stall",
+        "Hase",
+        "Karotte",
+        "Haustier",
+        "Fell"
+      ]
+    },
+    "kater": {
+      "t": [
+        "Alkohol",
+        "Kopfschmerzen",
+        "Morgen danach",
+        "Party",
+        "Katze"
+      ]
+    },
+    "kissen": {
+      "t": [
+        "Kopf",
+        "Bett",
+        "Feder",
+        "Decke",
+        "schlafen"
+      ]
+    },
+    "kneipe": {
+      "t": [
+        "Bier",
+        "Theke",
+        "Bar",
+        "Stammgast",
+        "Abend"
+      ]
+    },
+    "krimi": {
+      "t": [
+        "Mord",
+        "Kommissar",
+        "Buch",
+        "Detektiv",
+        "Täter"
+      ]
+    },
+    "laptop": {
+      "t": [
+        "Notebook",
+        "Computer",
+        "Tastatur",
+        "tragbar",
+        "Bildschirm"
+      ]
+    },
+    "maulwurf": {
+      "t": [
+        "Hügel",
+        "blind",
+        "Erde",
+        "graben",
+        "unterirdisch"
+      ]
+    },
+    "publikum": {
+      "t": [
+        "Zuschauer",
+        "Applaus",
+        "Saal",
+        "Bühne",
+        "Theater"
+      ]
+    },
+    "ring": {
+      "t": [
+        "Finger",
+        "Hochzeit",
+        "Schmuck",
+        "Gold",
+        "Ehe"
+      ]
+    },
+    "salat": {
+      "t": [
+        "grün",
+        "Dressing",
+        "Gurke",
+        "Vorspeise",
+        "gesund"
+      ]
+    },
+    "schauspieler": {
+      "t": [
+        "Film",
+        "Rolle",
+        "Bühne",
+        "Darsteller",
+        "Theater"
+      ]
+    },
+    "spanien": {
+      "t": [
+        "Madrid",
+        "Barcelona",
+        "Paella",
+        "Stierkampf",
+        "Urlaub"
+      ]
+    },
+    "strassenbahn": {
+      "t": [
+        "Schienen",
+        "Haltestelle",
+        "Stadt",
+        "Oberleitung",
+        "Tram"
+      ]
+    },
+    "streit": {
+      "t": [
+        "Zoff",
+        "Wut",
+        "Auseinandersetzung",
+        "Versöhnung",
+        "Konflikt"
+      ]
+    },
+    "trinkgeld": {
+      "t": [
+        "Kellner",
+        "Rechnung",
+        "Münzen",
+        "Restaurant",
+        "extra"
+      ]
+    },
+    "unterschrift": {
+      "t": [
+        "Name",
+        "Vertrag",
+        "Stift",
+        "Papier",
+        "Signatur"
+      ]
+    },
+    "urlaub": {
+      "t": [
+        "Strand",
+        "Koffer",
+        "Reise",
+        "frei",
+        "Ferien"
+      ]
+    },
+    "wein": {
+      "t": [
+        "Rebe",
+        "Traube",
+        "Flasche",
+        "rot",
+        "Alkohol"
+      ]
+    },
+    "wind": {
+      "t": [
+        "Sturm",
+        "Luft",
+        "wehen",
+        "Wetter",
+        "Brise"
       ]
     }
   }

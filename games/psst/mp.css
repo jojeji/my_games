@@ -174,6 +174,18 @@ html.tv-mode .mp-conn { background: rgba(255, 255, 255, 0.15); color: #fff; }
 @keyframes flash-out { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes flash-pop { from { transform: scale(0.4); } 65% { transform: scale(1.12); } }
 
+/* ---------- Tomaten: cover the Karte of the Erklärer, never the buttons ---------- */
+.zug-flash.tomato { --fc: #c81e1e; background: none; }
+.zug-flash.tomato .zf-box b { font-size: 80px; }
+.mp-tomate { width: 100%; min-height: 48px; padding: 8px; flex: none; flex-direction: row; gap: 8px; font-weight: 900; }
+.tomate { position: fixed; z-index: 220; overflow: hidden; border-radius: 26px; background: radial-gradient(circle at 50% 45%, #e5322d, #b91515); color: #fff; }
+.tomate i { position: absolute; translate: -50% -50%; font-style: normal; font-size: 64px; line-height: 1; }
+.tomate i.big { font-size: 150px; }
+.tomate b { position: absolute; left: 8px; right: 8px; bottom: 12px; text-align: center; font-size: 22px; font-weight: 900; overflow-wrap: anywhere; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45); }
+@media (prefers-reduced-motion: no-preference) {
+  .tomate { animation: flash-pop 0.25s ease-out; }
+}
+
 /* ---------- Jubel / Trost: winners and losers tap, all other devices show it at the same spot ---------- */
 .jubel-pick { display: flex; gap: 6px; justify-content: center; }
 .jubel-btn { width: 48px; height: 48px; padding: 0; border-radius: 14px; border: 3px solid transparent; background: var(--paper); font-size: 26px; line-height: 1; }

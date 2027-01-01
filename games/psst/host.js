@@ -7,10 +7,11 @@
 //   info {teams, running, rejoin, full}   answer to `info`
 //   rejected {reason}            full | running | name | kicked | wrong-game
 //   jubel {by, unit, e, x, y}   somebody tapped the final screen: winners a Jubel, losers a Trost (to all; `by` = sender's client id); x, y = 0..1 of the display
+//   tomate {name}                somebody threw a Tomate at the Erklärer (to all): his Karte is covered for TOMATE_MS
 //   pong / host-hello / room-closed
 // Messages devices -> host: join {name, team, kind}, info, leave, resync, ping, and the game intents
 //   bereit, richtig, ueberspringen, buzzer, buzzer-bestaetigen, einspruch-weiter, einspruch-neu, pause, fortsetzen,
-//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only), jubel {e, x, y} (Spielende; winners and losers have their own pictures).
+//   zusammenfassung, korrektur {index,result,guesser?}, bestaetigen, weiter, beenden and zug-aussetzen (host only), tomate (Wächter/Zuschauer, options.tomaten), jubel {e, x, y} (Spielende; winners and losers have their own pictures).
 // Geteilte Handys (settings.shared, only in Teams): a device stands for its team, so a team needs just one. `hier-erklaeren {ref: name of the current
 //   Erklärer device}` lets another device of the explaining team take the Zug before it starts.
 // Jeder gegen jeden: `richtig` carries `guesser` (name of the Rater who guessed it; optional with exactly one Rater) and `korrektur` may name
@@ -18,7 +19,7 @@
 // Intents that depend on the screen carry `ref`: the id of the Karte the sender saw (richtig/ueberspringen/buzzer) or the Buzzer number
 // (buzzer-bestaetigen, einspruch-*). For BUZZ_FIRST_MS after a Buzzer only the device that buzzed may answer it. The first valid intent wins; a late duplicate has a stale `ref` or hits the wrong phase and is ignored.
 import { createGame, restoreGame, DEFAULT_SETTINGS, UNIT_COLORS, FFA_MIN, FFA_MAX, isSharedSettings, OPEN } from './logic.js';
-import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, tapKinds } from './views.js';
+import { buildView, roleOf, idOfName, weiterWho, isFfa, isShared, outcomeOf, tapKinds, canThrow, TOMATEN, TOMATE_GAP_MS } from './views.js';
 
 export const MAX_DEVICES = 20; // sockets per room incl. the host
 export const GAME_ID = 'psst'; // `join.game` / `info.game`: other party games share the room server; a join without `game` is an older Psst! client
@@ -43,8 +44,8 @@ export function adoptSnapshot(snap, id) {
 
 /**
  * @param {object} deps
- *   net, code, hostKey, hostId, hostName, now, rng, deckFactory(packIds) -> Promise<deck>, storage {save(snapshot), clear()}, onJubel(msg),
- *   settings, teams [{name,color}], packIds, packLabels, options {oneGuard}, onUpdate(host)
+ *   net, code, hostKey, hostId, hostName, now, rng, deckFactory(packIds) -> Promise<deck>, storage {save(snapshot), clear()}, onJubel(msg), onTomate(msg),
+ *   settings, teams [{name,color}], packIds, packLabels, options {oneGuard, tomaten}, onUpdate(host)
  */
 export function createHostSession(deps) {
   const { net, deckFactory, storage = null, onUpdate = null } = deps;
@@ -66,13 +67,14 @@ export function createHostSession(deps) {
     teams: (deps.teams || [{ name: 'Team 1', color: '#e8452c' }, { name: 'Team 2', color: '#2563eb' }]).map((t) => ({ name: t.name, color: t.color })),
     players: {},
     order: [],
-    options: { oneGuard: false, ...(deps.options || {}) },
+    options: { oneGuard: false, tomaten: false, ...(deps.options || {}) },
     settings: { ...DEFAULT_SETTINGS, ...(deps.settings || {}) },
     packIds: (deps.packIds || []).slice(),
     packLabels: (deps.packLabels || []).slice(),
     game: null,
     nameToId: null,
     buzz: { seq: 0, by: null },
+    tomaten: { turn: -1, left: 0, at: -Infinity }, // the Zug they were thrown in, what is left of them, time of the last one
   };
 
   /* ---------- players ---------- */
@@ -381,6 +383,18 @@ export function createHostSession(deps) {
           if (from !== hostId && deps.onJubel) deps.onJubel(msg);
           return true;
         }
+        case 'tomate': {
+          if (!S.options.tomaten || !canThrow(role) || g.phase !== 'laeuft' || !z.current || g.timeLeft() <= 0) return false;
+          const turn = g.state.turnIndex;
+          const left = S.tomaten.turn === turn ? S.tomaten.left : TOMATEN;
+          if (left <= 0 || now() - S.tomaten.at < TOMATE_GAP_MS) return false;
+          S.tomaten = { turn, left: left - 1, at: now() };
+          const msg = { t: 'tomate', name: isShared(g) ? g.teams[P.team].name : P.name };
+          send({ to: 'all', ...msg });
+          if (deps.onTomate) deps.onTomate(msg);
+          changed();
+          return true;
+        }
         case 'zug-aussetzen':
           if (!isHost || g.phase !== 'bereit') return false;
           g.zugAussetzen();
@@ -535,6 +549,7 @@ export function createHostSession(deps) {
     S.nameToId = {};
     for (const p of Object.values(S.players)) if (p.kind === 'player') S.nameToId[p.name] = p.id;
     S.buzz = { seq: 0, by: null };
+    S.tomaten = { turn: -1, left: 0, at: -Infinity };
     S.phase = 'game';
     changed();
   }
@@ -658,6 +673,7 @@ export function createHostSession(deps) {
       packLabels: S.packLabels,
       nameToId: S.nameToId,
       buzz: S.buzz,
+      tomaten: { turn: S.tomaten.turn, left: S.tomaten.left },
       game: S.game ? S.game.toJSON() : null,
     };
   }
@@ -682,12 +698,13 @@ export function createHostSession(deps) {
       S.players[p.id] = { ...p, connected: p.id === hostId, lastSeen: now() };
       S.order.push(p.id);
     }
-    S.options = { oneGuard: false, ...snap.options };
+    S.options = { oneGuard: false, tomaten: false, ...snap.options };
     S.settings = { ...DEFAULT_SETTINGS, ...snap.settings };
     S.packIds = snap.packIds || [];
     S.packLabels = snap.packLabels || [];
     S.nameToId = snap.nameToId || null;
     S.buzz = snap.buzz || { seq: 0, by: null };
+    S.tomaten = { turn: -1, left: 0, ...snap.tomaten, at: -Infinity };
     S.game = null;
     if (snap.game) {
       const deck = await deckFactory(S.packIds);

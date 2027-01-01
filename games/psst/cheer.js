@@ -3,7 +3,7 @@
 import { h } from '../../engine/ui/dom.js';
 import { confetti } from '../../engine/party/confetti.js';
 import { formatPoints } from './logic.js';
-import { JUBEL, TROST } from './views.js';
+import { JUBEL, TROST, TOMATE_MS } from './views.js';
 
 /**
  * What changed in the running Zug between two views of a device: { kind:'plus'|'minus', text, label } or null.
@@ -38,7 +38,26 @@ export function showFlash(f) {
   clearFlash();
   flashEl = h('div', { class: 'zug-flash ' + f.kind, role: 'status' }, h('div', { class: 'zf-box' }, h('b', { text: f.text }), h('span', { text: f.label })));
   document.body.append(flashEl);
-  flashTimer = setTimeout(clearFlash, f.kind === 'plus' ? 1300 : 1900); // = duration of the animation in mp.css
+  flashTimer = setTimeout(clearFlash, f.kind === 'minus' ? 1900 : 1300); // = duration of the animation in mp.css
+}
+
+/** A Tomate hits the Karte `card` of the Erklärer. Lies on <body> (survives a re-render, also covers the next Karte); the buttons below stay free. */
+let splatEl = null;
+let splatTimer = null;
+export function clearTomate() {
+  clearTimeout(splatTimer);
+  if (splatEl) splatEl.remove();
+  splatEl = null;
+}
+export function showTomate(card, name) {
+  clearTomate();
+  const r = card.getBoundingClientRect(); // a little larger: the card may still be popping in
+  const drops = [[18, 20], [78, 14], [50, 48], [22, 76], [80, 74]];
+  splatEl = h('div', { class: 'tomate', role: 'status', style: { left: `${r.left - 6}px`, top: `${r.top - 10}px`, width: `${r.width + 12}px`, height: `${r.height + 14}px` } },
+    drops.map(([x, y], i) => h('i', { class: i === 2 ? 'big' : '', 'aria-hidden': 'true', style: { left: x + '%', top: y + '%' }, text: '\u{1F345}' })),
+    h('b', { text: `Tomate von ${name}!` }));
+  document.body.append(splatEl);
+  splatTimer = setTimeout(clearTomate, TOMATE_MS);
 }
 
 /** Row of cheering figures. */

@@ -5,10 +5,10 @@
 // `session` = { view, act(t, extra), remaining() -> ms, connection(), isHost, host? } (client.js)
 import { h, txt, setCls, setStyle } from '../../engine/ui/dom.js';
 import { formatPoints } from './logic.js';
-import { tapKinds } from './views.js';
+import { tapKinds, TOMATE_GAP_MS } from './views.js';
 import { BUZZ_FIRST_MS } from './host.js';
 import { sheet } from '../../engine/party/widgets.js';
-import { zugFlash, showFlash, clearFlash, rainCloud, teamConfetti, jubelPicker, showJubel, clearJubel } from './cheer.js';
+import { zugFlash, showFlash, clearFlash, rainCloud, teamConfetti, jubelPicker, showJubel, clearJubel, showTomate, clearTomate } from './cheer.js';
 
 const RESULT_LABEL = { richtig: 'Richtig', uebersprungen: 'Übersprungen', buzzer: 'Buzzer', offen: 'Zeit war um, noch nicht gewertet' };
 const RESULT_ICON = { richtig: '✓', uebersprungen: '↷', buzzer: '✕', offen: '…' };
@@ -28,6 +28,7 @@ export function createMpViews(ctx) {
   let pickSheet = null; // Jeder gegen jeden: { ref, sheet } "Wer hat es erraten?" on the Erklärer's device
   let stopConfetti = null;
   let lastSec = null;
+  let tomateAt = -Infinity; // last Tomate anybody threw (the next one has to wait)
   let prev = null; // previous view, for sounds
 
   function stop() {
@@ -46,6 +47,7 @@ export function createMpViews(ctx) {
     prev = null;
     clearFlash();
     clearJubel();
+    clearTomate();
   }
   function closePick() {
     if (!pickSheet) return;
@@ -109,6 +111,7 @@ export function createMpViews(ctx) {
     prev = v;
     // sound cues on phase changes
     if (before && v) cues(before, v);
+    if (!(v && v.kind === 'game' && ['laeuft', 'pausiert'].includes(v.phase)) || (v.zug && v.zug.pause === 'buzzer')) clearTomate();
     const needBuzz = v && v.kind === 'game' && v.role !== 'anzeige' && v.zug && v.zug.pause === 'buzzer' && v.phase === 'pausiert';
     if (!needBuzz && buzzSheet) {
       buzzSheet.sheet.close();
@@ -251,7 +254,7 @@ export function createMpViews(ctx) {
     let body;
     if (role === 'erklaerer') body = erklaererBody(v, session, paused, buzzOpen);
     else if (role === 'waechter') body = waechterBody(v, session, paused, buzzOpen);
-    else body = raterBody(v, role);
+    else body = [...raterBody(v, role), tomateBtn(v, session)];
     const main = h('main', { class: 'zug mp-zug role-' + role, style: tcStyle(v, z.team) }, top, clock, ...body);
     if (paused && !buzzOpen) {
       main.append(h('div', { class: 'pause-cover' },
@@ -325,7 +328,31 @@ export function createMpViews(ctx) {
       h('p', { class: 'mp-count', text: `Erraten: ${v.zug.guessed}` }),
       once(h('button', { class: 'btn-act buzz mp-buzz', type: 'button', disabled: paused || !card || buzzOpen }, h('span', { class: 'big', text: 'Buzzer' }), h('small', { text: 'Tabuwort gesagt' })),
         () => session.act('buzzer', { ref })),
+      tomateBtn(v, session),
     ];
+  }
+
+  /** Opponents of the Erklärer: throw a Tomate onto his Karte. Locked while the last one may still be dripping. */
+  function tomateBtn(v, session) {
+    if (!v.tomaten) return null;
+    const { left } = v.tomaten;
+    const wait = tomateAt + TOMATE_GAP_MS - performance.now();
+    const can = left > 0 && v.phase === 'laeuft';
+    const btn = h('button', { class: 'btn mp-tomate', type: 'button', disabled: !can || wait > 0 }, h('span', { 'aria-hidden': 'true', text: '\u{1F345} ' }), left > 0 ? `Tomate werfen (noch ${left})` : 'Keine Tomaten mehr');
+    if (can && wait > 0) setTimeout(() => { btn.disabled = false; }, wait);
+    return once(btn, () => session.act('tomate'));
+  }
+
+  /** Somebody threw a Tomate: it covers the Karte of the Erklärer, the Rater and the Anzeige see who it was. */
+  function tomate(m, session) {
+    const v = session && session.view;
+    if (!v || v.kind !== 'game' || v.phase !== 'laeuft') return;
+    tomateAt = performance.now();
+    if (v.role === 'erklaerer') {
+      const card = document.querySelector('.mp-zug .card');
+      if (card) showTomate(card, m.name);
+      fb().splat();
+    } else if (v.role === 'rater' || v.role === 'anzeige') showFlash({ kind: 'tomato', text: '\u{1F345}', label: `${m.name} wirft eine Tomate!` });
   }
 
   function raterLine(v, role) {
@@ -342,7 +369,7 @@ export function createMpViews(ctx) {
         h('p', { class: 'mp-eyebrow', text: raterLine(v, role) }),
         h('p', { class: 'mp-count-big' }, h('small', { text: 'Erraten' }), h('b', { text: String(z.guessed) })),
         h('p', { class: 'mp-zug-points' + (z.points < 0 ? ' neg' : ''), text: `Punkte in diesem Zug: ${formatPoints(z.points)}` }),
-        h('p', { class: 'hint', text: role !== 'rater' ? 'In diesem Zug hast du keine Aufgabe.' : v.shared ? `Die Karte steht auf dem Handy „${z.erklaerer}“.` : 'Die Karte sehen nur Erklärer und Wächter. Hör gut zu!' }),
+        h('p', { class: 'hint', text: role !== 'rater' ? (v.tomaten ? 'Wirf im richtigen Moment eine Tomate auf die Karte!' : 'In diesem Zug hast du keine Aufgabe.') : v.shared ? `Die Karte steht auf dem Handy „${z.erklaerer}“.` : 'Die Karte sehen nur Erklärer und Wächter. Hör gut zu!' }),
         v.zug.pause === 'buzzer' ? h('p', { class: 'mp-pause-note', text: 'Pause – Buzzer!' }) : null),
     ];
   }
@@ -622,5 +649,5 @@ export function createMpViews(ctx) {
       h('aside', { class: 'tv-side' }, h('p', { class: 'tv-eyebrow', text: 'Punkte' }), tvScore(v), h('p', { class: 'tv-code', text: 'Raum ' + v.code })));
   }
 
-  return { render, stop, jubel, viewSignature };
+  return { render, stop, jubel, tomate, viewSignature };
 }

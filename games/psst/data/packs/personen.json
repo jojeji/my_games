@@ -66,7 +66,7 @@
 {"id":"jackie-chan","w":"Jackie Chan","t":["Kampfsport","Schauspieler","Hongkong","Komödie","Stunts"],"d":2,"src":"ai"},
 {"id":"jan-boehmermann","w":"Jan Böhmermann","t":["Satiriker","Moderator","Fernsehen","Neo Magazin","Ziegenpeter"],"d":3,"src":"ai"},
 {"id":"jennifer-aniston","w":"Jennifer Aniston","t":["Friends","Rachel","Schauspielerin","Hollywood","USA"],"d":2,"src":"mixed"},
-{"id":"jesus","w":"Jesus","t":["Christentum","Weihnachten","Kreuz","Bibel","Bethlehem"],"d":1,"src":"ai"},
+{"id":"jesus","w":"Jesus","t":["Christentum","Weihnachten","Kreuz","Bibel","Kirche"],"d":1,"src":"mixed"},
 {"id":"jim-carrey","w":"Jim Carrey","t":["Ace Ventura","Maske","Komiker","Schauspieler","Hollywood"],"d":1,"src":"mixed"},
 {"id":"jimi-hendrix","w":"Jimi Hendrix","t":["E-Gitarre","Woodstock","Gitarrist","Sänger","Rock"],"d":3,"src":"mixed"},
 {"id":"johann-sebastian-bach","w":"Johann Sebastian Bach","t":["Komponist","Orgel","Barock","Leipzig","Fuge"],"d":2,"src":"ai"},

@@ -105,3 +105,7 @@ _Avoid_: Reaktion, Emoji
 **Trost**:
 Das Gegenstück zum Jubel für die Verlierer (Tränen, Tomate, Wut, Schreck, Revanche, Respekt), gleich bedient.
 _Avoid_: Reaktion, Emoji
+
+**Tomate**:
+Wurf der Gegner (Wächter oder Zuschauer) auf die Karte des Erklärers: Sie ist kurz verdeckt, die Uhr läuft weiter. Drei pro Zug für alle Gegner zusammen, in der Lobby abschaltbar, nur mit mehreren Handys. Die Tomate beim Trost ist nur ein Bild.
+_Avoid_: Störsender, Angriff
